@@ -1,0 +1,49 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// APPs see API references only; the mutable class and its graph stay in Frame.
+rust_library_rlib {
+    name: "libnative_window_layout_params_sdk",
+    crate_name: "native_window_layout_params_sdk",
+    srcs: ["src/client.rs"], edition: "2021", prefer_rlib: false,
+    compile_multilib: "both", min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "//apex_available:anyapex"],
+    rustlibs: ["libnative_application_abi", "libnative_handler_runtime",
+        "libnative_throwable_sdk", "libbinder_rs"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// One original Framework class. No APP owner code, shared object or Binder authority.
+rust_library_rlib {
+    name: "libnative_window_manager_layout_params",
+    crate_name: "native_window_manager_layout_params",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_rect",
+        "libnative_binder_death",
+        "libnative_binder_failure_sdk",
+        "libnative_handler_runtime",
+        "libnative_activity_info_config",
+        "libnative_float_client",
+        "libnative_graphics_pixel_format",
+        "libnative_view_debug",
+        "libnative_view_gravity",
+        "libnative_window_insets",
+        "libnative_insets_source",
+        "libnative_graphics_insets",
+        "libnative_system_sdk",
+        "libnative_throwable_sdk",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

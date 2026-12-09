@@ -1,0 +1,375 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+aidl_interface {
+    name: "native_role_service_aidl",
+    visibility: [
+        "//packages/modules/Permission:__subpackages__",
+        "//system/tools/aidl/build",
+        "//frameworks/base/core/native/framework:__pkg__",
+        "//frameworks/base/services/core/native/system_server:__pkg__",
+    ],
+    unstable: true,
+    local_include_dir: "aidl_service",
+    srcs: [
+        "aidl_service/com/android/role/nativerole/*.aidl",
+    ],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+rust_defaults {
+    name: "native_role_state_defaults",
+    crate_name: "native_role_state",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libxml_rust",
+    ],
+    target: {
+        host: {
+            rustlibs: ["libnative_atomic_file"],
+        },
+        android: {
+            static_libs: ["libnative_role_persistence_bridge"],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_role_state",
+    prefer_rlib: false,
+    defaults: ["native_role_state_defaults"],
+    host_supported: true,
+    visibility: [
+        "//packages/modules/Permission:__subpackages__",
+        "//frameworks/base:__subpackages__",
+    ],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}
+
+rust_test_host {
+    name: "native_role_state_host_tests",
+    defaults: ["native_role_state_defaults"],
+    test_suites: ["general-tests"],
+}
+
+rust_test {
+    name: "native_role_state_device_tests",
+    defaults: ["native_role_state_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+cc_library_static {
+    name: "libnative_role_persistence_bridge",
+    srcs: ["src/persistence_bridge.cpp"],
+    export_include_dirs: ["include"],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base/services/core/native/system_server:__pkg__",
+    ],
+}
+
+rust_defaults {
+    name: "native_role_controller_manager_defaults",
+    crate_name: "native_role_controller_manager",
+    srcs: ["src/controller.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_binder_process",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: [],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+            rustlibs: [
+                "libbinder_rs",
+                "libnative_intent",
+                "native_role_controller_aidl-rust",
+            ],
+            shared_libs: [
+                "libbinder",
+                "libc++",
+                "libprocessgroup",
+                "libutils",
+
+            ],
+        },
+        host: {
+            rustlibs: ["libnative_service_connector_host"],
+            shared_libs: [
+                "libc++",
+                "libutils",
+                "libnative_handler_runtime_owner_host",
+                "libnative_binder_process_bridge_host",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_throwable_sdk"],
+    name: "libnative_role_controller_manager",
+    prefer_rlib: false,
+    defaults: ["native_role_controller_manager_defaults"],
+    host_supported: true,
+    visibility: [
+        "//packages/modules/Permission:__subpackages__",
+        "//frameworks/base:__subpackages__",
+    ],
+}
+
+rust_test_host {
+    name: "native_role_controller_manager_host_tests",
+    defaults: ["native_role_controller_manager_defaults"],
+    rustlibs: ["libnative_permission_foreground_thread"],
+    test_suites: ["general-tests"],
+}
+
+rust_test {
+    name: "native_role_controller_manager_device_tests",
+    prefer_rlib: false,
+    defaults: ["native_role_controller_manager_defaults"],
+    rustlibs: ["libnative_permission_foreground_thread"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+rust_defaults {
+    name: "native_role_runtime_defaults",
+    crate_name: "native_role_runtime",
+    srcs: ["src/runtime.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_binder_process",
+        "libnative_handler_runtime",
+        "libnative_permission_foreground_thread",
+        "libnative_role_state",
+    ],
+    shared_libs: [],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+            shared_libs: [
+                "libc++",
+                "libprocessgroup",
+                "libutils",
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            rustlibs: ["libnative_role_controller_manager", "libnative_background_thread"],
+            shared_libs: [
+                "libc++",
+                "libutils",
+                "libnative_handler_runtime_owner_host",
+                "libnative_binder_process_bridge_host",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_throwable_sdk"],
+    name: "libnative_role_runtime",
+    prefer_rlib: false,
+    defaults: ["native_role_runtime_defaults"],
+    host_supported: true,
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+}
+
+rust_test_host {
+    name: "native_role_runtime_host_tests",
+    defaults: ["native_role_runtime_defaults"],
+    rustlibs: ["libnative_service_connector_host"],
+    test_suites: ["general-tests"],
+}
+
+rust_test {
+    name: "native_role_runtime_device_tests",
+    prefer_rlib: false,
+    defaults: ["native_role_runtime_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+rust_defaults {
+    name: "native_role_service_defaults",
+    crate_name: "native_role_service",
+    srcs: ["src/binder_service.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_activity_manager_runtime",
+        "libnative_appops_runtime",
+        "libnative_binder_process",
+        "libnative_handler_runtime",
+        "libnative_package_service",
+        "libnative_permission_foreground_thread",
+        "libnative_role_runtime",
+        "libnative_role_state",
+        "libnative_user_client",
+        "native_role_service_aidl-rust",
+    ],
+    shared_libs: [
+
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+
+    target: {
+        android: {
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            rustlibs: ["libnative_role_controller_manager"],
+            shared_libs: ["libnative_binder_process_bridge_host"],
+        },
+    },
+}
+
+rust_library_rlib {
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+            rustlibs: ["libnative_binder_failure_sdk"],
+        },
+    },
+    name: "libnative_role_service",
+    prefer_rlib: false,
+    defaults: ["native_role_service_defaults"],
+    visibility: [
+        "//packages/modules/Permission:__subpackages__",
+        "//frameworks/base:__subpackages__",
+    ],
+}
+
+rust_test {
+    name: "native_role_service_device_tests",
+    defaults: ["native_role_service_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+rust_defaults {
+    name: "native_role_client_defaults",
+    crate_name: "native_role_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_framework_service_manager_client",
+        "libbinder_rs",
+        "libnative_binder_process",
+        "libnative_handler_runtime",
+        "libnative_role_controller_manager",
+        "native_role_service_aidl-rust",
+    ],
+
+    shared_libs: [
+
+        "libbinder",
+        "libc++",
+        "libprocessgroup",
+        "libutils",
+    ],
+
+    target: {
+        android: {
+            shared_libs: [],
+        },
+
+        host: {
+            shared_libs: [
+                "libnative_framework_service_manager",
+                "libnative_handler_runtime_owner_host",
+                "libnative_binder_process_bridge_host",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    target: {
+        android: {
+            rustlibs: ["libnative_binder_failure_sdk"],
+        },
+    },
+    name: "libnative_role_client",
+    prefer_rlib: false,
+    defaults: ["native_role_client_defaults"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_test {
+    name: "native_role_client_device_tests",
+    defaults: ["native_role_client_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+rust_defaults {
+    name: "native_role_controller_model_defaults",
+    crate_name: "native_role_controller_model",
+    srcs: ["src/model.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: ["libxml_rust"],
+    target: {
+        android: {
+            rustlibs: ["libnative_system_resources_client"],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_role_controller_model",
+    defaults: ["native_role_controller_model_defaults"],
+    host_supported: true,
+}
+
+rust_test_host {
+    name: "native_role_controller_model_host_tests",
+    defaults: ["native_role_controller_model_defaults"],
+    test_suites: ["general-tests"],
+}
+
+rust_test {
+    name: "native_role_controller_model_device_tests",
+    defaults: ["native_role_controller_model_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}

@@ -1,0 +1,195 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Mechanical Native owner for API-34 com.android.server.pm.StagingManager. PackageInstaller
+// retains the session graph; apexd, vold, Rollback, Package, User, and Power remain external
+// authorities reached only through the narrow Rust traits in this crate.
+rust_defaults {
+    name: "native_staging_manager_defaults",
+    crate_name: "native_staging_manager",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "liblog_rust",
+        "libnative_package_installer",
+        "native_package_installer_aidl-rust",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_staging_manager",
+    prefer_rlib: false,
+    defaults: ["native_staging_manager_defaults"],
+}
+
+// Thin client of apexd's existing platform Binder API. It deliberately lives beside the
+// Framework StagingManager owner and reacquires apexservice for every call; apexd remains the
+// sole owner of APEX session state and recovery.
+cc_library_static {
+    name: "libnative_staging_apex_bridge",
+    srcs: ["src/apex_endpoint_bridge.cpp"],
+    export_include_dirs: ["include"],
+    whole_static_libs: [
+        "apex_aidl_interface-cpp",
+        "libcom.android.sysprop.apex",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+}
+
+rust_defaults {
+    name: "native_staging_apex_endpoint_defaults",
+    crate_name: "native_staging_apex_endpoint",
+    srcs: ["src/apex_endpoint.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_package_installer",
+        "libnative_staging_manager",
+    ],
+    static_libs: ["libnative_staging_apex_bridge"],
+    shared_libs: [
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+}
+
+// P0/P1 wire-state and malformed-response checks only. Integration owns execution and product
+// tests against the real apexd service.
+rust_test {
+    name: "native_staging_apex_endpoint_device_tests",
+    defaults: ["native_staging_apex_endpoint_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+// In-process adapter over the sole Package and User snapshot authorities. It retains neither
+// Package/User facts nor a second state store; system-server composition supplies the published
+// handles once both owners are available.
+rust_defaults {
+    name: "native_staging_package_endpoint_defaults",
+    crate_name: "native_staging_package_endpoint",
+    srcs: ["src/package_endpoint.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_package_service",
+        "libnative_staging_manager",
+        "libnative_user_client",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_staging_package_endpoint",
+    defaults: ["native_staging_package_endpoint_defaults"],
+}
+
+// P0/P1 forwarding, signed-ID conversion, and freshness checks only. System-server composition
+// owns the real Package/User authority handoff and end-to-end staged-install validation.
+rust_test {
+    name: "native_staging_package_endpoint_device_tests",
+    defaults: ["native_staging_package_endpoint_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+// Original IStorageManager client. Storage retains permission checks and its shared mVold.
+rust_defaults {
+    name: "native_staging_checkpoint_endpoint_defaults",
+    crate_name: "native_staging_checkpoint_endpoint",
+    srcs: ["src/checkpoint_endpoint.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_staging_manager",
+        "libbinder_rs",
+
+    ],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_storage_listener_client",
+                "libnative_install_location_utils",
+            ],
+        },
+    },
+}
+
+// P0/P1 call-order, argument-identity and death/reconnect checks only.
+rust_test {
+    name: "native_staging_checkpoint_endpoint_device_tests",
+    defaults: ["native_staging_checkpoint_endpoint_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+// Narrow client of the one Rollback authority. It carries neither a rollback cache nor a second
+// service registration: the local PackageInstaller edge and existing Rollback Binder both reach
+// the same owner.
+rust_defaults {
+    name: "native_staging_rollback_endpoint_defaults",
+    crate_name: "native_staging_rollback_endpoint",
+    srcs: ["src/rollback_endpoint.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "liblog_rust",
+        "libnative_rollback_manager",
+        "libnative_staging_manager",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_staging_rollback_endpoint",
+    defaults: ["native_staging_rollback_endpoint_defaults"],
+}
+
+// P0/P1 forwarding, freshness, and death/reconnect checks only.
+rust_test {
+    name: "native_staging_rollback_endpoint_device_tests",
+    defaults: ["native_staging_rollback_endpoint_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+// In-process adapter over the one Power authority. StagingManager cannot publish another power
+// Binder or retain Power state; it forwards the existing system-server identity and call.
+rust_defaults {
+    name: "native_staging_power_endpoint_defaults",
+    crate_name: "native_staging_power_endpoint",
+    srcs: ["src/power_endpoint.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    dylibs: ["libnative_framework"],
+    rustlibs: ["libnative_staging_manager"],
+}
+
+// P0/P1 identity, readiness, and synchronous-failure forwarding checks only.
+rust_test {
+    name: "native_staging_power_endpoint_device_tests",
+    defaults: ["native_staging_power_endpoint_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+// P0/P1 ordering and stale-generation checks only. Integration owns execution and product tests.
+rust_test {
+    name: "native_staging_manager_device_tests",
+    defaults: ["native_staging_manager_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}

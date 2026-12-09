@@ -1,0 +1,18 @@
+# Keep the original LIBBINDER version and exports. These additional Native Framework hooks
+# have no Vendor consumer; the callback implementation remains in the same Binder owner.
+LIBBINDER {
+  global:
+    *;
+  local:
+    _ZN7android14IPCThreadState22hasStrictModeCallbacksEv;
+    _ZN7android14IPCThreadState26startStrictModeTransactionEv;
+    _ZN7android14IPCThreadState27finishStrictModeTransactionEv;
+    _ZN7android14IPCThreadState27registerStrictModeCallbacksEPKNS0_19StrictModeCallbacksE;
+    _ZN7android14IPCThreadState31hasGatheredStrictModeViolationsEv;
+    _ZN7android14IPCThreadState33clearGatheredStrictModeViolationsEv;
+    _ZN7android14IPCThreadState33readAndHandleStrictModeViolationsEPKNS_6ParcelE*;
+    _ZN7android14IPCThreadState33syncStrictModePolicyToNativeOwnerEv;
+    _ZN7android14IPCThreadState33writeGatheredStrictModeViolationsEPNS_6ParcelE;
+    _ZN7android2os17PersistableBundle19readValueFromParcelEPKNS_6ParcelERKNS_8String16Ei;
+    _ZNK7android2os17PersistableBundle18writeValueToParcelEPNS_6ParcelERKNS_8String16Ei;
+};

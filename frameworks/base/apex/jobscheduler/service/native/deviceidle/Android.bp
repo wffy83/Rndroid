@@ -1,0 +1,101 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+genrule {
+    name: "native_device_idle_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["device_idle_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) config_enableAutoPowerModes config_autoPowerModePrefetchLocation config_autoPowerModeUseMotionSensor config_autoPowerModeAnyMotionSensor config_autoPowerModePreferWristTilt config_autoPowerModeThresholdAngle device_idle_flex_time_short_ms device_idle_light_after_inactive_to_ms device_idle_light_idle_to_ms device_idle_light_idle_to_init_flex_ms device_idle_light_idle_to_max_flex_ms device_idle_light_idle_factor device_idle_light_max_idle_to_ms device_idle_light_idle_maintenance_min_budget_ms device_idle_light_idle_maintenance_max_budget_ms device_idle_min_light_maintenance_time_ms device_idle_min_deep_maintenance_time_ms device_idle_inactive_to_ms device_idle_sensing_to_ms device_idle_locating_to_ms device_idle_location_accuracy device_idle_motion_inactive_to_ms device_idle_motion_inactive_to_flex_ms device_idle_idle_after_inactive_to_ms device_idle_idle_pending_to_ms device_idle_max_idle_pending_to_ms device_idle_idle_pending_factor device_idle_quick_doze_delay_to_ms device_idle_idle_to_ms device_idle_max_idle_to_ms device_idle_idle_factor device_idle_min_time_to_alarm_ms device_idle_max_temp_app_allowlist_duration_ms device_idle_mms_temp_app_allowlist_duration_ms device_idle_sms_temp_app_allowlist_duration_ms device_idle_notification_allowlist_duration_ms device_idle_wait_for_unlock device_idle_pre_idle_factor_long device_idle_pre_idle_factor_short device_idle_use_window_alarms",
+    visibility: [":__pkg__", "//frameworks/base/services/core/native/system_server:__pkg__"],
+}
+
+rust_library_rlib {
+    name: "libnative_device_idle",
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_core_oj_legacy_link_host",
+            ],
+        },
+    },
+    crate_name: "native_device_idle",
+    srcs: [
+        "src/lib.rs",
+        ":native_device_idle_resource_ids",
+    ],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_binder_death",
+        "libnative_binder_process",
+        "libnative_context_abi",
+        "libnative_framework_binder_client",
+        "libnative_device_idle_internal_client",
+        "libnative_framework_binder_dispatch_client",
+        "libnative_monitor_client",
+        "libnative_user_handle",
+        "libnative_package_manager_internal_client",
+        "libnative_handler_runtime",
+        "libnative_atomic_file",
+        "libnative_xml",
+        "libnative_file_input_stream_client",
+        "libnative_power_manager_client",
+        "libnative_sensor_manager_reference",
+        "libnative_system_resources_client",
+        "libnative_activity_manager_framework_client",
+        "libnative_alarm_manager_internal_client",
+        "libnative_appops_framework_client",
+        "libnative_battery_stats_device_idle",
+        "libnative_device_config_read",
+        "libnative_device_config_system_server",
+        "libnative_device_config_properties",
+        "libnative_float_client",
+        "libnative_framework_service_manager_client",
+        "libnative_intent",
+        "libnative_local_services_client",
+        "libnative_location_request",
+        "libnative_log_output",
+        "libnative_log_wtf",
+        "libnative_event_log_client",
+        "libnative_trace_client",
+        "libnative_power_manager_internal_client",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+    ],
+    shared_libs: [
+        "libnative_stack_capture",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_device_idle_internal_client",
+    crate_name: "native_device_idle_internal_client",
+    srcs: ["src/local_service_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_context_abi",
+        "libnative_handler_runtime",
+        "libnative_local_services_client",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+}

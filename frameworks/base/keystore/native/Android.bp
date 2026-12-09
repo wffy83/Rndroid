@@ -1,0 +1,82 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+cc_library {
+    name: "libnative_keystore_transport",
+    version_script: "transport.map.txt",
+    srcs: ["transport.cpp"],
+    cpp_std: "c++17",
+    shared_libs: [
+        "android.system.keystore2-V3-cpp",
+        "android.hardware.security.keymint-V3-cpp",
+        "libbinder",
+        "libbinder_ndk",
+        "libutils",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_framework_binder_host"],
+        },
+    },
+}
+
+// Shared Framework AndroidKeyStore/KeyStore2 implementation; never a replacement daemon.
+rust_library_rlib {
+    name: "libnative_android_keystore",
+    crate_name: "native_android_keystore",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_framework_service_manager_client",
+        "libnative_binder_death",
+        "libnative_framework_binder_client",
+        "libnative_monitor_client",
+        "libnative_thread_client",
+        "libnative_log_output",
+        "libbinder_rs",
+    ],
+    static_libs: ["libnative_keystore_transport"],
+    shared_libs: [
+        "android.system.keystore2-V3-cpp",
+        "android.hardware.security.keymint-V3-cpp",
+        "libbinder",
+        "libbinder_ndk",
+        "libutils",
+        "libc++",
+    ],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_framework_binder_host"],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_android_keystore_client",
+    crate_name: "native_android_keystore_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    shared_libs: [],
+    visibility: ["//frameworks/base:__subpackages__"],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_android_keystore"],
+        },
+    },
+}

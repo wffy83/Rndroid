@@ -1,0 +1,32 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["Android-Apache-2.0"], }
+
+// Original RuntimePermissionsPersistenceImpl; folded only into service-permission.
+rust_library_rlib {
+    name: "libnative_permission_persistence",
+    crate_name: "native_permission_persistence",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    rustlibs: [
+        "libnative_utf16","libnative_file_path_client", "libnative_handler_runtime", "libxml_rust"],
+    target: {
+        android: {
+            rustlibs: ["libnative_modules_utils_build", "libnative_throwable_print_abi"],
+            dylibs: ["libnative_framework"],
+            shared_libs: ["libnative_framework_sdk"],
+        },
+        host: {
+            rustlibs: ["libnative_atomic_file", "liblog_rust"],
+        },
+    },
+    visibility: [
+        "//frameworks/base/services/core/native/package",
+        "//frameworks/base/services/core/native/permission",
+        "//frameworks/base/services/core/native/system_server",
+        "//packages/modules/Permission/service/native:__subpackages__",
+    ],
+}

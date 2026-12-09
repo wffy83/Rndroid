@@ -1,0 +1,37 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+rust_ffi_shared {
+    defaults: ["native-core-old-class-provider-defaults"],
+    name: "libnative_count_down_latch",
+    crate_name: "native_count_down_latch",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    host_supported: true,
+    rustlibs: [
+        "libnative_aqs_exclusive",
+        "libnative_thread_abi",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+    ],
+    shared_libs: ["libnative_stack_capture"],
+    visibility: [":__pkg__"],
+}
+
+rust_library_rlib {
+    defaults: ["native-core-count-down-latch-rust-link-defaults"],
+    name: "libnative_count_down_latch_client",
+    crate_name: "native_count_down_latch_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    shared_libs: [],
+    rustlibs: ["libnative_thread_abi"],
+    visibility: ["//visibility:public"],
+}

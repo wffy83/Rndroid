@@ -1,0 +1,75 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+soong_config_module_type_import {
+    from: "external/icu/android_icu4j/Android.bp",
+    module_types: ["native_icu4j_consumer_rust_defaults"],
+}
+
+native_icu4j_consumer_rust_defaults {
+    name: "native-date-format-pattern-selection-defaults",
+    defaults_visibility: [":__pkg__"],
+    soong_config_variables: {
+        enabled: {
+            target: {
+                android: {
+                    cfgs: ["native_icu_date_core"],
+                    dylibs: ["libnative_core_icu4j_native", "libnative_framework"],
+                },
+            },
+        },
+    },
+}
+
+// Stateless android.text.format.DateFormat; state/data stay in the original shared owners.
+rust_library_rlib {
+    name: "libnative_date_format",
+    defaults: ["native-icu4j-c-consumer-defaults", "native-date-format-pattern-selection-defaults"],
+    crate_name: "native_date_format",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_handler_runtime",
+        "libnative_thread_client",
+        "libnative_throwable_print_abi",
+        "libnative_block_guard_abi",
+        "libnative_locale_client",
+        "libnative_locale_data_client",
+        "libnative_gregorian_calendar_client",
+        "libnative_formatter_strings",
+        "libnative_icu_date_format_symbols_abi",
+        "libnative_icu_date_pattern_abi",
+    ],
+    target: {
+        android: {
+            rustlibs: ["libnative_throwable_text_abi", "libnative_compatibility_client"],
+        },
+    },
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_date_format_process_stats_bridge",
+    crate_name: "native_date_format_process_stats_bridge",
+    srcs: ["src/process_stats_bridge.rs"],
+    edition: "2021",
+    host_supported: true,
+    device_supported: false,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16","libnative_date_format", "libnative_handler_runtime"],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+}

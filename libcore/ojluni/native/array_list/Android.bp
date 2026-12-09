@@ -1,0 +1,48 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+// Original CoreOj owner fragment; no separate installed product.
+rust_library_rlib {
+    name: "libnative_array_list",
+    crate_name: "native_array_list",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_monitor_client",
+        "libnative_throwable_sdk",
+        "libnative_arrays_support",
+        "libnative_object_sdk",
+    ],
+    visibility: ["//libcore:__subpackages__", "//frameworks/base/core/native/framework:__pkg__"],
+}
+
+// Stateless original API reader; owner state stays in CoreOj.
+rust_library_rlib {
+    name: "libnative_array_list_client",
+    crate_name: "native_array_list_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+    
+        "libnative_throwable_sdk",
+    ],
+    // ListMonitorGuard calls the same existing C++ monitor provider directly.
+    shared_libs: [
+        "libnative_framework_sdk",
+        "libnative_thread_primitives",
+    ],
+    visibility: ["//visibility:public"],
+}

@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// com.android.internal.util.TraceBuffer's one shared implementation. Individual WMS
+// WindowTracing and TransitionTracer instances retain independent buffers and capacities.
+
+rust_library_rlib {
+    name: "libnative_trace_buffer_client",
+    crate_name: "native_trace_buffer_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    shared_libs: ["libnative_framework_sdk"],
+    rustlibs: ["libnative_application_abi"],
+    visibility: ["//frameworks/base:__subpackages__"],
+
+    target: {
+        host: {
+        },
+    },
+}

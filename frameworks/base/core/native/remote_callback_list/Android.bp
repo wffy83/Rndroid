@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_remote_callback_list",
+    host_supported: true,
+    crate_name: "native_remote_callback_list",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_binder_death",
+        "libnative_log_output",
+        "libnative_monitor_client",
+        "libnative_handler_runtime",
+    ],
+    target: {
+        android: {
+            rustlibs: ["libnative_application_abi"],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__","//packages/modules/Connectivity:__subpackages__",],
+}

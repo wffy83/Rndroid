@@ -1,0 +1,76 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// AdbDebuggingManager keeps the original atom schema and platform libstatslog transport.
+cc_library_static {
+    name: "libnative_adb_stats_bridge",
+    srcs: ["src/stats_bridge.cpp"],
+    generated_headers: ["statslog.h"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+    ],
+    shared_libs: [
+        "libcrypto",
+        "libstatslog",
+    ],
+    visibility: [":__pkg__"],
+}
+
+// The original system_server AdbService owner. It publishes only its process-local
+// AdbManagerInternal table; state, Handler ordering, adbd socket, and key files remain here.
+rust_library_rlib {
+    name: "libnative_adb_service",
+    dylibs: ["libnative_framework"],
+    crate_name: "native_adb_service",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbase64_rust",
+        "libbinder_rs",
+        "liblibc",
+        "liblog_rust",
+        "libnative_adb_manager_internal_client",
+        "libnative_atomic_file",
+        "libnative_binder_process",
+        "libnative_content_runtime",
+        "libnative_content_settings_client",
+        "libnative_handler_runtime",
+        "libnative_remote_callback_list",
+        "libnative_system_properties",
+        "libnative_system_service",
+        "libxml_rust",
+        "android.debug_aidl-rust",
+    ],
+    static_libs: ["libnative_adb_stats_bridge"],
+    shared_libs: [
+
+        "libbase",
+        "libbinder",
+        "libc++",
+        "liblog",
+        "libcrypto",
+        "libstatslog",
+        "libutils",
+    ],
+    visibility: ["//frameworks/base/services/core/native/system_server:__pkg__"],
+
+    target: {
+        android: {
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            shared_libs: [
+                "libnative_binder_process_bridge_host",
+                "libnative_handler_runtime_owner_host",
+            ],
+        },
+    },
+}

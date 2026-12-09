@@ -1,0 +1,58 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"] }
+
+rust_library_rlib {
+    name: "libnative_slice_abi",
+    crate_name: "native_slice_abi",
+    srcs: ["src/abi.rs"],
+    edition: "2021",
+    rustlibs: ["libnative_application_abi", "libnative_bundle_object_abi", "libnative_uri_abi"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_slice",
+    crate_name: "native_slice",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_binder_death",
+        "libnative_bundle_object",
+        "libnative_bundle_object_abi",
+        "libnative_bundle_object_client",
+        "libnative_handler_runtime",
+        "libnative_icon_owner",
+        "libnative_parcel_owner",
+        "libnative_pending_intent_client",
+        "libnative_slice_abi",
+        "libnative_slice_spec",
+        "libnative_spannable",
+        "libnative_text_utils",
+        "libnative_throwable_sdk",
+        "libnative_uri",
+        "libnative_uri_abi",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_slice_sdk",
+    crate_name: "native_slice_sdk",
+    srcs: ["src/sdk.rs"],
+    edition: "2021",
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_bundle_object_client",
+        "libnative_handler_runtime",
+        "libnative_icon_sdk",
+        "libnative_pending_intent_sdk",
+        "libnative_slice_abi",
+        "libnative_uri_client",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//frameworks/base:__subpackages__", "//prebuilts/sdk/current/androidx/native:__subpackages__"],
+}

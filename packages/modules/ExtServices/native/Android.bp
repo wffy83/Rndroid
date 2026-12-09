@@ -1,0 +1,266 @@
+// Copyright 2020 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+// Modified for the Native Android port.
+
+package {
+    // See: http://go/android-license-faq
+    // A large-scale-change added 'default_applicable_licenses' to import
+    // all of the 'license_kinds' from "packages_modules_ExtServices_license"
+    // to get the below license kinds:
+    //   SPDX-license-identifier-Apache-2.0
+    default_applicable_licenses: ["packages_modules_ExtServices_license"],
+}
+
+cc_library_static {
+    name: "libextservices",
+    sdk_version: "current",
+    min_sdk_version: "30",
+    shared_libs: [
+        "libandroid",
+        "liblog",
+    ],
+    static_libs: [
+        "libfft2d",
+    ],
+    srcs: [
+        "*.cpp",
+        "pHash/*.cpp",
+    ],
+    cflags: [
+        "-Wno-unused-parameter",
+        "-Wno-unused-function",
+    ],
+    export_include_dirs: ["."],
+    stl: "libc++_static",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.extservices",
+    ],
+    header_libs: [
+        "liblog_headers",
+    ],
+}
+
+// The image descriptor and Package artifact metadata consume one immutable identity input.
+python_binary_host {
+    name: "native_extservices_image_descriptor_generator",
+    main: "tools/generate_image_descriptor.py",
+    srcs: ["tools/generate_image_descriptor.py"],
+}
+
+python_binary_host {
+    name: "native_extservices_artifact_metadata_generator",
+    main: "tools/generate_artifact_metadata.py",
+    srcs: ["tools/generate_artifact_metadata.py"],
+}
+
+genrule {
+    name: "native_extservices_image_descriptor_x86_64",
+    srcs: ["image_identity_x86_64.json"],
+    tools: ["native_extservices_image_descriptor_generator"],
+    out: ["native_extservices_image_descriptor_x86_64.cpp"],
+    cmd: "$(location native_extservices_image_descriptor_generator)" +
+        " --identity $(in) --out $(out)",
+}
+
+genrule {
+    name: "native_extservices_image_descriptor_arm64",
+    srcs: ["image_identity_arm64.json"],
+    tools: ["native_extservices_image_descriptor_generator"],
+    out: ["native_extservices_image_descriptor_arm64.cpp"],
+    cmd: "$(location native_extservices_image_descriptor_generator)" +
+        " --identity $(in) --out $(out)",
+}
+
+genrule {
+    name: "native_extservices_artifact_metadata_x86_64",
+    srcs: [
+        "image_identity_x86_64.json",
+        ":native_extservices_artifact_manifest",
+    ],
+    tools: ["native_extservices_artifact_metadata_generator"],
+    out: ["native_extservices_artifact_metadata.rs"],
+    cmd: "$(location native_extservices_artifact_metadata_generator)" +
+        " --identity $(location image_identity_x86_64.json)" +
+        " --manifest $(location :native_extservices_artifact_manifest) --out $(out)",
+}
+
+genrule {
+    name: "native_extservices_artifact_metadata_arm64",
+    srcs: [
+        "image_identity_arm64.json",
+        ":native_extservices_artifact_manifest",
+    ],
+    tools: ["native_extservices_artifact_metadata_generator"],
+    out: ["native_extservices_artifact_metadata.rs"],
+    cmd: "$(location native_extservices_artifact_metadata_generator)" +
+        " --identity $(location image_identity_arm64.json)" +
+        " --manifest $(location :native_extservices_artifact_manifest) --out $(out)",
+}
+
+// The original CacheQuotaServiceImpl computation, kept in the ExtServices APP image rather
+// than copied into StorageStatsService. It consumes the shared Framework value owner.
+rust_library_rlib {
+    name: "libnative_extservices_cache_quota_algorithm",
+    crate_name: "native_extservices_cache_quota_algorithm",
+    srcs: ["src/cache_quota_algorithm.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: ["libnative_cache_quota_hint_client"],
+}
+
+// The Application and CacheQuotaService share the original Framework Application, Service
+// Context, main Handler and Binder owners. Other manifest components still fail explicitly;
+// do not attach this artifact to Package or install it on a link-only result.
+rust_ffi_static {
+    name: "libnative_extservices_image_ffi",
+    crate_name: "native_extservices_image",
+    srcs: ["src/image.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_notification_assistant_sdk",
+        "libnative_future_task_abi",
+        "libnative_notification_sdk",
+        "libnative_status_bar_notification_sdk",
+        "libnative_notification_channel_sdk",
+        "libnative_audio_attributes_sdk",
+        "libnative_smart_suggestions_helper",
+        "libnative_thread_pool_executor_client",
+        "libnative_sms_application",
+        "libbinder_rs",
+        "libnative_binder_failure_sdk",
+        "libnative_application_client",
+        "libnative_application_abi",
+        "libnative_system_resources_client",
+        "libnative_bundle_object_client",
+        "libnative_cache_quota_hint_client",
+        "libnative_cache_quota_service_client",
+        "libnative_device_config_read",
+        "libnative_environment_root",
+        "libnative_explicit_health_check_client",
+        "libnative_extservices_cache_quota_algorithm",
+        "libnative_file_path_client",
+        "libnative_handler_runtime",
+        "libnative_log_output_sdk",
+        "libnative_remote_callback_client",
+        "libnative_service_context_client",
+        "libnative_storage_manager_client",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_throwable_sdk",
+    ],
+}
+
+cc_library_shared {
+    defaults: [
+        "native-core-thread-cc-link-defaults",
+        "native-core-future-task-cc-link-defaults",
+        "native-core-thread-pool-cc-link-defaults",
+    ],
+    name: "libnative_extservices_image",
+    version_script: "native_app_image_exports.map.txt",
+    stem: "libnative_extservices_image",
+    whole_static_libs: ["libnative_extservices_image_ffi"],
+    // The existing Stateless StrictMode/Parcel bridge is linked into each app image; the
+    // process-owned StrictMode span state remains in libnative_strictmode_span_owner.
+    static_libs: ["libnative_strictmode_binder_bridge"],
+    include_dirs: ["frameworks/base/core/native/activitythread/include"],
+    shared_libs: [
+        "libandroidicu",
+
+        "libbinder",
+        "libbinder_ndk",
+        "libc++",
+        "libicu",
+        "liblog",
+        "libnative_platform_string",
+        "libnative_stack_capture",
+        "libnative_thread_primitives",
+
+        "libunwindstack",
+        "libutils",
+    ],
+    cflags: ["-Werror"],
+    cpp_std: "c++17",
+    ldflags: [
+        "-Wl,-z,defs",
+        "-Wl,-u,native_extservices_instantiate_application_v2",
+        "-Wl,-u,native_extservices_instantiate_service_v2",
+        "-Wl,-u,native_extservices_instantiate_receiver_v2",
+        "-Wl,-u,native_extservices_instantiate_provider_v1",
+        "-Wl,-u,native_extservices_instantiate_backup_agent_v1",
+    ],
+    compile_multilib: "64",
+    arch: {
+        x86_64: {
+            ldflags: ["-Wl,--build-id=0x4590de19f086d93724c9ed561017f15b64d96d7e9d4825af1512bc1b05d2aa21"],
+            generated_sources: ["native_extservices_image_descriptor_x86_64"],
+        },
+        arm64: {
+            ldflags: ["-Wl,--build-id=0xc414651909952b9c164f827ab88e1b43c3ae0875571fd85318fd88e2c952980e"],
+            generated_sources: ["native_extservices_image_descriptor_arm64"],
+        },
+        arm: {
+            enabled: false,
+        },
+        x86: {
+            enabled: false,
+        },
+        riscv64: {
+            enabled: false,
+        },
+    },
+    system_ext_specific: true,
+    relative_install_path: "extservices/images",
+    installable: true,
+    visibility: ["//packages/modules/ExtServices:__subpackages__"],
+
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+
+        host: {
+            shared_libs: [
+                "libnative_content_resolver_service_host",
+                "libnative_framework_service_manager",
+                "libnative_notification_process_state",
+                "libnative_framework_binder_dispatch",
+                "libnative_settings_name_value_cache_owner",
+                "libnative_memory_int_array",
+                "libnative_activity_thread_broadcast_context",
+                "libnative_background_thread_owner_host",
+                "libnative_binder_death_bridge",
+                "libnative_binder_process_bridge_host",
+                "libnative_binder_work_source_host",
+                "libnative_cache_quota_hint",
+                "libnative_environment_root_owner_host",
+                "libnative_explicit_health_check_service",
+                "libnative_framework_binder_host",
+                "libnative_handler_runtime_owner_host",
+                "libnative_line_break_buffered_writer_host",
+                "libnative_remote_callback",
+                "libnative_storage_manager",
+                "libnative_strictmode_span_owner_host",
+                "libnative_usage_stats_value_host",
+                "libnative_value_animator",
+                "libnative_core_oj_legacy_link_host",
+                "libnative_core_libart_legacy_link_host",
+            ],
+        },
+    },
+}

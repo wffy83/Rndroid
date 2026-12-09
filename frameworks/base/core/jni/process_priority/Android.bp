@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_core_jni_license"], }
+cc_library_static {
+    name: "libnative_process_priority_bridge",
+    srcs: ["process_priority.cpp"],
+    host_supported: true,
+    device_supported: false,
+    shared_libs: ["libutils"],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+    visibility: ["//frameworks/base/core/native/process:__pkg__"],
+}

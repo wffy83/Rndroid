@@ -1,0 +1,59 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original android.os.RemoteCallback/IRemoteCallback Binder transport. The listener state is
+// per callback; the descriptor and transaction owner are shared by system_server and APP.
+rust_library_rlib {
+    name: "libnative_remote_callback",
+    crate_name: "native_remote_callback",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_bundle_object",
+        "libnative_bundle_object_client",
+        "libnative_remote_callback_client",
+        "libnative_handler_runtime",
+        "libnative_binder_death",
+        "libnative_binder_failure_sdk",
+        "libnative_framework_binder_client",
+        "libnative_framework_binder_dispatch_client",
+    ],
+    shared_libs: ["libbinder_ndk"],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_remote_callback_client",
+    crate_name: "native_remote_callback_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_bundle_object_client",
+        "libnative_binder_failure_sdk",
+        "libnative_handler_runtime",
+        "libnative_binder_death",
+        "libnative_framework_binder_client",
+    ],
+    shared_libs: [],
+    visibility: [
+        "//packages/modules/ExtServices/native:__pkg__",
+        "//frameworks/base:__subpackages__",
+    "//packages/modules/ExtServices:__subpackages__",],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_remote_callback"],
+        },
+    },
+}

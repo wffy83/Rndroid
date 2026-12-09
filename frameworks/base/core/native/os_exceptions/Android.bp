@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+rust_library_rlib {
+    name: "libnative_os_exceptions",
+    crate_name: "native_os_exceptions",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: ["libnative_handler_runtime", "libnative_throwable_sdk",
+        "libnative_throwable_print_abi", "libnative_throwable_text_abi",
+        "libnative_parcel_value_io", "libbinder_rs"],
+    visibility: ["//frameworks/base:__subpackages__"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}
+// Public API calls only; APPs never link/copy the class implementation above.
+rust_library_rlib {
+    name: "libnative_service_specific_exception_sdk",
+    crate_name: "native_service_specific_exception_sdk",
+    srcs: ["src/service_specific_sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: ["libnative_handler_failure_client", "libnative_throwable_sdk", "libnative_throwable_print_abi"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

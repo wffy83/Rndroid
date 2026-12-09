@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2026 The Android Open Source Project
+     SPDX-License-Identifier: Apache-2.0 -->
+<favorites xmlns:launcher="http://schemas.android.com/apk/res-auto/com.android.launcher3">
+    <include launcher:workspace="@xml/panther_demo_workspace" />
+</favorites>

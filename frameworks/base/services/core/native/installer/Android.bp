@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Native translation of com.android.server.pm.Installer's shared death-linked IInstalld client.
+cc_library_static {
+    name: "libnative_installer_bridge",
+    srcs: [
+        "src/installer_bridge.cpp",
+        ":installd_aidl",
+    ],
+    export_include_dirs: ["include"],
+    aidl: {
+        export_aidl_headers: true,
+    },
+    shared_libs: [
+        "libbase",
+        "libbinder",
+        "libutils",
+    ],
+}

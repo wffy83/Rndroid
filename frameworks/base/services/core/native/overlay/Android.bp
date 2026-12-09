@@ -1,0 +1,32 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+genrule {
+    name: "native_overlay_boot_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["overlay_boot_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) config_systemShell",
+}
+
+cc_library_static {
+    name: "libnative_overlay_idmap_bridge",
+    srcs: ["src/idmap_bridge.cpp"],
+    whole_static_libs: ["libidmap2daidl"],
+    shared_libs: [
+        "libbinder",
+        "libutils",
+        "liblog",
+        "libc++",
+        "libbase",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+}

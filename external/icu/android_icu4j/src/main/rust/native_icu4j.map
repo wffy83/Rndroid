@@ -1,0 +1,24 @@
+{
+    global:
+        native_icu_bundle_*;
+        native_icu_ulocale_*;
+        native_icu_key_type_*;
+        native_icu_zone_meta_*;
+        native_icu_olson_*;
+        native_icu_timezone_*;
+        native_icu_numbering_*;
+        native_icu_number_format_*;
+        native_icu_resource_value_*;
+        native_icu_decimal_symbols_*;
+        native_icu_date_symbols_*;
+        native_icu_date_pattern_*;
+        native_icu_calendar_*;
+        native_icu_currency_display_*;
+        native_icu_currency_spacing_*;
+        native_icu_currency_*;
+        native_icu_measure_unit_currency;
+        native_icu_service_*;
+        native_icu_locale_service_*;
+        native_icu_config_*;
+    local: *;
+};

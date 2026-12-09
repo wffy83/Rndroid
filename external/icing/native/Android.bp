@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["external_icing_license"], }
+
+// The original Java wrapper's replacement, inside service-appsearch. The
+// engine and C++ protobuf remain in the one original shared libicing.
+rust_library_rlib {
+    name: "libnative_icing_search_engine",
+    crate_name: "native_icing_search_engine",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    target: { android: { prefer_rlib: false, }, },
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_icing_proto",
+        "libprotobuf_deprecated",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_log_output_sdk",
+        "libnative_protobuf_lite_error",
+    ],
+    shared_libs: ["libicing"],
+    visibility: ["//visibility:public"],
+}

@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+rust_library_rlib {
+    name: "libnative_canvas_property",
+    crate_name: "native_canvas_property",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    visibility: ["//frameworks/base:__subpackages__"],
+    rustlibs: ["libnative_graphics_paint",
+        "libnative_handler_runtime", "libnative_throwable_sdk"],
+    shared_libs: ["libhwui"],
+}

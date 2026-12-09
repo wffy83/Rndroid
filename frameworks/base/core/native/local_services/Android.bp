@@ -1,0 +1,38 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_ffi_shared {
+    name: "libnative_local_services_host",
+    crate_name: "native_local_services",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    rustlibs: ["libnative_device_policy_cache"],
+    prefer_rlib: true,
+    host_supported: true,
+    compile_multilib: "both",
+    visibility: [":__pkg__"],
+
+    device_supported: false,
+}
+
+// No service objects, registry, mutex or policy are statically copied into clients.
+rust_library_rlib {
+    name: "libnative_local_services_client",
+    crate_name: "native_local_services_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    shared_libs: [],
+    visibility: ["//frameworks/base:__subpackages__"],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_local_services_host"],
+        },
+    },
+}

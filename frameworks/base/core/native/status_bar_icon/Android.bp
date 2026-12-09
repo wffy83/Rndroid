@@ -1,0 +1,42 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+// Original framework.jar StatusBarIcon data owner. The status-bar service and
+// SystemUI hold its real objects; this crate is never installed as another DSO.
+rust_library_rlib {
+    name: "libnative_status_bar_icon",
+    crate_name: "native_status_bar_icon",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_application_abi", "libnative_handler_runtime", "libnative_throwable_sdk",
+        "libnative_icon_owner", "libnative_user_handle_object", "libnative_spannable",
+        "libbinder_rs", "libnative_binder_death", "libnative_binder_failure_sdk",
+        "libnative_parcel_owner", "libnative_text_utils",
+        "libnative_array_map_sdk", "libnative_array_map_sdk_owner", "libnative_java_lang_string_sdk",
+        "libnative_appearance_region", "libnative_letterbox_details",
+        "libnative_rect_sdk_owner",
+        "libnative_some_args",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_status_bar_icon_sdk",
+    crate_name: "native_status_bar_icon_sdk",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_application_abi", "libnative_handler_runtime", "libnative_throwable_sdk",
+        "libnative_icon_sdk", "libnative_user_handle_sdk", "libnative_spannable_client",
+        "libbinder_rs",
+        "libnative_array_map_sdk", "libnative_java_lang_string_sdk", "libnative_rect_client",
+        "libnative_some_args_sdk", "libnative_binder_failure_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk", "libbinder_ndk"],
+    visibility: ["//visibility:public"],
+}

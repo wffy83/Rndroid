@@ -1,0 +1,35 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// `android.window.WindowInfosListener` superclass nativeCreate/finalizer over the same libgui
+// SurfaceComposerClient and GUI update types as the original core/jni owner.
+cc_library {
+    name: "libnative_window_infos_listener_bridge",
+    srcs: ["window_infos_bridge.cpp"],
+    cpp_std: "c++17",
+    shared_libs: [
+        "libgui",
+        "libui",
+        "libbinder",
+        "libbinder_ndk",
+        "libutils",
+        "liblog",
+        "libc++",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+
+    target: {
+        android: {
+            shared: {
+                enabled: false,
+            },
+        },
+    },
+}

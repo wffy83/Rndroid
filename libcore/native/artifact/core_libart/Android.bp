@@ -1,0 +1,73 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+// Host CoreLibart provider. Its device owners compile in CoreOj.
+rust_library {
+    name: "libnative_core_libart",
+    device_supported: false,
+    crate_name: "native_core_libart",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art",
+        "com.android.art.debug",
+    ],
+    visibility: [
+        "//libcore:__subpackages__",
+        "//frameworks/base:__subpackages__",
+        "//art/build/apex",
+    ],
+    host_supported: true,
+    target: {
+        host: {
+            rlib: { enabled: false },
+            rlibs: ["libnative_zone_info", "libnative_close_guard", "libnative_fp16"],
+            shared_libs: [
+                "libnative_runtime_hooks_host",
+                "libnative_io_utils_host",
+                "libnative_block_guard_host",
+                "libnative_block_guard_os_host",
+            ],
+        },
+    },
+}
+
+// Host-only build declarations; runtime definitions remain in the canonical Host providers.
+genrule {
+    name: "libnative_core_libart_legacy_host_stub_source",
+    tools: ["ndkstubgen"],
+    srcs: [
+        "core_libart_legacy.map.txt",
+        "native_sdk_api_levels.json",
+    ],
+    out: ["libnative_core_libart_legacy_host.c"],
+    cmd: "$(location ndkstubgen) --arch x86_64 --api 34 --api-map $(location native_sdk_api_levels.json) $(location core_libart_legacy.map.txt) $(out) $(genDir)/core_libart_legacy_host.version.map $(genDir)/core_libart_legacy_host.symbols",
+}
+
+cc_library_shared {
+    name: "libnative_core_libart_legacy_link_host",
+    stem: "libnative_core_libart.dylib",
+    srcs: [":libnative_core_libart_legacy_host_stub_source"],
+    host_supported: true,
+    device_supported: false,
+    installable: false,
+    stl: "none",
+    compile_multilib: "both",
+    visibility: [
+        "//libcore:__subpackages__",
+        "//art:__subpackages__",
+        "//external/icu:__subpackages__",
+        "//frameworks/base:__subpackages__",
+        "//frameworks/libs:__subpackages__",
+        "//packages/apps:__subpackages__",
+        "//packages/modules/Permission:__subpackages__",
+    ],
+}

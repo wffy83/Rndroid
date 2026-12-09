@@ -1,0 +1,434 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Binder.attachInterface/queryLocalInterface storage. Only this shared owner links the
+// per-IBinder attachment key; loaded Framework images never copy it or Rust service vtables.
+cc_library_static {
+    name: "libnative_framework_binder_local_backend",
+    srcs: [
+        "src/local_interface_backend.cpp",
+        "src/plain_binder.cpp",
+    ],
+    host_supported: true,
+    cpp_std: "c++17",
+    local_include_dirs: ["include"],
+    // Original NDK class-construction facts, not a second Binder implementation.
+    include_dirs: ["frameworks/native/libs/binder/ndk"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libutils",
+        "libbase",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_framework_binder",
+    crate_name: "native_framework_binder",
+    srcs: ["src/local_interface_owner.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    target: {
+        android: {
+            rlibs: [
+                "libbinder_rs",
+                "libnative_application_abi",
+                "libnative_binder_constructor_abi",
+                "libnative_framework_binder_dispatch_owner",
+                "libnative_handler_runtime",
+                "libnative_throwable_sdk",
+            ],
+        },
+    },
+    static_libs: ["libnative_framework_binder_local_backend"],
+    rustlibs: [
+        "libnative_log_wtf",
+        "libnative_log_output",
+        "libnative_monitor_client",
+        "libonce_cell",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libutils",
+        "libbase",
+        "libc++",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_ffi_shared {
+    name: "libnative_framework_binder_host",
+    crate_name: "native_framework_binder",
+    srcs: ["src/local_interface_owner.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    static_libs: ["libnative_framework_binder_local_backend"],
+    rustlibs: [
+        "libnative_log_wtf",
+        "libnative_log_output",
+        "libnative_monitor_client",
+        "libonce_cell",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libutils",
+        "libbase",
+        "libc++",
+    ],
+
+    device_supported: false,
+}
+
+rust_library_rlib {
+    name: "libnative_framework_binder_client",
+    crate_name: "native_framework_binder_client",
+    srcs: ["src/local_interface.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: ["libbinder_rs"],
+    shared_libs: [],
+
+    target: {
+        android: {
+            rustlibs: [
+                "libnative_application_abi",
+                "libnative_binder_constructor_abi",
+                "libnative_handler_failure_client",
+            ],
+        },
+        host: {
+            shared_libs: ["libnative_framework_binder_host", "libnative_binder_process_bridge_host"],
+        },
+    },
+
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//packages/modules/Connectivity:__subpackages__",
+        "//packages/modules/StatsD:__subpackages__",
+    ],
+}
+
+// One per-proxy death-recipient list and key across all loaded Native Framework clients.
+cc_library {
+    name: "libnative_binder_death_bridge",
+    host_supported: true,
+    srcs: [
+        "src/death_bridge.cpp",
+        "src/proxy.cpp",
+    ],
+    include_dirs: ["frameworks/native/libs/binder/ndk"],
+    cpp_std: "c++17",
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libutils",
+        "liblog",
+        "libnative_platform_string",
+    ],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_binder_work_source_host"],
+        },
+
+        android: {
+            // Parcel's replacement JNI FD primitives use the existing CoreOj fields.
+            shared_libs: ["libnative_framework_sdk"],
+            shared: {
+                enabled: false,
+            },
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Stateless original Binder exception lease adapters used by SDK clients.
+rust_library_rlib {
+    name: "libnative_binder_failure_sdk",
+    crate_name: "native_binder_failure_sdk",
+    srcs: ["src/sdk_failure.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    min_sdk_version: "30",
+    apex_available: [
+        "//apex_available:platform",
+        "//apex_available:anyapex",
+    ],
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_handler_failure_client",
+        "libnative_thread_abi",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_throwable_sdk",
+    ],
+    visibility: ["//visibility:public"],
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: ["libnative_binder_death_bridge"],
+        },
+    },
+}
+
+// Stateless C receipts only; no Binder/dispatch/Application authority lives in this crate.
+rust_library_rlib {
+    name: "libnative_binder_constructor_abi",
+    crate_name: "native_binder_constructor_abi",
+    srcs: ["src/constructor_abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [],
+    visibility: ["//visibility:public"],
+}
+
+rust_library_rlib {
+    name: "libnative_binder_constructor_sdk",
+    crate_name: "native_binder_constructor_sdk",
+    srcs: ["src/constructor_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_binder_constructor_abi",
+        "libnative_handler_runtime",
+        "libnative_binder_failure_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// Pure bindings to the original Framework exception constructors, not Binder transport.
+// Only the actual platform/Tethering callers consume these device-only SDK methods.
+rust_library_rlib {
+    name: "libnative_framework_exception_sdk",
+    crate_name: "native_framework_exception_sdk",
+    srcs: ["src/exception_sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.tethering",
+    ],
+    rustlibs: [
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+rust_library_rlib {
+    name: "libnative_binder_death",
+    defaults: ["native-core-shared-libc-rust-representation-defaults"],
+    target: {
+        android: {
+            // This wrapper is also an APP SDK dependency. The same Log owner
+            // remains in Frame; all reached e/w calls use its public SDK.
+            rustlibs: [
+                "libnative_throwable_sdk",
+                "libnative_service_specific_exception_sdk",
+                "libnative_log_output_sdk",
+            ],
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            rustlibs: ["libnative_log_output", "libnative_throwable_sdk"],
+            shared_libs: [
+                "libnative_binder_death_bridge",
+                "libnative_throwable_text_host",
+            ],
+        },
+    },
+    host_supported: true,
+    crate_name: "native_binder_death",
+    srcs: ["src/death.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "liblibc",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_thread_abi",
+        "libnative_handler_failure_client",
+        "libnative_binder_failure_sdk",
+    ],
+    shared_libs: [
+        "libbinder_ndk",
+        "libnative_stack_capture",
+    ],
+
+    // Original Binder/RemoteException API wrapper, already a stateless APP SDK
+    // dependency. Mature shared libbinder owns Binder/death registration state.
+    visibility: ["//visibility:public"],
+}
+
+// Stateful BinderProxy/Parcel implementation remains only in the original Frame image.
+// libnative_binder_death is also an APP SDK dependency and must not link this owner.
+rust_library_rlib {
+    name: "libnative_binder_proxy_owner",
+    crate_name: "native_binder_proxy_owner",
+    srcs: ["src/proxy_owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_binder_death",
+        "libnative_binder_failure_sdk",
+        "libnative_appops_framework_noted",
+        "libnative_parcel_owner",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+cc_library {
+    name: "libnative_binder_process_bridge",
+    srcs: ["src/binder_process_bridge.cpp"],
+    export_include_dirs: ["include"],
+    target: {
+        android: {
+            static_libs: ["libbinderthreadstateutils"],
+            shared_libs: [
+                "libbinder",
+                // CallerUtils directly inspects the existing hwbinder TLS too.
+                // Match android_util_Binder's original header/link dependency.
+                "libhidlbase",
+                "libutils",
+            ],
+
+            shared: {
+                enabled: false,
+            },
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// The same original bridge ABI for existing Host consumers. No device variant or
+// second Host static/DSO copy of its process lifecycle and Binder work-source state.
+cc_library_shared {
+    name: "libnative_binder_process_bridge_host",
+    host_supported: true,
+    device_supported: false,
+    srcs: ["src/binder_process_bridge.cpp"],
+    export_include_dirs: ["include"],
+    visibility: ["//visibility:public"],
+}
+
+// One Rust work-source/transaction TLS owner, shared by the host and loaded images.
+rust_library_rlib {
+    name: "libnative_binder_work_source",
+    crate_name: "native_binder_work_source",
+    srcs: ["src/work_source.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    device_supported: false,
+    shared_libs: [],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_binder_process_bridge_host"],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_ffi_shared {
+    name: "libnative_binder_work_source_host",
+    crate_name: "native_binder_work_source",
+    srcs: ["src/work_source.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    host_supported: true,
+    shared_libs: ["libnative_binder_process_bridge_host"],
+
+    device_supported: false,
+}
+
+rust_defaults {
+    rustlibs: ["libnative_utf16", "libnative_framework_binder_client"],
+    name: "native_binder_process_defaults",
+    crate_name: "native_binder_process",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    target: {
+        android: {
+            // The Rust facade calls the existing Framework C definitions; only
+            // Framework's original bridge links the mature platform C++ owner.
+            shared_libs: ["libnative_framework_sdk"],
+        },
+        host: {
+            shared_libs: [
+                "libbinder",
+                "libc++",
+                "libutils",
+                "libnative_binder_process_bridge_host",
+                "libnative_binder_work_source_host",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_binder_process",
+    prefer_rlib: false,
+    defaults: ["native_binder_process_defaults"],
+    host_supported: true,
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.tethering",
+        "com.android.configinfrastructure",
+    ],
+    visibility: ["//visibility:public"],
+}
+
+rust_test_host {
+    name: "native_binder_process_host_tests",
+    defaults: ["native_binder_process_defaults"],
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_framework_binder_client",
+        "libnative_binder_death",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+    ],
+    test_suites: ["general-tests"],
+}

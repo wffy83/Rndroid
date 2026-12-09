@@ -1,0 +1,39 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original android.text.method actual objects, folded once into Framework.
+
+// Stateless reader of the original shared TextKeyListener singleton.
+rust_library_rlib {
+    name: "libnative_text_key_listener_client",
+    crate_name: "native_text_key_listener_client",
+    srcs: ["src/text_key_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// Original OffsetMapping interface/TextUpdate; no View/Spannable dependency.
+rust_library_rlib {
+    name: "libnative_text_method_offset",
+    crate_name: "native_text_method_offset",
+    srcs: ["src/offset_mapping.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: ["libnative_handler_runtime"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// One original MetaKeyKeyListener marker owner. Layout consumes this leaf,
+// not the movement-method root which itself consumes Layout.

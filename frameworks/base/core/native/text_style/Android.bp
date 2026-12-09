@@ -1,0 +1,61 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+// Original android.text.style borrowed class/interface contracts. Concrete
+// leaves remain their own source owner; this contains no buffer or View/cache.
+rust_library_rlib {
+    name: "libnative_text_style_interfaces",
+    crate_name: "native_text_style_interfaces",
+    srcs: ["src/interfaces.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: ["libnative_handler_runtime", "libnative_graphics_paint",
+        "libnative_render_node", "libnative_text_paint",
+        "libbinder_rs", "libnative_application_abi"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Original android.text.style concrete leaves, in the same Framework artifact.
+// Their separate light interfaces avoid buffer/entity/resource dependency loops.
+rust_library_rlib {
+    name: "libnative_text_style",
+    crate_name: "native_text_style",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16","libnative_text_style_interfaces", "libnative_spannable",
+        "libnative_handler_runtime", "libnative_text_paint", "libnative_graphics_paint",
+        "libnative_typeface_client",
+        "libnative_graphics_typeface", "libnative_throwable_sdk", "libnative_render_node",
+        "libnative_canvas", "libnative_application_abi", "libnative_java_math_sdk",
+        "libnative_locale_list", "libnative_locale_list_client",
+        "libnative_color_state_list", "libnative_color_state_list_client",
+        "libbinder_rs", "libnative_binder_death", "libnative_binder_failure_sdk",
+        "libnative_dynamic_drawable_span_abi",
+        "libnative_drawable_factory_client",
+        "libnative_graphics_drawable_owner",
+        "libnative_canvas_sdk_abi",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}
+
+// Stateless original API callback metadata; no owner state or installed artifact.
+rust_library_rlib {
+    name: "libnative_dynamic_drawable_span_abi",
+    crate_name: "native_dynamic_drawable_span_abi",
+    srcs: ["src/dynamic_drawable_abi.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: ["libnative_application_abi", "libnative_canvas_sdk_abi"],
+    visibility: ["//visibility:public"],
+}

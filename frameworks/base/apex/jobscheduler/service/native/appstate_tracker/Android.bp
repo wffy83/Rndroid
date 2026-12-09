@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+
+// Consumer-only LocalServices client.  It contains no AppStateTracker state, Handler, or AppOps
+// authority, so ActiveServices can acquire the one DeviceIdle-owned tracker without another copy.
+rust_library_rlib {
+    name: "libnative_appstate_tracker_client",
+    host_supported: true,
+    crate_name: "native_appstate_tracker_client",
+    srcs: ["src/background_restriction_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_local_services_client",
+        "libnative_handler_runtime",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+}

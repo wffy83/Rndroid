@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+genrule {
+    name: "native_toast_constructor_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["toast_constructor_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out)" +
+        " toast_y_offset config_toastDefaultGravity config_toastCrossUserPackages Animation_Toast",
+}
+
+rust_library_rlib {
+    name: "libnative_toast_sdk",
+    crate_name: "native_toast_sdk",
+    srcs: ["src/sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_view_client","libnative_application_abi", "libnative_context_sdk", "libnative_handler_runtime"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

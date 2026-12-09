@@ -1,0 +1,15 @@
+LIBNATIVE_TIME_ZONE {
+  global:
+    native_time_zone_set_default;
+    native_time_zone_default;
+    native_time_zone_default_view;
+    native_time_zone_default_take;
+    native_time_zone_default_take_zone_failure;
+    native_time_zone_default_release;
+    native_time_zone_monitor_enter;
+    native_time_zone_monitor_exit;
+    native_time_zone_release;
+    native_time_zone_id;
+  local:
+    *;
+};

@@ -1,0 +1,144 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+aidl_interface {
+    name: "native_shortcut_service_aidl",
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//system/tools/aidl/build",
+    ],
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: [
+        "aidl/com/android/server/pm/nativeshortcut/INativePinItemRequest.aidl",
+        "aidl/com/android/server/pm/nativeshortcut/INativePinResultCallback.aidl",
+        "aidl/com/android/server/pm/nativeshortcut/INativeShortcut.aidl",
+        "aidl/com/android/server/pm/nativeshortcut/NativeCapabilityBinding.aidl",
+        "aidl/com/android/server/pm/nativeshortcut/NativeComponent.aidl",
+        "aidl/com/android/server/pm/nativeshortcut/NativeIcon.aidl",
+        "aidl/com/android/server/pm/nativeshortcut/NativeIntent.aidl",
+        "aidl/com/android/server/pm/nativeshortcut/NativePerson.aidl",
+        "aidl/com/android/server/pm/nativeshortcut/NativePinRequest.aidl",
+        "aidl/com/android/server/pm/nativeshortcut/NativeShareShortcut.aidl",
+        "aidl/com/android/server/pm/nativeshortcut/NativeShareTarget.aidl",
+        "aidl/com/android/server/pm/nativeshortcut/NativeShortcutInfo.aidl",
+        "aidl/com/android/server/pm/nativeshortcut/NativeShortcutMutation.aidl",
+        "aidl/com/android/server/pm/nativeshortcut/NativeShortcutMutationResult.aidl",
+        "aidl/com/android/server/pm/nativeshortcut/NativeShortcutQuery.aidl",
+        "aidl/com/android/server/pm/nativeshortcut/NativeUsageLimit.aidl",
+        "aidl/com/android/server/pm/nativeshortcut/NativeValue.aidl",
+    ],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+rust_defaults {
+    name: "native_shortcut_state_defaults",
+    crate_name: "native_shortcut_state",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libandroid_binary_xml",
+        "libnative_atomic_file",
+        "libnative_file_path_client",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_monitor_client",
+        "libnative_pm_resilient_file",
+        "libxml_rust",
+    ],
+    shared_libs: [],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+            rustlibs: ["libnative_intent_sdk", "libnative_application_abi", "libnative_array_set", "libnative_array_map", "libnative_binder_process", "libnative_file_input_stream_client", "libnative_trace_client"],
+            shared_libs: [
+                "libbinder",
+                "libc++",
+                "libprocessgroup",
+                "libutils",
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libc++",
+                "libutils",
+                "libnative_binder_process_bridge_host",
+                "libnative_handler_runtime_owner_host",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_shortcut_state",
+    defaults: ["native_shortcut_state_defaults"],
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_count_down_latch_client",
+        "libnative_thread_pool_executor_client",
+        "libnative_thread_client",
+        "liblog_rust",
+    ],
+}
+
+genrule {
+    name: "native_shortcut_styleable",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["native_shortcut_styleable.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out)" +
+        " --array=Shortcut --index=Shortcut_shortcutId --index=Shortcut_enabled" +
+        " --index=Shortcut_icon --index=Shortcut_shortcutShortLabel" +
+        " --index=Shortcut_shortcutLongLabel --index=Shortcut_shortcutDisabledMessage" +
+        " --index=Shortcut_splashScreenTheme --array=ShortcutCategories --index=ShortcutCategories_name",
+}
+
+
+rust_defaults {
+    name: "native_shortcut_client_defaults",
+    crate_name: "native_shortcut_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+        "native_shortcut_service_aidl-rust",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_shortcut_client",
+    defaults: ["native_shortcut_client_defaults"],
+    prefer_rlib: false,
+    rustlibs: ["libnative_binder_death"],
+    target: {
+        host: { rustlibs: ["libnative_shortcut_state"], },
+    },
+}

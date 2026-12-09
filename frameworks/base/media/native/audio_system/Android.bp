@@ -1,0 +1,39 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_ffi_shared {
+    name: "libnative_audio_system_host",
+    crate_name: "native_audio_system",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    compile_multilib: "both",
+    prefer_rlib: true,
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base/packages/SettingsProvider/native:__pkg__",
+    ],
+
+    device_supported: false,
+}
+
+rust_library_rlib {
+    name: "libnative_audio_system_client",
+    crate_name: "native_audio_system_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    shared_libs: [],
+    visibility: ["//frameworks/base:__subpackages__"],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_audio_system_host"],
+        },
+    },
+}

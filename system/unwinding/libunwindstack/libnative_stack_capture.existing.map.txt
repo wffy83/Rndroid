@@ -1,0 +1,21 @@
+NATIVE_EXISTING {
+  global:
+    native_stack_capture;
+    native_stack_destroy;
+    native_stack_frame;
+    native_stack_frame_count;
+    native_stack_frame_identity;
+    native_stack_trace_capture;
+    native_stack_trace_copy_range;
+    native_stack_trace_current_arch;
+    native_stack_trace_export_snapshot;
+    native_stack_trace_format_frame;
+    native_stack_trace_frame;
+    native_stack_trace_frame_identity;
+    native_stack_trace_info;
+    native_stack_trace_release;
+    native_stack_trace_resolve_snapshot;
+    native_stack_trace_snapshot_release;
+  local:
+    *;
+};

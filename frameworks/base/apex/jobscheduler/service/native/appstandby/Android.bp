@@ -1,0 +1,106 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+genrule {
+    name: "native_appstandby_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["appstandby_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) config_enableAutoPowerModes",
+    visibility: [":__pkg__", "//frameworks/base/services/core/native/system_server:__pkg__"],
+}
+
+rust_library_rlib {
+    name: "libnative_appstandby_networkpolicy",
+    crate_name: "native_appstandby_networkpolicy",
+    srcs: [
+        "src/lib.rs",
+        ":native_appstandby_resource_ids",
+    ],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "liblog_rust",
+        "libbinder_rs",
+        "libnative_device_idle",
+        "libnative_battery_stats_device_idle",
+        "libnative_count_down_latch_client",
+        "libnative_thread_client",
+        "libnative_throwable_sdk",
+        "libnative_binder_death",
+        "libnative_content_settings_client",
+        "libnative_device_config_read",
+        "libnative_device_config_system_server",
+        "libnative_display_manager_client",
+        "libnative_content_runtime",
+        "libnative_content_adapter",
+        "libnative_appops_framework_client",
+        "libnative_appscheduling_thread",
+        "libnative_activity_manager_framework_client",
+        "libnative_package_manager_internal_client",
+        "libnative_framework_service_manager_client",
+        "libnative_decimal_parse",
+        "libnative_usage_stats_internal_client",
+        "libnative_handler_runtime",
+        "libnative_appstandby_internal_client",
+        "libnative_intent",
+        "libnative_monitor_client",
+        "libnative_local_services_client",
+        "libnative_xml",
+        "libnative_fast_xml_serializer",
+        "libnative_atomic_file",
+        "libnative_file_path_client",
+        "libnative_log_output",
+        "libnative_log_wtf",
+        "libnative_file_output_stream_client",
+        "libnative_buffered_output_stream_abi",
+        "libnative_file_input_stream_client",
+        "libnative_system_clock_client",
+        "libnative_system_time_client",
+        "libnative_trace_client",
+    ],
+
+    shared_libs: [
+        "libc++",
+        "liblog",
+        "libutils",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+
+        host: {
+            shared_libs: [
+                "libnative_handler_runtime_owner_host",
+                "libnative_core_oj_legacy_link_host",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_appstandby_internal_client",
+    crate_name: "native_appstandby_internal_client",
+    srcs: ["src/internal_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_local_services_client",
+        "libnative_handler_runtime",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+}

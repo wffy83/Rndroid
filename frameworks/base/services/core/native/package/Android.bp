@@ -1,0 +1,495 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Immutable Package broadcast wire schema. The Package owner encodes and the StatsD APEX image
+// decodes the same bytes; this carries no Package authority or live state across images.
+rust_library_rlib {
+    name: "libnative_package_broadcast_codec",
+    crate_name: "native_package_broadcast_codec",
+    srcs: ["src/broadcast_codec.rs"],
+    edition: "2021",
+    min_sdk_version: "30",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.os.statsd",
+        "test_com.android.os.statsd",
+    ],
+    visibility: ["//packages/modules/StatsD/service/native:__pkg__"],
+}
+
+aidl_interface {
+    name: "native_package_permission_controller_aidl",
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: [
+        "aidl/com/android/server/pm/nativepackage/*.aidl",
+    ],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+rust_defaults {
+    name: "native_package_state_defaults",
+    srcs: [
+        "src/lib.rs",
+        ":native_package_activity_input_indices",
+    ],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_handler_runtime",
+        "libapkverify",
+        "libbase64_rust",
+
+        "libopenssl",
+        "libxml_rust",
+
+        "libnative_system_config",
+    ],
+    static_libs: [
+        "libnative_package_manifest_bridge",
+        "libnative_package_native_library_bridge",
+    ],
+    target: {
+        android: {
+            rustlibs: [
+                "liblog_rust",
+                "libnative_pm_resilient_file",
+                "libnative_throwable_sdk",
+            ],
+            static_libs: [
+                "libnative_package_persistence_bridge",
+            ],
+            shared_libs: [
+                "libandroidfw",
+                "libbase",
+                "libc++",
+                "libincfs",
+                "liblog",
+                "libselinux",
+                "libutils",
+                "libz",
+            ],
+
+            dylibs: ["libnative_framework"],
+        },
+
+        host: {
+            rustlibs: [
+                "libandroid_binary_xml",
+                "libnative_float_sdk",
+                "libnative_framework_resources",
+                "libnative_intent",
+                "libnative_package_partitions",
+                "libnative_runtime_abi",
+                "libnative_journaled_file",
+                "libnative_file_output_stream_client",
+                "libnative_atomic_file",
+                "libnative_throwable_sdk",
+            ],
+        },
+    },
+}
+
+cc_library_static {
+    name: "libnative_package_persistence_bridge",
+    srcs: ["src/persistence_bridge.cpp"],
+    export_include_dirs: ["include"],
+    header_libs: ["libcutils_headers"],
+    shared_libs: ["libselinux"],
+}
+
+// Mechanical Native owner for com.android.server.pm.ResilientAtomicFile.  This source is shared
+// by Package, User, and Shortcut exactly where AOSP shares the Java implementation; it owns no
+// PackageManager state.
+rust_defaults {
+    name: "native_pm_resilient_file_defaults",
+    crate_name: "native_pm_resilient_file",
+    srcs: ["src/resilient.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    target: {
+        android: {
+            rustlibs: ["liblog_rust", "libnative_file_path_client", "libnative_file_input_stream_client",
+                "libnative_file_output_stream_client", "libnative_handler_runtime", "libnative_file_integrity"],
+            dylibs: ["libnative_framework"],
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_pm_resilient_file",
+    prefer_rlib: false,
+    defaults: ["native_pm_resilient_file_defaults"],
+    host_supported: true,
+    target: {
+        android: {
+            static_libs: ["libnative_package_persistence_bridge"],
+            shared_libs: ["libselinux"],
+        },
+    },
+}
+
+rust_test_host {
+    name: "native_pm_resilient_file_host_tests",
+    defaults: ["native_pm_resilient_file_defaults"],
+    test_suites: ["general-tests"],
+}
+
+cc_library_static {
+    name: "libnative_package_manifest_bridge",
+    host_supported: true,
+    srcs: ["src/manifest_bridge.cpp"],
+    export_include_dirs: ["include"],
+    target: {
+        android: {
+            shared_libs: [
+                "libandroidfw",
+                "libbase",
+                "liblog",
+                "libutils",
+                "libz",
+            ],
+        },
+        host: {
+            static_libs: [
+                "libandroidfw",
+                "libbase",
+                "libcutils",
+                "liblog",
+                "libutils",
+                "libziparchive",
+            ],
+            shared_libs: ["libz"],
+        },
+    },
+}
+
+// Android 14 NativeLibraryHelper's mature ZipFileRO validation/extraction mechanism behind a
+// narrow non-JNI C ABI. ABI selection and Package state remain Rust-owned.
+cc_library_static {
+    name: "libnative_package_native_library_bridge",
+    host_supported: true,
+    srcs: ["src/native_library_helper_bridge.cpp"],
+    export_include_dirs: ["include"],
+    target: {
+        android: {
+            shared_libs: [
+                "libandroidfw",
+                "libc++",
+                "liblog",
+                "libselinux",
+                "libutils",
+                "libz",
+            ],
+        },
+        host: {
+            static_libs: [
+                "libandroidfw",
+                "libcutils",
+                "liblog",
+                "libutils",
+                "libziparchive",
+            ],
+            shared_libs: ["libz"],
+        },
+    },
+}
+
+cc_library_static {
+    name: "libnative_package_apex_bridge",
+    srcs: ["src/apex_bridge.cpp"],
+    export_include_dirs: ["include"],
+    whole_static_libs: ["apex_aidl_interface-cpp"],
+    shared_libs: [
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+}
+
+cc_library_static {
+    name: "libnative_package_app_data_bridge",
+    srcs: [
+        "src/app_data_bridge.cpp",
+        ":installd_aidl",
+    ],
+    export_include_dirs: ["include"],
+    aidl: {
+        export_aidl_headers: true,
+    },
+    shared_libs: [
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_package_state",
+    prefer_rlib: false,
+    crate_name: "native_package_state",
+    defaults: ["native_package_state_defaults"],
+    host_supported: true,
+}
+
+rust_test_host {
+    name: "native_package_state_host_tests",
+    crate_name: "native_package_state_host_tests",
+    defaults: ["native_package_state_defaults"],
+    // Match the production Package's shared Core/Framework std representation.
+    prefer_rlib: false,
+    test_suites: ["general-tests"],
+}
+
+rust_test {
+    name: "native_package_state_device_tests",
+    crate_name: "native_package_state_device_tests",
+    defaults: ["native_package_state_defaults"],
+    prefer_rlib: false,
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+// Original TypedArray attribute indices, from the selected framework-res aapt output.
+genrule {
+    name: "native_package_activity_input_indices",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["package_activity_input_indices.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--index=AndroidManifestLayout_defaultWidth --index=AndroidManifestLayout_defaultHeight " +
+        "--index=AndroidManifestLayout_minWidth --index=AndroidManifestLayout_minHeight " +
+        "--style=Theme_NoDisplay=THEME_NO_DISPLAY",
+}
+
+genrule {
+    name: "native_package_service_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["package_service_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) config_defaultAttentionService config_defaultSystemCaptionsManagerService config_systemUIServiceComponent fallback_categories",
+}
+
+rust_defaults {
+    name: "native_package_service_defaults",
+    defaults: ["keystore2_use_latest_aidl_rust"],
+    srcs: [
+        "src/service.rs",
+        ":native_package_service_resource_ids",
+    ],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_utf16",
+        "liblibc",
+
+        "libnative_monitor_client",
+
+        "android.security.maintenance-rust",
+
+        "libbinder_rs",
+        "liblog_rust",
+
+        "libnative_file_path_client",
+
+        "libnative_activity_manager_runtime",
+        "libnative_app_hibernation_internal_client",
+
+        "libnative_package_state",
+        "libnative_permission_client",
+        "libnative_permission_state",
+        "libnative_platform_compat_runtime",
+
+        "libnative_system_config",
+        "libnative_system_service",
+        "libnative_user_client",
+        "libnative_user_package_install_user_facts",
+        "libopenssl",
+        "libparking_lot",
+        "librustutils",
+        "libxml_rust",
+        "native_package_permission_controller_aidl-rust",
+        "packagemanager_aidl-rust",
+    ],
+    static_libs: [
+
+        "libnative_package_apex_bridge",
+        "libnative_package_app_data_bridge",
+
+    ],
+    shared_libs: [
+
+        "libbinder",
+        "libc++",
+        "libprocessgroup",
+        "libutils",
+    ],
+    target: {
+        android: {
+            static_libs: ["libnative_package_persistence_bridge"],
+            rustlibs: [
+                "libnative_package_manager_local_client",
+                "libnative_permission_persistence",
+                "libnative_user_manager_internal_client",
+                "native_launcher_apps_aidl-rust",
+                "libnative_binder_failure_sdk",
+                "libnative_throwable_sdk",
+                "libnative_file_output_stream_client",
+                "libnative_system_time_client",
+                "libnative_throwable_print_abi",
+                "libnative_throwable_text_abi",
+            ],
+
+            rlib: {
+                // Match the same PrintABI dylib used by Frame/CoreOj's formatter result.
+                // A static same-metadata copy is not a second compatible error carrier.
+            },
+
+            dylibs: ["libnative_framework"],
+
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_user_handle",
+                "libnative_context_abi",
+                "libnative_package_uid_abi",
+                "libnative_framework_binder_client",
+                "libnative_framework_resources",
+                "libnative_log_output",
+                "libnative_atomic_file",
+                "libnative_file_utils",
+                "libnative_binder_death",
+                "libnative_binder_process",
+                "libnative_handler_runtime",
+                "libnative_intent",
+                "libnative_package_parsing",
+                "libnative_overlay_config",
+                "libnative_storage_listener_client",
+                "libnative_storage_manager_client",
+            ],
+
+            shared_libs: [
+                "libnative_handler_runtime_owner_host",
+                "libnative_binder_process_bridge_host",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_package_service",
+    prefer_rlib: false,
+    crate_name: "native_package_service",
+    defaults: ["native_package_service_defaults", "native-core-shared-libc-rust-representation-defaults"],
+}
+
+rust_test {
+    name: "native_package_service_device_tests",
+    crate_name: "native_package_service_device_tests",
+    defaults: ["native_package_service_defaults"],
+    rustlibs: [
+        "libnative_permission_runtime",
+    ],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+// PackageManager-owned InstallingSession/InstallPackageHelper effect boundary. This is a
+// separate composition library so Package's service crate stays independent of D02 while this
+// adapter can consume both frozen PackageInstaller work and Package's live endpoints.
+rust_defaults {
+    name: "native_package_install_effects_defaults",
+    crate_name: "native_package_install_effects",
+    srcs: ["src/install_effects.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libapkverify",
+        "libbinder_rs",
+        "liblibc",
+        "liblog_rust",
+        "libnative_app_integrity",
+        "libnative_domain_verification",
+
+        "libnative_package_installer",
+        "libnative_package_service",
+        "libnative_package_state",
+        "libnative_permission_manager",
+        "libnative_permission_state",
+        "libnative_role_service",
+        "libnative_storage_process",
+        "libnative_user_service",
+        "libopenssl",
+        "native_app_integrity_aidl-rust",
+        "native_package_installer_aidl-rust",
+    ],
+    static_libs: [
+        "libfsverity",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+
+        host: {
+            rustlibs: ["libnative_handler_runtime"],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_package_install_effects",
+    prefer_rlib: false,
+    defaults: ["native_package_install_effects_defaults", "native-core-shared-libc-rust-representation-defaults"],
+}
+
+// Process-local Backup composition joins Package's live snapshot with the User, Compat, and
+// SystemConfig authorities supplied by system_server.  Keeping this source in its own crate
+// avoids reversing the real Backup -> Package install completion edge.
+rust_defaults {
+    name: "native_package_backup_restore_facts_defaults",
+    crate_name: "native_package_backup_restore_facts",
+    srcs: ["src/backup_restore_facts.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_backup",
+        "libnative_package_service",
+        "libnative_package_state",
+    ],
+}
+
+rust_test {
+    name: "native_package_install_effects_device_tests",
+    defaults: ["native_package_install_effects_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}

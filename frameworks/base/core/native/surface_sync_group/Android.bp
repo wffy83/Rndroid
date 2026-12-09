@@ -1,0 +1,10 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original android.window.SurfaceSyncGroup, folded into Framework. This
+// selected owner implements actual same-process Root syncs, not a new DSO or
+// a replacement for the remote WMS SurfaceSyncGroupController.

@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+rust_library_rlib {
+    name: "libnative_input_method_manager_client",
+    crate_name: "native_input_method_manager_client",
+    srcs: ["src/client_queries.rs"], edition: "2021", prefer_rlib: false,
+    rustlibs: ["libbinder_rs", "libnative_application_abi", "libnative_handler_runtime",
+        "libnative_input_method_info_client", "libnative_input_method_subtype_client"],
+    visibility: ["//visibility:public"],
+}
+// Same IMM instance lease only; folded into Framework, not a new DSO/state/cache.
+// Original IInputMethodManager wire; clients do not own the service's state.
+
+// Original display-scoped InputMethodManager and constructor members are
+// internal to framework.jar's one shared product, not an APP Rust ABI.
+
+// GlobalInvoker is compiled once, including its original SERVICE field. The same
+// internal crate is consumed by IMM and ImeTracing, avoiding a full-IMM cycle.

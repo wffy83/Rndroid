@@ -1,0 +1,75 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// Access the original encoder's private Native adapters inside its existing APEX. Do not add
+// them to libstatssocket's frozen interface or link private symbols from platform consumers.
+cc_library_shared {
+    name: "libnative_stats_event_bridge",
+    srcs: ["src/bridge.c"],
+    stl: "none",
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    shared_libs: ["libstatssocket"],
+    stubs: {
+        symbol_file: "bridge.map.txt",
+        versions: ["1"],
+    },
+    version_script: "bridge.map.txt",
+    apex_available: [
+        "com.android.os.statsd",
+        "test_com.android.os.statsd",
+    ],
+    min_sdk_version: "30",
+    visibility: [
+        ":__pkg__",
+        "//packages/modules/StatsD/apex:__subpackages__",
+    ],
+}
+
+// Stateless ownership/ABI adapter; the original shared C encoder stays in the statsd APEX.
+rust_library_rlib {
+    name: "libnative_stats_event",
+    crate_name: "native_stats_event",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.os.statsd",
+    ],
+    shared_libs: [
+        "libstatssocket",
+        "libnative_stats_event_bridge",
+    ],
+    visibility: [
+        "//packages/modules/StatsD/framework:__subpackages__",
+        "//packages/modules/Connectivity/service/native:__pkg__",
+        "//frameworks/libs/modules-utils/native/expresslog:__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+}
+
+// Android API-only client; opaque leases resolve to the StatsEvent owner in Framework.
+rust_library_rlib {
+    name: "libnative_stats_event_sdk",
+    crate_name: "native_stats_event_sdk",
+    srcs: ["src/sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.os.statsd",
+        "com.android.tethering",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

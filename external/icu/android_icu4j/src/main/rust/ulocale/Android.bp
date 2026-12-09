@@ -1,0 +1,237 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["external_icu_license"], }
+
+rust_library_rlib {
+    name: "libnative_ulocale_client",
+    crate_name: "native_ulocale_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_icu_ulocale_abi", "libnative_locale_client",
+        "libnative_handler_failure_client", "libnative_throwable_sdk", "libnative_thread_abi",
+        "libnative_throwable_print_abi", "libnative_block_guard_abi"],
+    shared_libs: ["libnative_core_icu4j_legacy_link"],
+    visibility: ["//visibility:public"],
+}
+
+// Native Android shares the existing i18n implementation through its declared
+// link view. Do not install a second platform copy; Host/reference retain theirs.
+soong_config_module_type {
+    name: "native_icu_key_type_bridge_defaults",
+    module_type: "cc_defaults",
+    config_namespace: "native_android",
+    bool_variables: ["enabled"],
+    properties: ["apex_available"],
+}
+
+native_icu_key_type_bridge_defaults {
+    name: "native-icu-key-type-bridge-location-defaults",
+    soong_config_variables: {
+        enabled: {
+            apex_available: ["com.android.i18n"],
+            conditions_default: {
+                apex_available: ["com.android.i18n", "//apex_available:platform"],
+            },
+        },
+    },
+}
+
+// Only the existing ICU4C KeyTypeData call crosses the i18n namespace. Android ULocale
+// lowercasing/fallback and owner state remain in the original Rust owner below.
+cc_library_shared {
+    name: "libnative_icu_key_type_bridge",
+    defaults: ["native-icu-key-type-bridge-location-defaults"],
+    srcs: ["src/key_type_bridge.cpp"],
+    host_supported: true, compile_multilib: "both", cpp_std: "c++17",
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+    shared_libs: ["libicuuc"],
+    stubs: { symbol_file: "key_type_bridge.map.txt", versions: ["1"] },
+    target: { android: { cflags: ["-DANDROID_LINK_SHARED_ICU4C"],
+        version_script: "key_type_bridge.map.txt", } },
+    visibility: ["//external/icu/android_icu4j:__pkg__", "//packages/modules/RuntimeI18n/apex"],
+}
+
+// Stateless locale-ID parsing and original Locale field preparation for this owner only.
+// This does not supply ULocale's default object/cache or export a replacement for it.
+rust_library_rlib {
+    name: "libnative_icu_locale_id",
+    defaults: ["native-icu-shared-std-defaults"],
+    crate_name: "native_icu_locale_id",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_utf16","libnative_locale_client"],
+    compile_multilib: "both",
+    visibility: [
+        "//external/icu/android_icu4j:__subpackages__",
+        "//libcore:__subpackages__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_icu_ulocale_abi",
+    crate_name: "native_icu_ulocale_abi",
+    srcs: ["src/abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: ["libnative_icu_resource_reader_abi"],
+    visibility: ["//external/icu:__subpackages__", "//libcore:__subpackages__", "//frameworks/base:__subpackages__"],
+}
+
+// Native date consumers select the same original owner; Host/reference keep full dependencies.
+soong_config_module_type {
+    name: "native_icu_ulocale_rust_defaults",
+    module_type: "rust_defaults",
+    config_namespace: "native_android",
+    bool_variables: ["enabled"],
+    properties: ["enabled", "target.android.enabled", "target.android.cfgs", "target.android.rustlibs", "target.android.rlibs", "target.android.shared_libs", "target.android.prefer_rlib"],
+}
+
+// Native Android dylib-std uses the Root's shared standard library; static-std stays explicit.
+native_icu_ulocale_rust_defaults {
+    name: "native-icu-shared-std-defaults",
+    defaults_visibility: ["//external/icu:__subpackages__"],
+    soong_config_variables: {
+        enabled: {
+            target: {
+                android: {
+                    prefer_rlib: false,
+                },
+            },
+        },
+    },
+}
+
+native_icu_ulocale_rust_defaults {
+    name: "native-icu-ulocale-selection-defaults",
+    defaults_visibility: [":__pkg__"],
+    soong_config_variables: {
+        enabled: {
+            target: {
+                android: {
+                    cfgs: ["native_icu_date_core"],
+                    rustlibs: ["libnative_icu_ulocale_abi", "libnative_icu_locale_id", "libnative_locale_client", "libonce_cell", "libparking_lot", "libnative_block_guard_abi", "libnative_throwable_reference_sdk", "libnative_throwable_print_abi", "libnative_handler_failure_client", "libnative_thread_abi"],
+                },
+            },
+            conditions_default: {
+                target: {
+                    android: {
+                        rustlibs: ["libnative_icu_locale_id", "libnative_locale_client", "libnative_icu_ulocale_abi", "libnative_icu_key_type_data_abi", "libonce_cell", "libparking_lot"],
+                    },
+                },
+            },
+        },
+    },
+}
+
+// The same original owner has a Native-only Rust compilation variant, not a second product.
+native_icu_ulocale_rust_defaults {
+    name: "native-icu-ulocale-internal-rlib-defaults",
+    defaults_visibility: [":__pkg__"],
+    enabled: false,
+    soong_config_variables: {
+        enabled: {
+            enabled: true,
+        },
+    },
+}
+
+// Only the selected Native Rust archive consumes this rlib; reference archives keep old inputs.
+native_icu_ulocale_rust_defaults {
+    name: "native-icu-ulocale-archive-rlib-defaults",
+    defaults_visibility: ["//external/icu/android_icu4j:__subpackages__"],
+    soong_config_variables: {
+        enabled: {
+            target: {
+                android: {
+                    cfgs: ["native_icu_date_core"],
+                    rustlibs: ["libnative_icu_ulocale_owner_native", "libnative_icu_time_zone_owner_native", "libnative_icu_date_format_symbols_owner_native", "libnative_icu_calendar_owner_native", "libnative_icu_numbering_system_owner_native", "libnative_icu_decimal_format_symbols_owner_native", "libnative_icu_number_format_owner_native"],
+                },
+            },
+        },
+    },
+}
+
+// Keep every by-value Native date declaration paired with its original producer.
+native_icu_ulocale_rust_defaults {
+    name: "native-icu-date-core-defaults",
+    defaults_visibility: ["//libcore:__subpackages__", "//external/icu:__subpackages__"],
+    soong_config_variables: {
+        enabled: {
+            target: {
+                android: {
+                    cfgs: ["native_icu_date_core"],
+                },
+            },
+        },
+    },
+}
+
+// Retire only the selected Native class DSO; the original Host/reference provider stays enabled.
+native_icu_ulocale_rust_defaults {
+    name: "native-icu-date-old-class-provider-defaults",
+    defaults_visibility: ["//libcore:__subpackages__"],
+    soong_config_variables: {
+        enabled: {
+            target: {
+                android: {
+                    enabled: false,
+                },
+            },
+        },
+    },
+}
+
+// Internal same-owner rlibs are compiled only for the current Native platform product.
+native_icu_ulocale_rust_defaults {
+    name: "native-icu-date-owner-rlib-defaults",
+    defaults_visibility: ["//libcore:__subpackages__", "//external/icu/android_icu4j:__subpackages__"],
+    enabled: false,
+    soong_config_variables: {
+        enabled: {
+            enabled: true,
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_icu_ulocale_owner_native",
+    crate_name: "native_icu_ulocale_owner",
+    defaults: [
+        "native-icu-ulocale-selection-defaults",
+        "native-icu-ulocale-internal-rlib-defaults", "native-icu-shared-std-defaults"],
+    srcs: ["src/runtime.rs"],
+    edition: "2021",
+    flags: ["-C lto=off"],
+    compile_multilib: "both",
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.i18n"],
+    prefer_rlib: true,
+    visibility: ["//external/icu/android_icu4j:__subpackages__"],
+}
+
+rust_ffi_static {
+    rustlibs: ["libnative_utf16"],
+    target: {
+        host: {
+            rustlibs: ["libnative_icu_locale_id","libnative_locale_client","libnative_icu_ulocale_abi","libnative_icu_key_type_data_abi","libonce_cell","libparking_lot"],
+        },
+    },
+    defaults: ["native-icu-ulocale-selection-defaults"],
+    name: "libnative_icu_ulocale_owner",
+    crate_name: "native_icu_ulocale_owner",
+    srcs: ["src/runtime.rs"],
+    edition: "2021",
+    flags: ["-C lto=off"],
+    host_supported: true,
+    compile_multilib: "both",
+    prefer_rlib: true,
+    visibility: ["//external/icu/android_icu4j:__pkg__"],
+}

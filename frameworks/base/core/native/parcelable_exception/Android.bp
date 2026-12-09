@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+// ParcelableException belongs once to framework.jar, with direct platform crate calls.
+rust_library_rlib {
+    name: "libnative_parcelable_exception",
+    crate_name: "native_parcelable_exception",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_handler_runtime", "libnative_throwable_sdk",
+        "libnative_throwable_print_abi", "libnative_parcel_value_io",
+        "libnative_binder_failure_sdk", "libnative_os_exceptions", "libnative_sqlite_error_class",
+        "libnative_package_manager_name_not_found_exception_sdk_owner",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}

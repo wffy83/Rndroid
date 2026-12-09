@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+rust_ffi_shared {
+    defaults: ["native-core-old-class-provider-defaults", "native-shell-stream-encoder-link-defaults"],
+    name: "libnative_buffered_writer",
+    crate_name: "native_buffered_writer",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_stream_encoder_abi",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//libcore/ojluni/native/print_stream:__pkg__",
+    ],
+}

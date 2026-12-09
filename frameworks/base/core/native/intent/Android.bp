@@ -1,0 +1,126 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Intent.parseIntent reads the original Framework styleable in aapt2 order.
+genrule {
+    name: "native_intent_xml_styleable",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["native_intent_xml_styleable.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out)" +
+        " --array=Intent --index=Intent_action --index=Intent_data" +
+        " --index=Intent_mimeType --index=Intent_identifier" +
+        " --index=Intent_targetPackage --index=Intent_targetClass" +
+        " --array=IntentCategory --index=IntentCategory_name",
+}
+
+// API fragment folds into the original Framework; it is not a new artifact.
+rust_library_rlib {
+    name: "libnative_intent_sdk_owner",
+    crate_name: "native_intent_sdk_owner",
+    srcs: ["src/sdk_owner.rs", ":native_intent_xml_styleable"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16","libnative_intent", "libnative_application_abi", "libnative_handler_runtime",
+        "libnative_throwable_sdk", "libnative_uri", "libnative_uri_abi",
+        "libnative_bundle_object", "libnative_system_resources_client",
+        "libnative_array_set", "libnative_bundle", "libnative_rect", "libnative_uri_encode",
+        "libnative_integer_client", "libnative_byte_parse_client", "libnative_short_parse_client",
+        "libnative_float_parse_client", "libnative_long_sdk", "libnative_component_name_sdk_owner",
+        "libnative_log_output", "libnative_xml", "libbinder_rs", "libnative_binder_death"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Independently loaded APPs retain only the API's canonical opaque object.
+rust_library_rlib {
+    name: "libnative_intent_sdk",
+    crate_name: "native_intent_sdk",
+    srcs: ["src/sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_application_abi", "libnative_handler_runtime", "libnative_throwable_sdk",
+        "libnative_uri_client", "libnative_uri_abi", "libnative_spannable_client",
+        "libnative_bundle_object_abi", "libnative_bundle_object_client",
+        "libnative_component_name_sdk", "libbinder_rs"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// Constructor transport only; shared ComponentName parsing remains native_intent.
+rust_library_rlib {
+    name: "libnative_component_name_sdk_owner",
+    crate_name: "native_component_name_sdk_owner",
+    srcs: ["src/component_sdk_owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16","libnative_intent", "libnative_application_abi", "libnative_throwable_sdk",
+        "libnative_handler_runtime"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+rust_library_rlib {
+    name: "libnative_component_name_sdk",
+    crate_name: "native_component_name_sdk",
+    srcs: ["src/component_sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_application_abi", "libnative_handler_runtime", "libnative_throwable_sdk", "libnative_array_map_sdk"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+rust_defaults {
+    name: "native_intent_defaults",
+    crate_name: "native_intent",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_uri_encode",
+        "libnative_bundle",
+        "libnative_rect",
+        "libnative_handler_runtime",
+        "libnative_application_abi",
+        "libnative_binder_death",
+        "libnative_binder_failure_sdk",
+        "libnative_throwable_sdk",
+    ],
+    target: {
+        android: {
+            rustlibs: [
+                "libnative_process_uid",
+                "framework-permission-aidl-rust",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_intent",
+    prefer_rlib: false,
+    defaults: ["native_intent_defaults"],
+    host_supported: true,
+
+    visibility: ["//frameworks/base:__subpackages__","//packages/modules/Connectivity:__subpackages__", "//packages/modules/Permission:__subpackages__",],
+}
+
+rust_test_host {
+    name: "native_intent_host_tests",
+    defaults: ["native_intent_defaults"],
+    test_suites: ["general-tests"],
+}
+
+rust_test {
+    name: "native_intent_device_tests",
+    defaults: ["native_intent_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}

@@ -1,0 +1,68 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_long_sdk_owner",
+    crate_name: "native_long_sdk_owner",
+    srcs: ["src/sdk_owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    rustlibs: [
+        "libnative_long_client",
+        "libnative_java_lang_object",
+        "libnative_object_sdk",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_throwable_sdk_owner",
+        "libnative_application_abi",
+    ],
+    visibility: [
+        "//libcore:__subpackages__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_long_sdk",
+    crate_name: "native_long_sdk",
+    srcs: ["src/sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    rustlibs: [
+        "libnative_handler_runtime",
+        "libnative_application_abi",
+        "libnative_object_sdk",
+    ],
+    target: {
+        android: {
+            shared_libs: ["libnative_framework_sdk"],
+        },
+    },
+    visibility: ["//visibility:public"],
+}
+
+rust_library_rlib {
+    name: "libnative_long_client",
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.configinfrastructure",
+        "com.android.tethering",
+        "com.android.art",
+    ],
+    crate_name: "native_long_client",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    shared_libs: ["libicu"],
+    visibility: [
+        "//visibility:public",
+    ],
+}

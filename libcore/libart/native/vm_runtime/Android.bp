@@ -1,0 +1,64 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+// Android compatibility metadata formerly held by VMRuntime, not an ART runtime.
+rust_ffi_shared {
+    name: "libnative_vm_runtime_compat",
+    defaults: ["native-core-old-class-provider-defaults"],
+    crate_name: "native_vm_runtime_compat",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    host_supported: true,
+    compile_multilib: "both",
+    rustlibs: [
+        "libonce_cell",
+        "libnative_monitor_client",
+    ],
+    target: {
+        android: {
+            shared_libs: ["libdl_android"],
+        },
+    },
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_vm_runtime_compat_client",
+    defaults: ["native-core-old-class-provider-defaults"],
+    crate_name: "native_vm_runtime_compat_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    target: {
+        android: {
+            prefer_rlib: false,
+        },
+    },
+    host_supported: true,
+    shared_libs: ["libnative_vm_runtime_compat"],
+    visibility: [
+        "//libcore/luni/native/locale_data:__pkg__",
+        "//frameworks/base:__subpackages__",
+        "//libcore/native/artifact/core_libart:__pkg__",
+        "//libcore/native/artifact/core_oj:__pkg__",
+    ],
+}
+
+cc_library_static {
+    name: "libnative_vm_runtime_sdk_version_cpp",
+    srcs: ["src/sdk_version.cpp"],
+    shared_libs: ["libbase"],
+    visibility: [
+        "//libcore/native/artifact/core_libart:__pkg__",
+        "//libcore/native/artifact/core_oj:__pkg__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+}

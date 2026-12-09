@@ -1,0 +1,145 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original ActivityTaskManager static field; one shared image for Package and other clients.
+
+// Public-platform SDK of the same Framework ActivityTaskManager Singleton.
+rust_library_rlib {
+    name: "libnative_activity_task_manager_sdk",
+    crate_name: "native_activity_task_manager_sdk",
+    srcs: ["src/sdk_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_binder_failure_sdk",
+        "libnative_handler_runtime",
+        "libnative_application_abi",
+        "libnative_bundle_object_client",
+        "libnative_task_organizer_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// android.app.ActivityTaskManager's process-local Singleton and the original
+// IActivityTaskManager client wire. ATMS service authority remains in services/.
+
+// Stateless snapshot result and original ATMS entry point; APPs retain the single Frame owner.
+rust_library_rlib {
+    name: "libnative_task_snapshot_sdk",
+    crate_name: "native_task_snapshot_sdk",
+    srcs: ["src/task_snapshot_sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_binder_failure_sdk",
+        "libnative_bitmap_client",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// Original Binder subclass declaration and stateless WindowOrganizer/TransitionMetrics API.
+rust_library_rlib {
+    name: "libnative_transition_player_sdk",
+    crate_name: "native_transition_player_sdk",
+    srcs: ["src/transition_player_sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_binder_constructor_sdk",
+        "libnative_binder_failure_sdk",
+        "libnative_remote_transition_client",
+        "libnative_surface_control_sdk",
+        "libnative_task_organizer_sdk",
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_display_change_sdk",
+        "libnative_throwable_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// Stateless original platform-private TaskStackListener subclass and service view.
+rust_library_rlib {
+    name: "libnative_task_stack_listener_sdk",
+    crate_name: "native_task_stack_listener_sdk",
+    srcs: ["src/task_stack_listener_sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_task_organizer_sdk",
+        "libnative_task_snapshot_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// Stateless original platform-private TaskOrganizer API and same-object loans.
+// The task/controller/Binder authority remains only in the resident Frame owner.
+rust_library_rlib {
+    name: "libnative_task_organizer_sdk",
+    crate_name: "native_task_organizer_sdk",
+    srcs: ["src/task_organizer_sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_array_map_sdk",
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_surface_control_sdk",
+        "libnative_graphics_point_sdk",
+        "libnative_configuration_client",
+        "libnative_component_name_sdk",
+        "libnative_bitmap_client",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// Original DisplayAreaOrganizer API/subclass view; resident state remains only in Framework.
+rust_library_rlib {
+    name: "libnative_display_area_organizer_sdk",
+    crate_name: "native_display_area_organizer_sdk",
+    srcs: ["src/display_area_organizer_sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_surface_control_sdk",
+        "libnative_configuration_client",
+        "libnative_task_organizer_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+rust_library_rlib {
+    name: "libnative_activity_task_manager_root_info_sdk",
+    crate_name: "native_activity_task_manager_root_info_sdk",
+    srcs: ["src/root_task_info_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

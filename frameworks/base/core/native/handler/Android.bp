@@ -1,0 +1,230 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Handler's public Message post/send fragment. Message already uses RuntimeOwner;
+// keep this peer fragment outside RuntimeOwner and fold it only into Framework.
+
+cc_library_static {
+    name: "libnative_handler_looper_bridge",
+    host_supported: true,
+    srcs: ["src/looper_bridge.cpp"],
+    export_include_dirs: ["include"],
+    shared_libs: ["libutils"],
+    target: {
+        android: {
+            shared_libs: [
+                "libbinder",
+                "libcutils",
+                "liblog",
+                "libprocessgroup",
+            ],
+        },
+    },
+}
+
+rust_defaults {
+    name: "native_handler_runtime_defaults",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_process_priority",
+        "libnative_binder_process",
+        "libnative_log_wtf",
+        "libnative_monitor_client",
+        "libnative_thread_client",
+        "libnative_time_utils",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_throwable_reference_sdk",
+        "libnative_future_task_abi",
+        "libnative_application_abi",
+    ],
+    shared_libs: [
+        "libnative_stack_capture",
+        "libnative_platform_string",
+    ],
+    static_libs: [
+
+        "libnative_handler_looper_bridge",
+    ],
+    target: {
+        android: {
+            shared_libs: [
+                "libbinder",
+                "libc++",
+                "libcutils",
+                "liblog",
+                "libprocessgroup",
+                "libutils",
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libc++",
+                "libutils",
+                "libnative_binder_process_bridge_host",
+                "libnative_core_oj_legacy_link_host",
+            ],
+        },
+    },
+}
+
+// The original Failure API has no dependency on posting, Looper or Thread clients.
+rust_library_rlib {
+    name: "libnative_handler_failure_client",
+    crate_name: "native_handler_failure_client",
+    srcs: ["src/failure_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    min_sdk_version: "30",
+    apex_available: [
+        "//apex_available:platform",
+        "//apex_available:anyapex",
+    ],
+    rustlibs: [
+        "libnative_thread_abi",
+        "libnative_future_task_abi",
+    ],
+    target: {
+        android: {
+            shared_libs: ["libnative_framework_sdk"],
+        },
+        host: {
+            shared_libs: ["libnative_handler_runtime_owner_host"],
+        },
+    },
+    visibility: ["//visibility:public"],
+}
+
+rust_library_rlib {
+    name: "libnative_handler_runtime",
+    apex_available: [
+        "//apex_available:platform",
+        "//apex_available:anyapex",
+    ],
+    min_sdk_version: "30",
+    target: {
+        android: {
+            rustlibs: ["libparking_lot"],
+            shared_libs: ["libnative_framework_sdk"],
+        },
+        host: {
+            shared_libs: ["libnative_handler_runtime_owner_host"],
+        },
+    },
+    crate_name: "native_handler_runtime",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    rustlibs: [
+        "libnative_handler_failure_client",
+        "libnative_monitor_client",
+        "libnative_thread_abi",
+        "libnative_thread_client",
+        "libnative_throwable_print_abi",
+        "libnative_future_task_abi",
+        "libnative_application_abi",
+    ],
+    shared_libs: [],
+
+    visibility: ["//visibility:public"],
+}
+
+// Internal subclass hooks share the public SDK's Handler/queue type identity.
+rust_library_rlib {
+    name: "libnative_handler_runtime_platform",
+    crate_name: "native_handler_runtime_platform",
+    srcs: ["src/platform.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_handler_runtime",
+        "libnative_handler_thread_internal",
+        "libnative_throwable_sdk",
+    ],
+    visibility: ["//visibility:public"],
+}
+
+rust_library_rlib {
+    target: {
+        android: {
+            // Same Frame owner/Log for its terminal opaque-CF diagnostic.
+            // Do not copy the owner into Host or add a Core-to-Frame edge.
+            rustlibs: [
+                "libnative_handler_runtime_owner",
+                "libnative_log_output_sdk",
+            ],
+        },
+    },
+    name: "libnative_handler_thread_internal",
+    crate_name: "native_handler_thread_internal",
+    srcs: ["src/thread_internal.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_handler_runtime",
+        "libnative_process_priority",
+        "libnative_thread_client",
+        "libnative_thread_abi",
+        "libnative_throwable_print_abi",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Original queue/TLS owner. Product Rust clients call only its C ABI; local algorithm tests below
+// compile the owner directly, and are not proof of actual product loading/semantic completion.
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+    name: "libnative_handler_runtime_owner",
+    defaults: ["native_handler_runtime_defaults"],
+    features: ["shared_owner"],
+    host_supported: true,
+
+    prefer_rlib: false,
+
+    visibility: ["//frameworks/base:__subpackages__"],
+
+    crate_name: "native_handler_runtime_owner",
+}
+
+rust_ffi_shared {
+    name: "libnative_handler_runtime_owner_host",
+    crate_name: "native_handler_runtime",
+    defaults: ["native_handler_runtime_defaults"],
+    features: ["shared_owner"],
+    host_supported: true,
+
+    device_supported: false,
+}
+
+rust_test_host {
+    name: "native_handler_runtime_host_tests",
+    crate_name: "native_handler_runtime",
+    defaults: ["native_handler_runtime_defaults"],
+    rustlibs: ["libnative_thread_abi"],
+    no_stdlibs: true,
+    dylibs: [
+        "libnative_core_oj",
+        "prebuilt_libstd",
+    ],
+    test_suites: ["general-tests"],
+}
+
+// Same AT.mExecutor/Handler reference, not a second executor.

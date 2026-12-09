@@ -1,0 +1,6 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["Android-Apache-2.0"] }
+
+// Original CoreOj owner; this rlib is not a new installed artifact.

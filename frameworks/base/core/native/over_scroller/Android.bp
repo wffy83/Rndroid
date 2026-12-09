@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"] }
+
+// Original android.widget.OverScroller owner, internal to framework.jar's one image.
+
+// Stateless OverScroller API; all axis/interpolator state remains in Framework.
+rust_library_rlib {
+    name: "libnative_over_scroller_client",
+    crate_name: "native_over_scroller_client",
+    srcs: ["src/client.rs"],
+    edition: "2021", prefer_rlib: false, compile_multilib: "both",
+    rustlibs: ["libnative_application_abi", "libnative_handler_runtime", "libnative_view_client"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

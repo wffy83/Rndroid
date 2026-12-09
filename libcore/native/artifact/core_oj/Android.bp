@@ -1,0 +1,240 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+// Keep the original Host CoreOj provider. Device CoreOj links once into Framework.
+soong_config_module_type_import {
+    from: "external/icu/android_icu4j/src/main/rust/ulocale/Android.bp",
+    module_types: ["native_icu_ulocale_rust_defaults"],
+}
+
+soong_config_module_type_import {
+    from: "libcore/native/artifact/Android.bp",
+    module_types: ["native_core_owner_rust_defaults"],
+}
+
+// Rebind the existing encoder/writer consumers to their original jar owner;
+// host and reference builds retain their existing providers.
+native_core_owner_rust_defaults {
+    name: "native-shell-stream-encoder-link-defaults",
+    defaults_visibility: ["//libcore:__subpackages__"],
+    target: {
+        host: {
+            shared_libs: ["libnative_stream_encoder"],
+        },
+    },
+    soong_config_variables: {
+        enabled: {
+            target: {
+                android: {
+                    shared_libs: ["libnative_framework_sdk"],
+                },
+            },
+            conditions_default: {
+                target: {
+                    android: {
+                        shared_libs: ["libnative_stream_encoder"],
+                    },
+                },
+            },
+        },
+    },
+}
+
+native_core_owner_rust_defaults {
+    name: "native-shell-output-writers-link-defaults",
+    defaults_visibility: ["//libcore:__subpackages__"],
+    target: {
+        host: {
+            shared_libs: [
+                "libnative_buffered_writer",
+                "libnative_stream_encoder",
+            ],
+        },
+    },
+    soong_config_variables: {
+        enabled: {
+            target: {
+                android: {
+                    shared_libs: ["libnative_framework_sdk"],
+                },
+            },
+            conditions_default: {
+                target: {
+                    android: {
+                        shared_libs: [
+                            "libnative_buffered_writer",
+                            "libnative_stream_encoder",
+                        ],
+                    },
+                },
+            },
+        },
+    },
+}
+
+native_icu_ulocale_rust_defaults {
+    name: "native-date-core-oj-owners-defaults",
+    defaults_visibility: [":__pkg__", "//frameworks/base/core/native/framework:__pkg__"],
+    soong_config_variables: {
+        enabled: {
+            target: {
+                android: {
+                    cfgs: ["native_icu_date_core"],
+                    rlibs: [
+                        "libnative_block_guard_abi",
+                        "libnative_calendar_abi",
+                        "libnative_icu_ulocale_abi",
+                        "libnative_throwable_reference_sdk",
+                        "libnative_throwable_text_abi",
+                        "libnative_time_zone_abi",
+                        "libnative_time_zone_client",
+                        "libparking_lot",
+                    ],
+                    shared_libs: [
+                        "libnative_core_icu4j_legacy_link",
+                    ],
+                },
+            },
+        },
+    },
+}
+
+// Only Native Android folds these same-source original core owners.
+native_icu_ulocale_rust_defaults {
+    name: "native-core-oj-shared-owners-defaults",
+    defaults_visibility: [":__pkg__", "//frameworks/base/core/native/framework:__pkg__"],
+    soong_config_variables: {
+        enabled: {
+            target: {
+                android: {
+                    cfgs: ["native_core_shared_owners"],
+                    // This reference contract is already used by the same Thread/Future
+                    // owners below through CoreLibart's existing ICU Rust dylib dependency.
+                    // Its reexport gives other original jar artifacts the
+                    // actual shared Rust type, rather than a second static ABI copy.
+                    rustlibs: ["libnative_application_abi"],
+                    rlibs: [
+                        "libnative_future_task_abi",
+                        "libnative_handler_runtime",
+                        "libnative_throwable_sdk",
+                    ],
+                },
+            },
+        },
+    },
+}
+
+rust_library {
+    name: "libnative_core_oj",
+    device_supported: false,
+    defaults: [
+        "native-date-core-oj-owners-defaults",
+        "native-core-oj-shared-owners-defaults",
+    ],
+    crate_name: "native_core_oj",
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art",
+        "com.android.art.debug",
+    ],
+    visibility: ["//visibility:public"],
+    host_supported: true,
+    target: {
+        host: {
+            rlib: { enabled: false },
+            dylibs: ["libnative_unix_file_system_host", "libnative_core_libart"],
+            srcs: ["src/host.rs"],
+            rlibs: [
+                "libnative_integer_sdk_owner",
+                "libnative_completable_future",
+                "libnative_throwable_sdk_owner",
+                "libnative_file_sdk_owner",
+                "libnative_java_time_sdk_owner",
+                "libnative_java_time",
+            ],
+            shared_libs: [
+                "libnative_file_input_stream_host",
+                "libnative_file_output_stream_host",
+                "libnative_buffered_input_stream_host",
+                "libnative_buffered_output_stream_host",
+                "libnative_file_descriptor_host",
+                "libnative_throwable_text_host",
+                "libnative_system_time_host",
+                "libnative_system_output_host",
+            ],
+        },
+    },
+}
+
+// Host link declarations keep the original CoreOj provider.
+genrule {
+    name: "libnative_core_oj_sdk_stub_source",
+    tools: ["ndkstubgen"],
+    srcs: [
+        "core_oj_sdk.map.txt",
+        "native_sdk_api_levels.json",
+    ],
+    out: ["libnative_core_oj_sdk.c"],
+    cmd: "$(location ndkstubgen) --arch x86_64 --api 34 --api-map $(location native_sdk_api_levels.json) $(location core_oj_sdk.map.txt) $(out) $(genDir)/libnative_core_oj_sdk.version.map $(genDir)/libnative_core_oj_sdk.symbols",
+}
+
+cc_library_shared {
+    name: "libnative_core_oj_sdk",
+    stem: "libnative_core_oj.dylib",
+    device_supported: false,
+    srcs: [":libnative_core_oj_sdk_stub_source"],
+    installable: false,
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "//apex_available:anyapex",
+    ],
+    stubs: {
+        symbol_file: "core_oj_sdk.map.txt",
+        unversioned_native_sdk: true,
+    },
+    visibility: ["//visibility:public"],
+    stl: "none",
+    compile_multilib: "both",
+    host_supported: true,
+}
+
+// Host-only build declarations; runtime definitions remain in the canonical Host providers.
+genrule {
+    name: "libnative_core_oj_legacy_host_stub_source",
+    tools: ["ndkstubgen"],
+    srcs: [
+        "core_oj_legacy_host.map.txt",
+        "native_sdk_api_levels.json",
+    ],
+    out: ["libnative_core_oj_legacy_host.c"],
+    cmd: "$(location ndkstubgen) --arch x86_64 --api 34 --api-map $(location native_sdk_api_levels.json) $(location core_oj_legacy_host.map.txt) $(out) $(genDir)/core_oj_legacy_host.version.map $(genDir)/core_oj_legacy_host.symbols",
+}
+
+cc_library_shared {
+    name: "libnative_core_oj_legacy_link_host",
+    stem: "libnative_core_oj.dylib",
+    srcs: [":libnative_core_oj_legacy_host_stub_source"],
+    host_supported: true,
+    device_supported: false,
+    installable: false,
+    stl: "none",
+    compile_multilib: "both",
+    visibility: [
+        "//libcore:__subpackages__",
+        "//art:__subpackages__",
+        "//external/icu:__subpackages__",
+        "//frameworks/base:__subpackages__",
+        "//frameworks/libs:__subpackages__",
+        "//packages/apps:__subpackages__",
+        "//packages/modules/Permission:__subpackages__",
+    ],
+}

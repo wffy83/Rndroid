@@ -1,0 +1,118 @@
+//
+// Copyright (C) 2019 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// Modified for the Native Android port.
+package {
+    default_visibility: [
+        "//packages/modules/RuntimeI18n/apex",
+    ],
+    // See: http://go/android-license-faq
+    // A large-scale-change added 'default_applicable_licenses' to import
+    // all of the 'license_kinds' from "external_icu_license"
+    // to get the below license kinds:
+    //   SPDX-license-identifier-Apache-2.0
+    default_applicable_licenses: ["external_icu_license"],
+}
+
+// Original Core-only C++ adapters use the same private ICU4C API and i18n namespace.
+cc_library_shared {
+    name: "libnative_icu_core_adapters",
+    srcs: [
+        "native_locale_default_bridge.cpp",
+        "com_android_icu_util_CaseMapperNative.cpp",
+        "com_android_icu_util_regex_PatternNative.cpp",
+        ":native_icu_time_zone_engine_src",
+        ":native_icu_simple_date_engine_src",
+    ],
+    host_supported: true,
+    compile_multilib: "both",
+    cpp_std: "c++17",
+    cflags: ["-Wall", "-Wextra", "-Werror", "-DNATIVE_CASE_MAPPER", "-DNATIVE_REGEX_RUNTIME"],
+    shared_libs: ["libicuuc", "libicui18n"],
+    apex_available: ["com.android.i18n"],
+    stubs: {
+        symbol_file: "native_icu_core_adapters.map.txt",
+        versions: ["1"],
+    },
+    target: {
+        android: {
+            cflags: ["-DANDROID_LINK_SHARED_ICU4C"],
+            version_script: "native_icu_core_adapters.map.txt",
+        },
+    },
+    visibility: [
+        "//libcore:__subpackages__",
+        "//packages/modules/RuntimeI18n/apex",
+        "//frameworks/base:__subpackages__",
+    ],
+}
+
+cc_library_shared {
+    name: "libnative_charset_converter",
+    visibility: [
+        "//external/icu/android_icu4j:__subpackages__",
+        "//packages/modules/RuntimeI18n/apex",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+    host_supported: true,
+    srcs: ["com_android_icu_charset_NativeConverter.cpp"],
+    cflags: ["-Wall", "-Wextra", "-Werror", "-DNATIVE_CHARSET_CONVERTER"],
+    cpp_std: "c++17",
+    shared_libs: ["libicuuc"],
+    apex_available: ["com.android.i18n"],
+    stubs: { symbol_file: "native_charset_converter.map.txt", versions: ["1"] },
+    target: { android: {
+        cflags: ["-DANDROID_LINK_SHARED_ICU4C"],
+        version_script: "native_charset_converter.map.txt",
+    } },
+}
+
+cc_library_shared {
+    name: "libicu_jni",
+    host_supported: true,
+    header_libs: ["jni_headers"],
+    shared_libs: [
+        "libbase",
+        "libicuuc",
+        "libicui18n",
+        "liblog",
+        "libnativehelper",
+    ],
+    srcs: [
+        "*.cpp",
+    ],
+    // The Native-only replacement is built solely by its own APEX bridge module; the
+    // reference JNI library keeps only its original JNI source set.
+    exclude_srcs: ["native_locale_default_bridge.cpp"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    cppflags: ["-DU_USING_ICU_NAMESPACE=0"],
+    target: {
+        android: {
+            cflags: [
+                // -DANDROID_LINK_SHARED_ICU4C to enable access to the full ICU4C.
+                // See external/icu/android_icu4c/include/uconfig_local.h
+                // for more information.
+                "-DANDROID_LINK_SHARED_ICU4C",
+            ],
+        },
+    },
+    apex_available: [
+        "com.android.i18n",
+    ],
+}

@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_sms_application",
+    crate_name: "native_sms_application",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_application_client",
+        "libbinder_rs",
+        "libnative_binder_process",
+        "libnative_user_handle",
+        "libnative_process_uid",
+        "libnative_handler_runtime",
+        "libnative_binder_death",
+        "libnative_log_output_sdk",
+    ],
+    visibility: [
+        "//packages/modules/ExtServices/native:__pkg__",
+        "//frameworks/base:__subpackages__",
+    "//packages/modules/ExtServices:__subpackages__",],
+}

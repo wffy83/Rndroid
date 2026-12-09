@@ -1,0 +1,46 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+
+soong_config_module_type_import {
+    from: "external/icu/android_icu4j/src/main/rust/ulocale/Android.bp",
+    module_types: ["native_icu_ulocale_rust_defaults"],
+}
+package { default_applicable_licenses: ["libcore_license"], }
+
+soong_config_module_type_import {
+    from: "external/icu/android_icu4j/Android.bp",
+    module_types: ["native_icu4j_consumer_rust_defaults"],
+}
+rust_library_rlib {
+    name: "libnative_decimal_format_data_abi", crate_name: "native_decimal_format_data_abi",
+    srcs: ["src/abi.rs"], edition: "2021", host_supported: true, prefer_rlib: false,
+    rustlibs: ["libnative_icu_decimal_format_symbols_abi"],
+    visibility: ["//visibility:public"],
+}
+// The original ConcurrentHashMap lives once in this libcore owner, never in consumers.
+rust_ffi_shared {
+    name: "libnative_decimal_format_data",
+    defaults: ["native-icu-date-core-defaults", "native-icu4j-c-consumer-defaults", "native-icu-date-old-class-provider-defaults"], crate_name: "native_decimal_format_data",
+    srcs: ["src/owner.rs"], edition: "2021", host_supported: true,
+    compile_multilib: "both", prefer_rlib: true,
+    rustlibs: [
+        "libnative_utf16","libnative_decimal_format_data_abi", "libnative_locale_client",
+        "libnative_locale_data_client", "libnative_icu_ulocale_abi",
+        "libnative_icu_decimal_format_symbols_abi", "libnative_icu_numbering_system_abi",
+        "libnative_icu_number_format_abi", "libnative_extended_decimal_format_symbols",
+        "libonce_cell", "libparking_lot"],
+    target: {
+        android: {
+            rustlibs: ["libnative_block_guard_abi", "libnative_throwable_reference_sdk"],
+        },
+    },
+    visibility: [
+        ":__pkg__",
+        "//libcore/ojluni/native/formatter:__pkg__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+}
+
+// The original DecimalFormatData cache is folded only into the Native core-libart product.
+// Host/reference continue to consume the original shared provider above.

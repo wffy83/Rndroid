@@ -1,0 +1,69 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// android.view display geometry values: separate original class caches, one shared image.
+// Resource-reading clients are stateless; no cache/geometry engine is copied into consumers.
+rust_library_rlib {
+    name: "libnative_display_geometry",
+    crate_name: "native_display_geometry",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_float_client",
+        "libnative_rect",
+        "libbinder_rs",
+        "libnative_binder_death",
+        "libnative_binder_failure_sdk",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libonce_cell",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+genrule {
+    name: "native_display_geometry_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["display_geometry_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "config_maskBuiltInDisplayCutoutArray config_maskMainBuiltInDisplayCutout " +
+        "config_displayCutoutPathArray config_mainBuiltInDisplayCutout config_displayCutoutApproximationRectArray " +
+        "config_mainBuiltInDisplayCutoutRectApproximation config_waterfallCutoutArray " +
+        "waterfall_display_left_edge_size waterfall_display_top_edge_size waterfall_display_right_edge_size waterfall_display_bottom_edge_size " +
+        "config_roundedCornerRadiusArray config_roundedCornerTopRadiusArray config_roundedCornerBottomRadiusArray " +
+        "rounded_corner_radius rounded_corner_radius_top rounded_corner_radius_bottom " +
+        "config_roundedCornerRadiusAdjustmentArray config_roundedCornerTopRadiusAdjustmentArray config_roundedCornerBottomRadiusAdjustmentArray " +
+        "rounded_corner_radius_adjustment rounded_corner_radius_top_adjustment rounded_corner_radius_bottom_adjustment " +
+        "config_builtInDisplayIsRoundArray config_mainBuiltInDisplayIsRound config_displayShapeArray config_mainDisplayShape",
+}
+
+
+// Same shared geometry instances, without a resource-construction dependency in value consumers.
+rust_library_rlib {
+    name: "libnative_display_geometry_value_client",
+    crate_name: "native_display_geometry_value_client",
+    srcs: ["src/value_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16","libbinder_rs", "libnative_display_geometry", "libnative_handler_runtime", "libnative_rect",
+        "libnative_throwable_sdk"],
+    shared_libs: [],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_display_geometry"],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}

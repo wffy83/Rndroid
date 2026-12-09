@@ -1,0 +1,137 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+soong_config_module_type_import {
+    from: "external/icu/android_icu4j/src/main/rust/ulocale/Android.bp",
+    module_types: ["native_icu_ulocale_rust_defaults"],
+}
+
+native_icu_ulocale_rust_defaults {
+    name: "native-gregorian-client-provider-defaults",
+    defaults_visibility: [":__pkg__"],
+    soong_config_variables: {
+        enabled: {
+            target: {
+                android: {
+                    shared_libs: ["libnative_framework_sdk"],
+                },
+            },
+            conditions_default: {
+                target: {
+                    android: {
+                        shared_libs: ["libnative_gregorian_calendar"],
+                    },
+                },
+            },
+        },
+    },
+}
+
+// The current Native recovery product diagnoses an unselected date/week constructor;
+// reference Android and Host retain the original full implementation and dependencies.
+soong_config_module_type {
+    name: "native_calendar_date_rust_defaults",
+    module_type: "rust_defaults",
+    config_namespace: "native_android",
+    bool_variables: ["enabled"],
+    properties: ["target.android.cfgs", "target.android.rustlibs"],
+}
+
+native_calendar_date_rust_defaults {
+    name: "native-calendar-date-diagnostic-defaults",
+    defaults_visibility: ["//libcore:__subpackages__"],
+    soong_config_variables: {
+        enabled: {
+            target: {
+                android: {
+                    cfgs: ["native_calendar_date_diagnostic"],
+                },
+            },
+        },
+    },
+}
+
+native_calendar_date_rust_defaults {
+    name: "native-calendar-date-symbols-defaults",
+    defaults_visibility: ["//libcore:__subpackages__"],
+    soong_config_variables: {
+        enabled: {
+            conditions_default: {
+                target: {
+                    android: {
+                        rustlibs: ["libnative_icu_date_format_symbols_abi"],
+                    },
+                },
+            },
+        },
+    },
+}
+
+rust_ffi_shared {
+    defaults: ["native-calendar-date-diagnostic-defaults", "native-icu-date-old-class-provider-defaults"],
+    name: "libnative_gregorian_calendar",
+    crate_name: "native_gregorian_calendar",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    host_supported: true,
+    compile_multilib: "both",
+    prefer_rlib: true,
+    rustlibs: [
+        "libparking_lot",
+        "libnative_time_zone_abi",
+        "libnative_locale_client",
+        "liblibc",
+    ],
+    shared_libs: [
+        "libnative_locale_data",
+        "libnative_core_icu4j",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//libcore/ojluni/native/calendar:__pkg__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_time_zone_host",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    defaults: ["native-icu-date-core-defaults", "native-gregorian-client-provider-defaults"],
+    name: "libnative_gregorian_calendar_client",
+    crate_name: "native_gregorian_calendar_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_block_guard_abi",
+        "libnative_throwable_print_abi",
+        "libnative_time_zone_client",
+        "libnative_time_zone_abi",
+    ],
+    target: {
+        android: {
+            rustlibs: ["libnative_handler_runtime", "libnative_thread_abi", "libnative_locale_client"],
+        },
+        host: {
+            shared_libs: ["libnative_gregorian_calendar"],
+        },
+    },
+    visibility: ["//visibility:public"],
+}
+
+// The selected GregorianCalendar is a crate in core-oj, not a second shared owner.

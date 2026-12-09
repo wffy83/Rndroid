@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+// Original SettingsLib pool reference; Executor/Thread/Future remain shared Runtime owners.
+rust_library_rlib {
+    name: "libnative_settingslib_thread_utils",
+    native_android_size_opt: true,
+    crate_name: "native_settingslib_thread_utils",
+    srcs: ["src/thread_utils.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libonce_cell", "libnative_monitor_client", "libnative_runtime_shutdown_client",
+        "libnative_thread_pool_executor_client", "libnative_handler_runtime"],
+    visibility: ["//packages/apps/Settings/native:__pkg__"],
+}

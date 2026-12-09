@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Framework ApplicationInfo value owner. The first consumer is Task.Builder's default
+// ActivityInfo.applicationInfo, not a WMS-local copy of package metadata.
+rust_library_rlib {
+    name: "libnative_application_info_client",
+    crate_name: "native_application_info_client",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: ["libnative_handler_runtime"],
+    target: {
+        android: {
+            rustlibs: ["native_package_permission_controller_aidl-rust", "libonce_cell"],
+        },
+    },
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Original ApplicationInfo's actual class/Parcelable member access. Mixed APP
+// facades never depend on this Frame-only implementation crate.

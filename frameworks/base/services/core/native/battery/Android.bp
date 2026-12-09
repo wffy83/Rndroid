@@ -1,0 +1,50 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+genrule {
+    name: "native_battery_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["battery_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) config_criticalBatteryWarningLevel config_lowBatteryWarningLevel config_lowBatteryCloseWarningBump config_shutdownBatteryTemperature stat_sys_battery_charge stat_sys_battery stat_sys_battery_unknown",
+}
+
+cc_library_static {
+    name: "libnative_battery_health_hal_bridge",
+    srcs: ["src/health_hal_bridge.cpp"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+    ],
+    shared_libs: [
+        "android.hardware.health-V2-ndk",
+        "android.hardware.health-translate-ndk",
+        "android.hardware.health@2.0",
+        "android.hardware.health@2.1",
+        "libbinder_ndk",
+        "libhidlbase",
+        "liblog",
+        "libutils",
+    ],
+    visibility: [":__pkg__", "//frameworks/base/services/core/native/system_server"],
+}
+
+cc_library_static {
+    name: "libnative_battery_event_log_bridge",
+    srcs: ["src/event_log_bridge.cpp"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+    ],
+    shared_libs: [
+        "libcutils",
+        "liblog",
+    ],
+    visibility: [":__pkg__", "//frameworks/base/services/core/native/system_server"],
+}

@@ -1,0 +1,57 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original android.os.SystemClock native delegation; libutils retains the clock algorithm.
+cc_library {
+    name: "libnative_system_clock",
+    host_supported: true,
+    compile_multilib: "both",
+    srcs: ["src/clock.cpp"],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+    shared_libs: ["libutils"],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+
+    target: {
+        android: {
+            shared: {
+                enabled: false,
+            },
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_system_clock_client",
+    crate_name: "native_system_clock_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    compile_multilib: "both",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: ["libnative_thread_client"],
+    target: {
+        android: {
+            // Existing SystemClock API/CPP language-boundary entries are
+            // supplied once by Frame. This view is not another installed ELF.
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            shared_libs: ["libnative_system_clock"],
+        },
+    },
+    shared_libs: [],
+    // Original public SystemClock API facade. All state, native clock and Thread
+    // ownership remains in the same existing shared product providers.
+    visibility: ["//visibility:public"],
+}
+
+// Original network-time / Clock source behavior belongs only to framework.jar.
+// APPs retain the scalar SDK above and do not copy the Binder/Parcel owner graph.

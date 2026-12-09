@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+// Original owner or stateless API client; no separate installed artifact.
+rust_library_rlib {
+    name: "libnative_container_helpers",
+    crate_name: "native_container_helpers",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    visibility: ["//frameworks/base:__subpackages__"],
+}

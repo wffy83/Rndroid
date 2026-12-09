@@ -1,0 +1,57 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["libcore_license"] }
+
+rust_library_rlib {
+    name: "libnative_regex_abi",
+    crate_name: "native_regex_abi",
+    srcs: ["src/pattern_abi.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    apex_available: ["//apex_available:platform", "//apex_available:anyapex"],
+    visibility: ["//visibility:public"],
+}
+
+// Original Pattern/PatternSyntaxException owner remains internal to core-oj.
+// The existing ICU bridge is a shared engine, not an APP-local regex copy.
+rust_library_rlib {
+    name: "libnative_regex_sdk_owner",
+    crate_name: "native_regex_sdk_owner",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    min_sdk_version: "34",
+    host_supported: true,
+    device_supported: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_regex_abi",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_throwable_reference_sdk",
+        "libnative_throwable_text_abi",
+        "libnative_throwable_print_abi",
+        "libnative_string_builder",
+    ],
+    shared_libs: ["libnative_icu_core_adapters"],
+    apex_available: ["//apex_available:platform", "com.android.art", "com.android.art.debug"],
+    visibility: ["//libcore:__subpackages__"],
+}
+rust_library_rlib {
+    name: "libnative_regex_client",
+    crate_name: "native_regex_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    rustlibs: ["libnative_handler_runtime", "libnative_regex_abi", "libnative_throwable_sdk"],
+    apex_available: ["//apex_available:platform", "//apex_available:anyapex"],
+    visibility: ["//visibility:public"],
+    target: {
+        android: { shared_libs: ["libnative_framework_sdk"] },
+        host: { shared_libs: ["libnative_core_oj_sdk"] },
+    },
+}

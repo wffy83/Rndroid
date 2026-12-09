@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+// Shared original services.jar superclass; no independent Android product/DSO.
+rust_library_rlib {
+    name: "libnative_configuration_container",
+    crate_name: "native_configuration_container",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    dylibs: ["libnative_framework"],
+    visibility: ["//frameworks/base/services:__subpackages__"],
+}

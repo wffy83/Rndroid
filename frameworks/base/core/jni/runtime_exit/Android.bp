@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_core_jni_license"], }
+cc_library_shared {
+    name: "libandroid_runtime_exit",
+    srcs: ["runtime_exit.cpp", ":native_android_process_proc_sources"],
+    export_include_dirs: ["include"],
+    host_supported: true,
+    shared_libs: ["liblog", "libutils"],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+    visibility: [":__pkg__", "//frameworks/base:__subpackages__"],
+}

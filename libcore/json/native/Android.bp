@@ -1,0 +1,36 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+// The original org.json owner compiles inside the device Framework crate.
+
+// Fixed C fields and resident operation tables only; no JSON state is duplicated.
+rust_library_rlib {
+    name: "libnative_json_sdk_abi",
+    crate_name: "native_json_sdk_abi",
+    srcs: ["src/sdk_abi.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.art", "com.android.art.debug"],
+    visibility: ["//visibility:public"],
+}
+
+rust_library_rlib {
+    name: "libnative_json_sdk",
+    crate_name: "native_json_sdk",
+    srcs: ["src/sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.art"],
+    rustlibs: [
+        "libnative_json_sdk_abi",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

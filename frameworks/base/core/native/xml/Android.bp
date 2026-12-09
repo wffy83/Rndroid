@@ -1,0 +1,188 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original android.util AttributeSet interface; no parser or additional product.
+rust_library_rlib {
+    name: "libnative_attribute_set",
+    crate_name: "native_attribute_set",
+    srcs: ["src/attribute_set.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_handler_runtime"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_fast_xml_serializer",
+    crate_name: "native_fast_xml_serializer",
+    srcs: ["src/fast_serializer.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    // Android's direct Rust caller uses the same CoreOj export. The original
+    // standalone host serializer retains its existing CharsetEncoder rlib.
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+            rustlibs: ["libnative_throwable_print_abi"],
+            rlib: {
+                // Match the canonical completion type reexported by CoreOj.
+            },
+        },
+        host: { rustlibs: ["libnative_charset_encoder"] },
+    },
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+}
+
+// XmlUtils.beginDocument does not require file XML, Expat, or a second parser implementation.
+rust_library_rlib {
+    name: "libnative_xml_utils_resource_cursor",
+    crate_name: "native_xml_utils_resource_cursor",
+    srcs: ["src/resource_cursor.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_system_resources_client"],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// XmlUtils.convertValueToInt, shared with TypedArray.getInt without bringing file XML into
+// Resources or copying this Android utility into a consumer.
+rust_library_rlib {
+    name: "libnative_xml_utils_value",
+    crate_name: "native_xml_utils_value",
+    srcs: ["src/value.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_decimal_parse",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+    ],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+            rustlibs: ["libnative_throwable_print_abi"],
+        },
+    },
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// android.util.Xml file-input boundary. Reuses the existing Android ABX codec and Native
+// Expat infrastructure; parser instances own their streams, not threads or process registries.
+rust_defaults {
+    name: "native_xml_defaults",
+    crate_name: "native_xml",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libandroid_binary_xml",
+        "libnative_character_client",
+        "libnative_file_input_stream_client",
+        "libnative_file_output_stream_client",
+        "libnative_block_guard_os_abi",
+        "libnative_errno_exception_message",
+        "libnative_fast_xml_serializer",
+        "libnative_float_client",
+        "libnative_decimal_parse",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_thread_abi",
+
+    ],
+
+    target: {
+        host: {
+            rustlibs: ["libnative_charset_decoder", "libnative_icu_charset_factory"],
+            shared_libs: [
+                "libexpat",
+                "libnative_xml_binary_default",
+                "libnative_core_libart_legacy_link_host",
+            ],
+        },
+        android: {
+            dylibs: ["libnative_framework"],
+            rustlibs: ["libnative_handler_runtime", "libnative_throwable_sdk", "libnative_android_util_base64", "libnative_hex_dump", "libnative_attribute_set", "libnative_xml_utils_value"],
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_xml",
+    prefer_rlib: false,
+    defaults: ["native_xml_defaults"],
+    host_supported: true,
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+cc_library {
+    name: "libnative_xml_binary_default",
+    srcs: ["binary_default.cpp"],
+    host_supported: true,
+    compile_multilib: "both",
+    shared_libs: ["libbase"],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+
+    target: {
+        android: {
+            shared: {
+                enabled: false,
+            },
+        },
+    },
+}
+
+// One necessary P0 check for the new file/parser FFI boundary, using libcore DTD vectors.
+rust_test_host {
+    name: "native_xml_host_tests",
+    defaults: ["native_xml_defaults"],
+}
+
+// XmlUtils.makeTyped over the original Resources XmlBlock, without adding Resources to
+// file-only XML consumers or duplicating the AssetManager/ResourcesImpl owner.
+rust_library_rlib {
+    name: "libnative_resource_xml",
+    crate_name: "native_resource_xml",
+    srcs: ["src/resource.rs"],
+    edition: "2021",
+    // This Frame member calls the shared Core-backed XML/ABX owners. Its
+    // shared-std variant must keep their shared-std dependency variants too.
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_xml",
+        "libnative_framework_resources",
+        "libandroid_binary_xml",
+    ],
+}
+
+// APP-facing SDK values/calls only; binary parser/serializer/codec state remains
+// in the existing Framework XML owner. This adds no new shared product.
+rust_library_rlib {
+    name: "libnative_xml_binary_sdk",
+    crate_name: "native_xml_binary_sdk",
+    srcs: ["src/binary_sdk_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_handler_runtime", "libnative_throwable_sdk"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

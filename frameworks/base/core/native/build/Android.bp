@@ -1,0 +1,85 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original VINTF JNI language boundary; libvintf retains all algorithms/state.
+cc_library_static {
+    name: "libnative_os_vintf_cpp_bridge",
+    srcs: ["//frameworks/base/core/jni:native_os_vintf_cpp_srcs"],
+    cpp_std: "c++17",
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-DNATIVE_ANDROID_RUNTIME",
+    ],
+    shared_libs: [
+        "libbase",
+        "libvintf",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_build_time_owner",
+    crate_name: "native_build_time_owner",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16",
+        "libonce_cell",
+        "libnative_system_properties_values_owner",
+        "libnative_array_set",
+        "libnative_activity_thread_package_manager",
+        "libnative_framework_service_manager_client",
+        "libnative_binder_failure_sdk",
+        "libnative_binder_death",
+        "libbinder_rs",
+        "native_device_identifiers_policy_aidl-rust",
+        "libnative_decimal_parse",
+        "libnative_log_output",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+    ],
+    whole_static_libs: ["libnative_os_vintf_cpp_bridge"],
+    shared_libs: [
+        "libbase",
+        "libc++",
+        "libicu",
+        "libvintf",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_build_time",
+    crate_name: "native_build_time",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    shared_libs: [],
+    // Public Build API's stateless client; allocating owner remains internal to Framework.
+    visibility: ["//visibility:public"],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_build_time_owner"],
+        },
+    },
+}

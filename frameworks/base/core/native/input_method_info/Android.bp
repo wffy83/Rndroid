@@ -1,0 +1,49 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_input_method_info_client",
+    crate_name: "native_input_method_info_client",
+    srcs: ["src/client.rs"], edition: "2021", prefer_rlib: false,
+    rustlibs: ["libnative_application_abi", "libnative_handler_runtime", "libnative_input_method_subtype_client"],
+    visibility: ["//visibility:public"],
+}
+
+genrule {
+    name: "native_input_method_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["input_method_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--array=InputMethod " +
+        "--array=InputMethod_Subtype " +
+        "--index=InputMethod_settingsActivity " +
+        "--index=InputMethod_isVrOnly " +
+        "--index=InputMethod_isDefault " +
+        "--index=InputMethod_supportsSwitchingToNextInputMethod " +
+        "--index=InputMethod_supportsInlineSuggestions " +
+        "--index=InputMethod_supportsInlineSuggestionsWithTouchExploration " +
+        "--index=InputMethod_suppressesSpellChecker " +
+        "--index=InputMethod_showInInputMethodPicker " +
+        "--index=InputMethod_configChanges " +
+        "--index=InputMethod_supportsStylusHandwriting " +
+        "--index=InputMethod_stylusHandwritingSettingsActivity " +
+        "--index=InputMethod_Subtype_physicalKeyboardHintLanguageTag " +
+        "--index=InputMethod_Subtype_physicalKeyboardHintLayoutType " +
+        "--index=InputMethod_Subtype_label " +
+        "--index=InputMethod_Subtype_icon " +
+        "--index=InputMethod_Subtype_languageTag " +
+        "--index=InputMethod_Subtype_imeSubtypeLocale " +
+        "--index=InputMethod_Subtype_imeSubtypeMode " +
+        "--index=InputMethod_Subtype_imeSubtypeExtraValue " +
+        "--index=InputMethod_Subtype_isAuxiliary " +
+        "--index=InputMethod_Subtype_overridesImplicitlyEnabledSubtype " +
+        "--index=InputMethod_Subtype_subtypeId " +
+        "--index=InputMethod_Subtype_isAsciiCapable",
+}
+
+// Same original Info/ResolveInfo/subtypes and same Context/Resources owner, not an IMMS copy.

@@ -1,0 +1,116 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: [
+        "packages_modules_Permission_PermissionController_license",
+    ],
+}
+
+aidl_interface {
+    name: "native_permission_controller_one_time_aidl",
+    visibility: [
+        "//packages/modules/Permission:__subpackages__",
+        "//system/tools/aidl/build",
+        "//frameworks/base:__subpackages__",
+    ],
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: [
+        "aidl/com/android/permissioncontroller/permission/nativeonetime/*.aidl",
+    ],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+rust_defaults {
+    name: "native_permission_controller_one_time_defaults",
+    srcs: ["src/lib.rs"],
+    crate_name: "native_permission_controller_one_time",
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbase64_rust",
+        "libxml_rust",
+    ],
+    target: {
+        android: {
+            rustlibs: [
+                "libbinder_rs",
+                "libnative_async_task_executor",
+                "libnative_binder_process",
+                "libnative_appops_framework_client",
+                "libnative_service_context_client",
+                "libnative_handler_runtime",
+                "libnative_log_output_sdk",
+                "native_activity_manager_compat_aidl-rust",
+                "native_appops_permission_controller_aidl-rust",
+                "native_package_permission_controller_aidl-rust",
+                "native_permission_controller_backend_aidl-rust",
+                "native_permission_controller_one_time_aidl-rust",
+            ],
+            shared_libs: [
+
+                "libbinder",
+                "libc++",
+                "libutils",
+                "libnative_framework_sdk",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_permission_controller_one_time",
+    prefer_rlib: false,
+    defaults: ["native_permission_controller_one_time_defaults"],
+    host_supported: true,
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+    visibility: [
+        "//packages/modules/Permission:__subpackages__",
+        "//frameworks/base:__subpackages__",
+    ],
+}
+
+// Same PermissionController APP owners, without the system-server-only
+// PermissionControllerManager exposure. No manager implementation is copied.
+rust_library_rlib {
+    name: "libnative_permission_controller_one_time_app",
+    native_android_size_opt: true,
+    defaults: ["native_permission_controller_one_time_defaults"],
+    cfgs: ["native_permission_controller_app"],
+    prefer_rlib: false,
+    visibility: ["//packages/modules/Permission:__subpackages__"],
+}
+
+rust_test_host {
+    name: "native_permission_controller_one_time_host_tests",
+    defaults: ["native_permission_controller_one_time_defaults"],
+    test_suites: ["general-tests"],
+}
+
+rust_test {
+    name: "native_permission_controller_one_time_device_tests",
+    prefer_rlib: false,
+    defaults: ["native_permission_controller_one_time_defaults"],
+    dylibs: ["libnative_framework"],
+    rustlibs: ["libnative_intent"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}

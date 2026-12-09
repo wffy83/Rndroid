@@ -1,0 +1,9 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// ScreenshotHelper stays in its Framework owner. Its constructor's exported
+// ACTION_USER_SWITCHED receiver uses the same ActivityThread dispatcher.

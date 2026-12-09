@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original EdgeEffect state folds once into Framework.
+
+rust_library_rlib {
+    name: "libnative_edge_effect_client",
+    crate_name: "native_edge_effect_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_system_resources_client",
+        "libnative_view_client",
+        "libnative_canvas_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

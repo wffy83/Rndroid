@@ -1,0 +1,70 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original android.util.SparseArray's actual get/put instance fields. No
+// foreign SDK/deletion publisher or installed artifact is introduced.
+rust_library_rlib {
+    name: "libnative_sparse_array",
+    crate_name: "native_sparse_array",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_throwable_print_abi",
+        "libnative_utf16",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_application_abi",
+        "libnative_util_config",
+        "libnative_growing_array_utils",
+        "libnative_container_helpers",
+        "libnative_array_set",
+        "libnative_array_map_sdk_owner",
+        "libnative_array_map_sdk",
+        "libnative_log_wtf",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}
+
+// Stateless public API; no sparse arrays or View instances are copied into APPs.
+rust_library_rlib {
+    name: "libnative_sparse_array_client",
+    crate_name: "native_sparse_array_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// Stateless LongSparseArray API reader; arrays stay in the original Framework owner.
+rust_library_rlib {
+    name: "libnative_long_sparse_array_client",
+    crate_name: "native_long_sparse_array_client",
+    srcs: ["src/long_object_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

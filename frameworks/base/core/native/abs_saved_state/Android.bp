@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"] }
+// Same original Framework data owner, folded once in Framework.
+rust_library_rlib {
+    name: "libnative_abs_saved_state",
+    crate_name: "native_abs_saved_state",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16","libnative_application_abi", "libbinder_rs", "libnative_binder_death", "libnative_binder_failure_sdk", "libnative_handler_runtime", "libnative_throwable_sdk", "libonce_cell", "libnative_text_view_saved_state_fields"],
+    visibility: ["//frameworks/base:__subpackages__"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}

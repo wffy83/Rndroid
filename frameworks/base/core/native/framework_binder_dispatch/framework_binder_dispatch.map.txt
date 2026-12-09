@@ -1,0 +1,28 @@
+NATIVE_FRAMEWORK_BINDER_DISPATCH {
+    global:
+        native_framework_binder_dispatch_install_header_hooks;
+        native_framework_binder_dispatch_preopen;
+        native_framework_binder_dispatch_begin;
+        native_framework_binder_dispatch_mode;
+        native_framework_binder_dispatch_finish;
+        native_framework_binder_dispatch_report_failure;
+        native_framework_binder_dispatch_end;
+        native_framework_binder_dispatch_platform_begin;
+        native_framework_binder_dispatch_platform_report_exception;
+        native_framework_binder_dispatch_platform_end;
+        native_framework_binder_dispatch_clear_reply;
+        # The stateless owned-exception/read-reply adapter consumes these existing
+        # Binder/Parcel/CF SDK operations from this same Framework SONAME. Keep
+        # them in this link-only view: a second same-SONAME SDK stub is not a
+        # separate provider and cannot supply symbols hidden by the first view.
+        native_binder_sdk_on_transact_failure;
+        native_parcel_sdk_read_exception;
+        native_handler_runtime_failure_clone;
+        native_handler_runtime_failure_create;
+        native_handler_runtime_failure_describe;
+        native_handler_runtime_failure_from_uncaught;
+        native_handler_runtime_failure_release;
+        native_handler_runtime_failure_uncaught;
+    local:
+        *;
+};

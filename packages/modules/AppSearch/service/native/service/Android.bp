@@ -1,0 +1,35 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["packages_modules_appsearch_license"], }
+
+// Original AppSearchManagerService classes inside service-appsearch.jar. This
+// crate emits no .so; publication, executor/cache and per-user state stay here.
+rust_library_rlib {
+    name: "libnative_appsearch_manager_service",
+    crate_name: "native_appsearch_manager_service",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libonce_cell", "libprotobuf_deprecated", "libnative_icing_proto",
+        "libnative_appsearch_localstorage", "libnative_handler_runtime",
+        "libnative_throwable_sdk", "libnative_throwable_reference_sdk",
+        "libnative_thread_abi", "libnative_log_output_sdk",
+        "libnative_binder_failure_sdk", "libnative_binder_death",
+        "libnative_device_config_read", "libnative_device_config_system_server",
+        "libnative_file_path_client",
+        "libnative_protobuf_lite_error", "libnative_storage_stats_local",
+        "framework-permission-aidl-rust",
+    ],
+    dylibs: [
+        "libnative_framework",
+        "libbinder_rs",
+    ],
+    shared_libs: ["libcrypto"],
+    visibility: [
+        "//frameworks/base/services/core/native/system_server",
+        "//packages/modules/AppSearch/service/native:__subpackages__",
+    ],
+}

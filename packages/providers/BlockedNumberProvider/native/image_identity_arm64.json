@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "package_name": "com.android.providers.blockednumber",
+  "selected_isa": "arm64",
+  "image_id_hex": "ee555470ee57214d1aee3adf0c32331ac0b1753cf9a34ff0e791ddd9acfecf24",
+  "install_path": "/system/lib64/libnative_blocked_number_provider_image.so",
+  "package_code_path": "/system/priv-app/BlockedNumberProvider",
+  "apk_install_path": "/system/priv-app/BlockedNumberProvider/BlockedNumberProvider.apk",
+  "launcher_runtime_path": "/system/lib64/libnative_app_process_image.so"
+}

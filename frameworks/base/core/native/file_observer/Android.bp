@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+rust_library_rlib {
+    name: "libnative_file_observer_runtime",
+    crate_name: "native_file_observer_runtime",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: ["libnative_utf16", "libonce_cell", "libnative_handler_runtime",
+        "libnative_file_path_client", "libnative_throwable_sdk", "libnative_log_wtf",
+        "libnative_throwable_print_abi"],
+    whole_static_libs: ["libnative_file_observer_cpp_bridge"],
+    shared_libs: ["libnative_platform_string"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+            rustlibs: ["libnative_sparse_array", "libnative_thread_client"],
+        },
+    },
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+cc_library_static {
+    name: "libnative_file_observer_cpp_bridge",
+    srcs: ["//frameworks/base/core/jni:native_file_observer_cpp_srcs"],
+    host_supported: true,
+    cflags: ["-DNATIVE_ANDROID_RUNTIME", "-Wall", "-Wextra", "-Werror"],
+    shared_libs: ["liblog"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

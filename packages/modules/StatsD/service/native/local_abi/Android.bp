@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["Android-Apache-2.0"], }
+
+// Layout-only ABI shared by the canonical StatsManagerService Stub and Framework client.
+// The table contains no Rust objects, vtables, allocator ownership, or process-wide state.
+rust_library_rlib {
+    name: "libnative_stats_manager_local_abi",
+    crate_name: "native_stats_manager_local_abi",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libbinder_rs"],
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.os.statsd",
+        "test_com.android.os.statsd",
+    ],
+    visibility: [
+        "//frameworks/base/core/native/framework",
+        "//packages/modules/StatsD/service/native",
+    ],
+}

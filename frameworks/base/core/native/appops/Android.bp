@@ -1,0 +1,161 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_appops_raw_abi",
+    crate_name: "native_appops_raw_abi",
+    srcs: ["src/raw_abi.rs"],
+    edition: "2021",
+    rustlibs: [
+        "libnative_context_abi",
+        "libnative_application_abi",
+    ],
+
+    prefer_rlib: false,
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_appops_framework_metadata",
+    crate_name: "native_appops_framework_metadata",
+    srcs: ["src/permission_metadata.rs"],
+    edition: "2021",
+    host_supported: true,
+
+    prefer_rlib: false,
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_ffi_shared {
+    name: "libnative_appops_framework_metadata_host",
+    crate_name: "native_appops_framework_metadata",
+    srcs: ["src/permission_metadata.rs"],
+    edition: "2021",
+    host_supported: true,
+
+    device_supported: false,
+}
+
+rust_library_rlib {
+    name: "libnative_appops_framework_metadata_client",
+    crate_name: "native_appops_framework_metadata_client",
+    srcs: ["src/metadata_client.rs"],
+    edition: "2021",
+    host_supported: true,
+    shared_libs: [],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_appops_framework_metadata_host"],
+        },
+    },
+
+    prefer_rlib: false,
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Original AppOpsManager noted state shared by its Manager and Binder/Parcel.
+// Android Framework folds this rlib once; APP SDKs must not statically link it.
+rust_library_rlib {
+    name: "libnative_appops_framework_noted",
+    crate_name: "native_appops_framework_noted",
+    srcs: ["src/noted_collection.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_framework_service_manager_client",
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_context_abi",
+        "libnative_activity_thread_current_abi",
+        "libnative_appops_framework_metadata",
+        "libnative_handler_runtime",
+        "libnative_monitor_client",
+        "libnative_binder_failure_sdk",
+        "libnative_framework_exception_sdk",
+        "libnative_throwable_sdk",
+        "libnative_throwable_print_abi",
+        "native_appops_service_aidl-rust",
+        "framework-permission-aidl-rust",
+        "libnative_system_time_client",
+        "libonce_cell",
+    ],
+    shared_libs: ["libnative_stack_capture"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+
+rust_ffi_shared {
+    name: "libnative_appops_framework_host",
+    crate_name: "native_appops_framework",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_framework_service_manager_client",
+        "libbinder_rs",
+        "libnative_context_abi",
+        "libnative_appops_framework_metadata_client",
+        "libonce_cell",
+        "libnative_appops_raw_abi",
+        "libnative_application_abi",
+        "libnative_binder_death",
+        "libnative_framework_binder_client",
+        "native_appops_service_aidl-rust",
+        "libnative_handler_runtime",
+        "libnative_monitor_client",
+        "libnative_binder_process",
+        "libnative_throwable_text_abi",
+        "libnative_throwable_print_abi",
+        "libnative_user_handle",
+    ],
+    shared_libs: [
+        "libbinder_ndk",
+        "libnative_health_connect_framework",
+        "libnative_activity_thread_package_manager",
+        "libnative_throwable_text_host",
+        "libnative_stack_capture",
+    ],
+
+    device_supported: false,
+}
+
+rust_library_rlib {
+    name: "libnative_appops_framework_client",
+    crate_name: "native_appops_framework_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_context_abi",
+        "libnative_application_abi",
+        "libnative_appops_raw_abi",
+        "libnative_handler_runtime",
+        "native_appops_service_aidl-rust",
+        "libnative_binder_death",
+        "libnative_framework_binder_client",
+    ],
+    shared_libs: ["libbinder_ndk"],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_appops_framework_host"],
+        },
+    },
+
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//packages/modules/Connectivity:__subpackages__",
+        "//packages/modules/Permission:__subpackages__",
+    ],
+}

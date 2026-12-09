@@ -1,0 +1,45 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+genrule {
+    name: "native_accessibility_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["accessibility_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out)" +
+        " accessibility_focus_highlight_stroke_width accessibility_focus_highlight_color",
+}
+
+
+rust_library_rlib {
+    name: "libnative_accessibility_manager_client",
+    crate_name: "native_accessibility_manager_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_context_abi",
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_system_resources_client",
+        "libnative_binder_failure_sdk",
+        // APP SDK clients retain the original opaque API object only. Root's
+        // Frame-internal typed listeners call its owner directly, never here.
+    ],
+    shared_libs: [],
+
+    target: {
+        host: {
+        },
+        android: {
+            shared_libs: ["libnative_framework_sdk"],
+        },
+    },
+
+    visibility: ["//visibility:public"],
+}

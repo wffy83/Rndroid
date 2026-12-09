@@ -1,0 +1,35 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// ContextImpl's one original class monitor, shared by its path and instance caches.
+
+// ContextImpl's static packageName -> File -> SharedPreferencesImpl cache is a distinct shared
+// authority from each SharedPreferencesImpl instance.
+
+rust_library_rlib {
+    name: "libnative_shared_preferences_client",
+    crate_name: "native_shared_preferences_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_shared_preferences_abi",
+        "libnative_handler_runtime",
+        "libnative_application_abi",
+        "libnative_array_set_sdk",
+    ],
+    shared_libs: [
+
+    ],
+    // Stateless SharedPreferences SDK client, not an APP-specific owner grant.
+    visibility: ["//visibility:public"],
+
+    target: {
+        host: {
+        },
+    },
+}

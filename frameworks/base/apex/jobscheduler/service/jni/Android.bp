@@ -1,0 +1,45 @@
+package {
+    // See: http://go/android-license-faq
+    // A large-scale-change added 'default_applicable_licenses' to import
+    // all of the 'license_kinds' from "frameworks_base_license"
+    // to get the below license kinds:
+    //   SPDX-license-identifier-Apache-2.0
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+cc_library_shared {
+    name: "libalarm_jni",
+
+    cpp_std: "c++2a",
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wthread-safety",
+    ],
+
+    srcs: [
+        "com_android_server_alarm_AlarmManagerService.cpp",
+        "onload.cpp",
+    ],
+
+    shared_libs: [
+        "libnativehelper",
+        "liblog",
+        "libbase",
+    ],
+}
+
+// Reuse AlarmManager's mature C++ owner without compiling any JNI entry or dependency.
+cc_library_static {
+    name: "libnative_alarm_kernel_backend",
+    srcs: ["com_android_server_alarm_AlarmManagerService.cpp"],
+    cpp_std: "c++2a",
+    cflags: ["-DNATIVE_ALARM_RUNTIME", "-Wall", "-Werror", "-Wthread-safety"],
+    export_include_dirs: ["include"],
+    shared_libs: ["libbase", "liblog"],
+    visibility: [
+        "//frameworks/base/apex/jobscheduler/service/native/alarm",
+        "//frameworks/base/services/core/native/system_server",
+    ],
+}

@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_test_host {
+    name: "native_recurrence_rule_host_tests",
+    crate_name: "native_recurrence_rule_host_tests",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    rustlibs: ["libchrono"],
+    test_suites: ["general-tests"],
+}

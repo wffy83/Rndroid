@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["prebuilts_sdk_license"], }
+
+// The original car-ui-lib AAR is statically merged into each consuming APK. Its Native owner
+// likewise carries only Car UI state/code into that APP image; Framework Application/Thread stay
+// in their pre-existing shared DSOs.
+rust_library_rlib {
+    name: "libnative_car_ui_lib",
+    crate_name: "native_car_ui_lib",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_application_client",
+        "libnative_handler_runtime",
+        "libnative_log_output_sdk",
+        "libnative_thread_client",
+        "libnative_throwable_print_abi",
+        "libonce_cell",
+    ],
+    visibility: ["//packages/modules/Permission/PermissionController/native/host:__pkg__"],
+}

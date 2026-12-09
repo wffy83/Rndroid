@@ -1,0 +1,81 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_bitmap",
+    crate_name: "native_bitmap",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    visibility: ["//frameworks/base:__subpackages__"],
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_color_space_client",
+        "libnative_color_space",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_throwable_text_abi",
+        "libnative_trace_client",
+        "libnative_log_output",
+        "libnative_file_input_stream_client",
+        "libnative_file_descriptor_abi",
+        "libnative_file_path_client",
+        "libnative_render_node",
+        "libnative_application_abi",
+        "libnative_canvas",
+        "libnative_graphics_shader",
+        "libnative_bitmap_density",
+        "libnative_graphics_paint",
+        "libnative_direct_buffer_abi",
+        "libnative_strictmode_runtime",
+    ],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+            rustlibs: [
+                "libbinder_rs",
+                "libnative_binder_failure_sdk",
+                "libnative_hardware_buffer",
+            ],
+        },
+    },
+    shared_libs: ["libhwui"],
+}
+
+// Original Bitmap class state, folded once into the same Frame artifact.
+rust_library_rlib {
+    name: "libnative_bitmap_density",
+    crate_name: "native_bitmap_density",
+    srcs: ["src/density.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: ["libnative_display_metrics"],
+    shared_libs: ["libhwui"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Stateless APP API facade; the shared Frame Bitmap/HWUI owners are not copied.
+rust_library_rlib {
+    name: "libnative_bitmap_client",
+    crate_name: "native_bitmap_client",
+    srcs: ["src/sdk_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_graphics_paint_client",
+        "libnative_graphics_shader_client",
+    
+        "libnative_byte_array_output_stream_client",
+        "libnative_byte_buffer_sdk",
+        "libnative_direct_buffer_abi",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

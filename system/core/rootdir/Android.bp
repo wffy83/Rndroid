@@ -1,0 +1,158 @@
+// Copyright 2019 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+// Modified for the Native Android port.
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+soong_config_module_type {
+    name: "native_system_init_rc",
+    module_type: "prebuilt_etc",
+    config_namespace: "native_android",
+    bool_variables: ["enabled"],
+    properties: ["src", "required"],
+}
+
+genrule {
+    name: "native_system_init_rc_source",
+    srcs: ["init.rc"],
+    out: ["init.native.rc"],
+    // Retire only ART classpath/compilation/signing and their completion waits. Keep the
+    // original Android init actions, fs-verity keyring locking, Keystore boot levels,
+    // APEX rollback/snapshot sequencing and Zygote authority. Never fake odsign readiness.
+    cmd: "sed -e '/^    # Define and export \\*CLASSPATH variables$$/,/^    wait_for_prop odsign\\.key\\.done 1$$/d' " +
+         "-e '/^    wait_for_prop odsign\\.verification\\.done 1$$/d' $(in) > $(out)",
+}
+
+native_system_init_rc {
+    name: "init.rc",
+    sub_dir: "init/hw",
+    required: ["fsverity_init"],
+    soong_config_variables: {
+        enabled: {
+            src: ":native_system_init_rc_source",
+            conditions_default: {
+                src: "init.rc",
+                required: ["platform-bootclasspath"],
+            },
+        },
+    },
+}
+
+prebuilt_etc {
+    name: "ueventd.rc",
+    src: "ueventd.rc",
+    recovery_available: true,
+}
+
+// Native libcore callers replace JNI-loaded core code. They still use the original APEX
+// libraries, through explicit system-to-APEX links; never install a second platform copy.
+soong_config_module_type {
+    name: "native_system_linker_config",
+    module_type: "linker_config",
+    config_namespace: "native_android",
+    bool_variables: ["enabled"],
+    properties: ["src"],
+}
+
+genrule {
+    name: "native_system_linker_config_json",
+    srcs: ["etc/linker.config.json"],
+    out: ["native-linker.config.json"],
+    // Derive from the original list so Native does not maintain a divergent full copy.
+    // These narrow APEX APIs are required by the actual platform ELF consumers: SystemServer,
+    // Core ICU4J, charset codecs, date formats, StatsEvent and network
+    // services. Owners stay in their Runtime, i18n, StatsD and Tethering APEXes; never expose
+    // an entire namespace. Retire only the original ART/JNI/DEX namespace requests in
+    // this Native-derived source: current Native ELF loading and stack capture do not
+    // use Java class-loader namespaces, JNI invocation, JDWP, ART signal chaining or
+    // DEX frames. Keep the original reference source unchanged. The old libpac name
+    // also predates PacProcessor's WebViewFactory provider; this does not remove PAC.
+    cmd: "grep -q '\"requireLibs\": \\[' $(in) && " +
+         "sed -E -e '/^[[:space:]]*\"lib(dexfiled?|jdwp|nativebridge|nativehelper|sigchain|pac)\\.so\",/d' " +
+         "-e '/\"requireLibs\": \\[/a\\    \"libandroidio.so\",\\n    \"libnative_charset_converter.so\",\\n    \"libnative_icu_core_adapters.so\",\\n" +
+         "    \"libnative_icu_key_type_bridge.so\",\\n" +
+         "    \"libnative_icu_number_format_engine.so\",\\n    \"libnative_icu_simple_fixed_engine.so\",\\n" +
+         "    \"libnative_icu_decimal_symbols_engine.so\",\\n    \"libnative_icu_date_symbols_engine.so\",\\n" +
+         "    \"libnative_icu_date_pattern_engine.so\",\\n" +
+         "    \"libnative_stats_event_bridge.so\",\\n" +
+         "    \"libnetworkstats.so\",\\n    \"libnative_connectivity_bpf_net_maps.so\",\\n" +
+         "    \"libnative_bpf_map.so\",\\n" +
+         "    \"libnative_framework_tethering.dylib.so\",\\n" +
+         "    \"libnative_framework_configinfrastructure.dylib.so\",\\n" +
+         "    \"libnative_service_configinfrastructure.dylib.so\",' $(in) > $(out)",
+}
+
+// TODO(b/147210213) Generate list of libraries during build and fill in at build time
+native_system_linker_config {
+    name: "system_linker_config",
+    soong_config_variables: {
+        enabled: {
+            src: ":native_system_linker_config_json",
+            conditions_default: { src: "etc/linker.config.json" },
+        },
+    },
+    installable: false,
+}
+
+soong_config_module_type {
+    name: "native_system_public_libraries",
+    module_type: "prebuilt_etc",
+    config_namespace: "native_android",
+    bool_variables: ["enabled"],
+    properties: ["src", "installable"],
+}
+
+genrule {
+    name: "native_public_libraries_android_txt",
+    srcs: ["etc/public.libraries.android.txt"],
+    out: ["public.libraries.native.txt"],
+    // Keep the public NDK providers available in app namespaces. Defer media,
+    // RenderScript and JNI-dependent libraries until their first load.
+    cmd: "sed -E -e '/^libnativehelper\\.so$$/d' " +
+        "-e 's/^(lib(android|amidi|camera2ndk|jnigraphics|mediandk|OpenMAXAL|OpenSLES|RS)\\.so)$$/\\1 nopreload/' " +
+        "$(in) > $(out)",
+}
+
+// TODO(b/185211376) Scope the native APIs that microdroid will provide to the app payload
+native_system_public_libraries {
+    name: "public.libraries.android.txt",
+    soong_config_variables: {
+        enabled: {
+            src: ":native_public_libraries_android_txt",
+            installable: true,
+            conditions_default: {
+                src: "etc/public.libraries.android.txt",
+                installable: false,
+            },
+        },
+    },
+    filename: "public.libraries.txt",
+}
+
+// Exact providers of the Native APP C SDK, read by the original native loader.
+// Selected only by the Native product; the reference public/NDK lists stay intact.
+prebuilt_etc {
+    name: "native-sdk.libraries.config.txt",
+    src: "etc/native-sdk.libraries.config.txt",
+    filename: "native-sdk.libraries.config.txt",
+}
+
+// adb_debug.prop in debug ramdisk
+prebuilt_root {
+    name: "adb_debug.prop",
+    src: "adb_debug.prop",
+    debug_ramdisk: true,
+}

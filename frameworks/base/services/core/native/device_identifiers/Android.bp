@@ -1,0 +1,49 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+aidl_interface {
+    name: "native_device_identifiers_policy_aidl",
+    unstable: true,
+    srcs: [":native_device_identifiers_policy_aidl_sources"],
+    backend: {
+        java: {
+            enabled: false,
+        },
+        cpp: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_device_identifiers_policy_client",
+    crate_name: "native_device_identifiers_policy_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "native_device_identifiers_policy_aidl-rust",
+        "libbinder_rs",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+
+        host: {
+            rustlibs: ["libnative_framework_service_manager_client"],
+        },
+    },
+}

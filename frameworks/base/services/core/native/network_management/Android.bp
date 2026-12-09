@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// This is the generated C++ INetd listener and INetd proxy for the same Java service owner.
+cc_library_static {
+    name: "libnative_network_management_netd",
+    srcs: ["NativeNetdListener.cpp"],
+    defaults: ["netd_aidl_interface_lateststable_cpp_shared"],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "liblog",
+        "libutils",
+
+    ],
+
+    target: {
+        android: {
+            shared_libs: ["libnative_framework_binder_dispatch#1"],
+        },
+
+        host: {
+            shared_libs: ["libnative_framework_binder_dispatch"],
+        },
+    },
+}

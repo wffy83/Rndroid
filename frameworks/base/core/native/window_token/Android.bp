@@ -1,0 +1,9 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original per-Context WindowTokenClient with its owner-specific IWindowToken Binder and
+// the same ActivityThread H/ResourcesManager process owners.

@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"] }
+cc_library_static {
+    name: "libnative_long_multi_state_counter_bridge",
+    srcs: ["src/bridge.cpp"],
+    cpp_std: "c++17",
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+    shared_libs: ["libbattery", "libbinder_ndk", "liblog"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

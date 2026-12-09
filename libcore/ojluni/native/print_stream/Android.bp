@@ -1,0 +1,88 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_print_stream_dispatch_abi",
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.configinfrastructure",
+        "com.android.tethering",
+        "com.android.art", "com.android.art.debug",
+        "com.android.i18n",
+    ],
+    crate_name: "native_print_stream_dispatch_abi",
+    srcs: ["src/dispatch_abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_print_stream_abi",
+        "libnative_block_guard_abi",
+    ],
+    visibility: [
+        "//visibility:public",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_print_stream_abi",
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.configinfrastructure",
+        "com.android.tethering",
+        "com.android.art", "com.android.art.debug",
+        "com.android.i18n",
+    ],
+    crate_name: "native_print_stream_abi",
+    srcs: ["src/abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: ["libnative_stream_encoder_abi"],
+    visibility: [
+        "//visibility:public",
+    ],
+}
+
+rust_ffi_shared {
+    defaults: ["native-core-old-class-provider-defaults", "native-shell-output-writers-link-defaults"],
+    name: "libnative_print_stream",
+    crate_name: "native_print_stream",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_print_stream_abi",
+        "libnative_print_stream_dispatch_abi",
+        "libnative_stream_encoder_abi",
+        "libnative_buffered_output_stream_abi",
+        "libnative_monitor_client",
+        "libnative_thread_client",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//libcore/ojluni/native/system:__pkg__",
+    ],
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_buffered_output_stream_host",
+            ],
+        },
+    },
+}
+
+// The same original PrintStream owner, once inside Native CoreOj. Host/reference
+// keep the provider above; Native does not install a class-specific stream DSO.

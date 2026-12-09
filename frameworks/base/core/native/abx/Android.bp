@@ -1,0 +1,31 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_defaults {
+    name: "android_binary_xml_defaults",
+    crate_name: "android_binary_xml",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: ["libnative_decimal_parse", "libnative_fast_data", "libnative_binary_xml"],
+    target: { android: { rustlibs: ["libnative_art_fast_data"] } },
+}
+
+rust_library_rlib {
+    name: "libandroid_binary_xml",
+    prefer_rlib: false,
+    defaults: ["android_binary_xml_defaults"],
+    host_supported: true,
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_test_host {
+    name: "android_binary_xml_host_tests",
+    defaults: ["android_binary_xml_defaults"],
+    test_suites: ["general-tests"],
+}

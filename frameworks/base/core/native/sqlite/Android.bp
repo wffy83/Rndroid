@@ -1,0 +1,224 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Stateless original SQLite exception categories; Content's host-supported transport does
+// not link the SQLite engine merely to retain an error's producer-declared classification.
+rust_library_rlib {
+    name: "libnative_sqlite_error_class",
+    crate_name: "native_sqlite_error_class",
+    srcs: ["src/error_class.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    target: { android: {
+        rustlibs: ["libnative_handler_runtime", "libnative_throwable_sdk",
+            "libnative_throwable_print_abi", "libnative_throwable_text_abi"],
+    } },
+    host_supported: true,
+    visibility: ["//visibility:public"],
+}
+
+// Pure QueryBuilder capability. The only mutable state remains in Frame's SQLite owner.
+rust_library_rlib {
+    name: "libnative_sqlite_query_builder_abi",
+    crate_name: "native_sqlite_query_builder_abi",
+    srcs: ["src/query_builder_abi.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_database_cursor_abi"],
+    visibility: ["//visibility:public"],
+}
+
+cc_library_static {
+    name: "libnative_sqlite_global_bridge",
+    srcs: [
+        ":native_sqlite_global_source",
+        ":native_sqlite_connection_source",
+    ],
+    cflags: [
+        "-DNATIVE_SQLITE_RUNTIME",
+        "-Wall",
+        "-Werror",
+        "-Wno-unused-function",
+    ],
+    include_dirs: ["external/sqlite/android"],
+    shared_libs: [
+        "libsqlite",
+        "liblog",
+        // Original GetStringUTFChars codec, shared with existing platform consumers.
+        "libnative_platform_string",
+        "libutils",
+        "libandroidfw",
+        "libbase",
+        "libbinder",
+        "libbinder_ndk",
+    ],
+    cpp_std: "c++17",
+}
+
+// Original Framework SQLite globals live once per process, outside every APP/owner image.
+rust_library_rlib {
+    dylibs: [],
+    name: "libnative_sqlite_runtime",
+    crate_name: "native_sqlite_runtime",
+    srcs: [
+        "src/owner.rs",
+        ":native_sqlite_resource_ids",
+    ],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_sqlite_error_class",
+        "libonce_cell",
+        "libparking_lot",
+        "librusqlite",
+        "libnative_system_properties",
+        "libnative_system_resources_client",
+        "libnative_statfs",
+        "libnative_locale_client",
+        "libnative_activity_manager_framework_client",
+        "libnative_file_utils",
+        "libnative_block_guard_abi",
+        "libnative_file_path_client",
+        "liblog_rust",
+        "libnative_handler_runtime",
+        "libnative_thread_client",
+        "libnative_monitor_client",
+        "libnative_log_println",
+        "libnative_throwable_sdk",
+    ],
+    static_libs: ["libnative_sqlite_global_bridge"],
+    shared_libs: [
+        "libsqlite",
+        "liblog",
+        "libc++",
+        "libutils",
+        "libandroidfw",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+            // The actual Framework constructor caller supplies Core's same-build function.
+            // The public classification/SDK crate above retains no Core dylib dependency.
+            rustlibs: [
+                "libnative_database_cursor",
+                "libnative_bundle_object",
+                "libnative_database_cursor_abi",
+                "libnative_strictmode_runtime",
+                "libbinder_rs",
+                "libnative_binder_death",
+                "libnative_binder_failure_sdk",
+                "libnative_thread_abi",
+                "libnative_throwable_print_abi",
+                "libnative_throwable_text_abi",
+                "libnative_activity_thread_current_abi",
+                "libnative_application_abi",
+                "libnative_content_resolver_sdk",
+                "libnative_settings_app_sdk",
+                "libnative_key_value_list_parser",
+                "libnative_log_output",
+                "libnative_build_time",
+                "libnative_sqlite_query_builder_abi",
+                "libnative_uri_abi", "libonce_cell",
+                "libnative_content_values", "libnative_content_values_abi",
+            ],
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_core_libart_legacy_link_host",
+            ],
+        },
+    },
+}
+
+rust_ffi_shared {
+    name: "libnative_sqlite_runtime_host",
+    crate_name: "native_sqlite_runtime",
+    srcs: [
+        "src/owner.rs",
+        ":native_sqlite_resource_ids",
+    ],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_sqlite_error_class",
+        "libparking_lot",
+        "librusqlite",
+        "libnative_system_properties",
+        "libnative_system_resources_client",
+        "libnative_statfs",
+        "libnative_locale_client",
+        "libnative_activity_manager_framework_client",
+        "libnative_file_utils",
+        "libnative_block_guard_abi",
+        "libnative_file_path_client",
+        "liblog_rust",
+        "libnative_handler_runtime",
+        "libnative_thread_client",
+        "libnative_monitor_client",
+        "libnative_log_println",
+        "libnative_throwable_sdk",
+    ],
+    static_libs: ["libnative_sqlite_global_bridge"],
+    shared_libs: [
+        "libsqlite",
+        "liblog",
+        "libc++",
+        "libutils",
+        "libandroidfw",
+        "libnative_block_guard_host",
+    ],
+
+    device_supported: false,
+}
+
+rust_library_rlib {
+    name: "libnative_sqlite_runtime_client",
+    crate_name: "native_sqlite_runtime_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_locale_client",
+        "librusqlite",
+        "libnative_sqlite_error_class",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: [],
+
+    target: {
+        android: {
+            rustlibs: ["libnative_application_abi", "libnative_database_cursor_abi",
+                "libnative_database_cursor_client", "libnative_sqlite_query_builder_abi",
+                "libnative_content_values_abi", "libnative_content_values_client"],
+            shared_libs: ["libnative_framework_sdk"],
+        },
+        host: {
+            shared_libs: ["libnative_sqlite_runtime_host"],
+        },
+    },
+
+    visibility: ["//visibility:public"],
+}
+
+genrule {
+    name: "native_sqlite_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["sqlite_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out)" +
+        " db_default_journal_mode db_default_sync_mode db_journal_size_limit db_wal_autocheckpoint" +
+        " db_wal_sync_mode db_wal_truncate_size db_connection_pool_size config_cursorWindowSize" +
+        " db_default_idle_connection_timeout",
+}

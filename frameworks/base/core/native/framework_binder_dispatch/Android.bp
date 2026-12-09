@@ -1,0 +1,180 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// The C++ half deliberately exposes only libbinder's current inbound transaction facts and
+// AIDL trace trampoline. Framework exception policy remains in the shared Rust owner.
+cc_library_static {
+    name: "libnative_framework_binder_dispatch_backend",
+    srcs: ["src/backend.cpp"],
+    cpp_std: "c++17",
+    include_dirs: ["frameworks/native/libs/binder/ndk"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    target: {
+        android: {
+            shared_libs: [
+                "libbinder",
+                "libbinder_ndk",
+                "libcutils",
+                "libutils",
+            ],
+        },
+    },
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+}
+
+// The sole Framework Binder dispatch state owner. It deliberately stays on the platform: an
+// APEX-generated endpoint reaches it through the versioned C facade below, rather than loading a
+// second observer/configuration instance into the APEX.
+rust_library_rlib {
+    target: {
+        android: {
+            // Actual platform-local typed sync reply/outer Error dispatch consumers only.
+            rlibs: [
+                "libnative_binder_death",
+                "libnative_binder_failure_sdk",
+                "libnative_handler_runtime",
+                "libnative_thread_client",
+                "libnative_throwable_sdk",
+                "libnative_parcel_owner",
+                "libnative_appops_framework_noted",
+            ],
+        },
+    },
+    name: "libnative_framework_binder_dispatch_owner",
+    crate_name: "native_framework_binder_dispatch_owner",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_binder_calls_stats_framework",
+        "libnative_binder_process",
+        "libnative_log_output",
+        "libbinder_rs",
+        "libnative_throwable_print_abi",
+    ],
+    static_libs: ["libnative_framework_binder_dispatch_backend"],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libc++",
+        "libcutils",
+        "liblog",
+        "libutils",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+}
+
+// Stable dynamic boundary for selected APEX Rust AIDL output. This real implementation remains
+// platform-only; Soong supplies its C ABI stubs to the StatsD APEX, so the APEX neither packages
+// this DSO nor the Rust owner and always reaches the one platform observer/configuration state.
+cc_library_static {
+    name: "libnative_framework_binder_dispatch_facade",
+    srcs: ["src/apex_facade.cpp"],
+    export_include_dirs: ["include"],
+    cpp_std: "c++17",
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    include_dirs: ["frameworks/native/libs/binder/ndk"],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libc++",
+
+        "libutils",
+    ],
+    visibility: [
+        "//packages/modules/StatsD:__subpackages__",
+        "//packages/modules/ExtServices/native:__pkg__",
+        "//frameworks/libs/net/client-libs/netd/native/client:__pkg__",
+        "//packages/modules/Connectivity/Tethering/common/TetheringLib/native/tethering_manager:__pkg__",
+        "//frameworks/libs/net/client-libs/netd/native:__pkg__",
+        "//packages/modules/Connectivity/service-t/native/networkstats:__pkg__",
+        "//packages/modules/Connectivity/service/native:__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_framework_binder_dispatch_owner"],
+        },
+    },
+}
+
+// Original C SDK stub view of the same runtime Framework ELF. Never installs another owner.
+cc_library_shared {
+    name: "libnative_framework_binder_dispatch",
+    export_include_dirs: ["include"],
+    stem: "libnative_framework.dylib",
+    installable: false,
+    stubs: {
+        symbol_file: "framework_binder_dispatch.map.txt",
+        versions: ["1"],
+        // Link-only view; the actual shared implementation is the Framework Root.
+        unversioned_native_sdk: true,
+    },
+    visibility: [
+        "//packages/modules/StatsD:__subpackages__",
+        "//packages/modules/ExtServices/native:__pkg__",
+        "//frameworks/libs/net/client-libs/netd/native:__subpackages__",
+        "//packages/modules/Connectivity:__subpackages__",
+        "//frameworks/base:__subpackages__",
+    "//frameworks/libs:__subpackages__",],
+}
+
+// Safe facade for selected Framework Rust AIDL output. Its scalar C ABI keeps generated images
+// from sharing Rust object layouts with the platform owner. It has no state of its own.
+rust_library {
+    name: "libnative_framework_binder_dispatch_client",
+    crate_name: "native_framework_binder_dispatch_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    rustlibs: ["libbinder_rs"],
+    shared_libs: [],
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.os.statsd",
+        "test_com.android.os.statsd",
+    ],
+    // Selected callers are part of the API-34 Native StatsD product image. This client reaches
+    // the one platform Binder implementation through the facade; it does not claim API-30
+    // updatability for a Native-only service path.
+    min_sdk_version: "34",
+    visibility: [
+        "//packages/modules/StatsD:__subpackages__",
+        "//packages/modules/Wifi/framework/native/manager:__pkg__",
+        "//frameworks/base:__subpackages__",
+    "//packages/modules/Wifi:__subpackages__",],
+
+    target: {
+        android: {
+            // The generated StatsD AIDL dylibs load this stateless client independently of
+            // Framework. Retain the real provider SONAME on that dynamic edge as well;
+            // the link-only view resolves to the sole Framework implementation.
+            shared_libs: ["libnative_framework_binder_dispatch#1", "libnative_framework_sdk"],
+            rustlibs: ["libnative_binder_failure_sdk"],
+        },
+        host: {
+            shared_libs: ["libnative_framework_binder_dispatch"],
+        },
+    },
+
+    prefer_rlib: false,
+}

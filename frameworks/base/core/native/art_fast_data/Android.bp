@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+rust_library_rlib {
+    name: "libnative_art_fast_data",
+    crate_name: "native_art_fast_data",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: ["libnative_fast_data", "libnative_android_util_charset_utils"],
+    shared_libs: ["libnative_platform_string"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

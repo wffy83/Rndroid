@@ -1,0 +1,142 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// The original SystemClock uptime/elapsed nanosecond pair for ActivityMetricsLogger.
+cc_library_static {
+    name: "libnative_atms_metrics_clock",
+    srcs: ["src/metrics_clock.cpp"],
+    host_supported: true,
+    cpp_std: "c++17",
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    shared_libs: ["libutils"],
+    visibility: [":__pkg__", "//frameworks/base/services/core/native/system_server:__pkg__"],
+}
+
+// Process-local API-34 ActivityTaskManager/Task/LockTask authority. The Package owner consumes
+// only its narrow Rust trait; this module deliberately publishes no second Binder service.
+rust_library_rlib {
+    name: "libnative_activity_task_manager",
+    crate_name: "native_activity_task_manager",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    static_libs: ["libnative_atms_metrics_clock"],
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "liblog_rust",
+
+        "libnative_fg_thread",
+
+        "libnative_monitor_client",
+    ],
+    shared_libs: ["libnative_thread_primitives"],
+
+    target: {
+        android: {
+            rustlibs: [
+                "libnative_configuration_container",
+                "libbinder_rs",
+                "libnative_safe_activity_options",
+
+                "libnative_permission_policy_internal_client",
+
+                "libnative_activity_task_manager_internal_client",
+                "libnative_game_manager_internal",
+
+                "libnative_file_input_stream_client",
+                "libnative_file_path_client",
+                "libnative_integer_client",
+
+                "libnative_package_manager_internal_client",
+                "libnative_power_manager_internal_client",
+                "libnative_system_time_client",
+                "libnative_throwable_sdk",
+                "libnative_activity_manager_memory_stat",
+                "libnative_app_hibernation_service",
+                "libnative_app_hibernation_internal_client",
+                "libnative_uri_grants",
+
+                "libnative_thread_client",
+
+                "libnative_ui_thread",
+                "libnative_uri_grants_internal_client",
+                "libnative_usage_stats_internal_client",
+                "native_user_service_aidl-rust",
+                "libnative_wm_persister_queue",
+
+            ],
+            shared_libs: [
+                "libbinder",
+                "libc++",
+                "libcutils",
+                "liblog",
+
+                "libprocessgroup",
+                "libutils",
+                "libnative_framework_sdk",
+            ],
+
+            dylibs: ["libnative_framework"],
+        },
+        host: {
+            shared_libs: [
+                "libc++",
+                "libutils",
+                "libnative_handler_runtime_owner_host",
+                "libnative_binder_process_bridge_host",
+            ],
+
+            rustlibs: [
+                "libnative_binder_process",
+                "libnative_factory_test",
+                "libnative_handler_runtime",
+                "libnative_intent",
+                "libnative_bundle",
+            ],
+        },
+    },
+}
+
+// One process-local view of ATMS.mInternal. Policy consumes the constructor through the
+// existing LocalServices registry, not a copied ATMS object or a new Binder service.
+rust_library_rlib {
+    name: "libnative_activity_task_manager_internal_client",
+    crate_name: "native_activity_task_manager_internal_client",
+    srcs: ["src/internal_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    rustlibs: ["libbinder_rs"],
+    shared_libs: [],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_local_services_client",
+                "libnative_handler_runtime",
+            ],
+
+            shared_libs: ["libnative_handler_runtime_owner_host"],
+        },
+    },
+}

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2026 The Android Open Source Project
+     SPDX-License-Identifier: Apache-2.0 -->
+<favorites xmlns:launcher="http://schemas.android.com/apk/res-auto/com.android.launcher3">
+
+    <!-- Page 1 -->
+    <favorite launcher:packageName="com.android.settings"
+        launcher:className="com.android.settings.Settings"
+        launcher:screen="0" launcher:x="0" launcher:y="1" />
+    <favorite launcher:packageName="com.example.android.architecture.blueprints.todomvp"
+        launcher:className="com.example.android.architecture.blueprints.todoapp.tasks.TasksActivity"
+        launcher:screen="0" launcher:x="1" launcher:y="1" />
+    <favorite launcher:packageName="com.example.android.architecture.blueprints.todomvp.stress1"
+        launcher:className="com.example.android.architecture.blueprints.todoapp.tasks.TasksActivity"
+        launcher:screen="0" launcher:x="2" launcher:y="1" />
+    <favorite launcher:packageName="com.example.android.architecture.blueprints.todomvp.stress2"
+        launcher:className="com.example.android.architecture.blueprints.todoapp.tasks.TasksActivity"
+        launcher:screen="0" launcher:x="0" launcher:y="2" />
+    <favorite launcher:packageName="com.example.android.architecture.blueprints.todomvp.stress3"
+        launcher:className="com.example.android.architecture.blueprints.todoapp.tasks.TasksActivity"
+        launcher:screen="0" launcher:x="1" launcher:y="2" />
+    <favorite launcher:packageName="com.example.android.architecture.blueprints.todomvp.stress4"
+        launcher:className="com.example.android.architecture.blueprints.todoapp.tasks.TasksActivity"
+        launcher:screen="0" launcher:x="2" launcher:y="2" />
+
+    <!-- Page 2 -->
+    <favorite launcher:packageName="com.example.android.architecture.blueprints.todomvp.stress5"
+        launcher:className="com.example.android.architecture.blueprints.todoapp.tasks.TasksActivity"
+        launcher:screen="1" launcher:x="0" launcher:y="1" />
+    <favorite launcher:packageName="com.example.android.architecture.blueprints.todomvp.stress6"
+        launcher:className="com.example.android.architecture.blueprints.todoapp.tasks.TasksActivity"
+        launcher:screen="1" launcher:x="1" launcher:y="1" />
+    <favorite launcher:packageName="com.example.android.architecture.blueprints.todomvp.stress7"
+        launcher:className="com.example.android.architecture.blueprints.todoapp.tasks.TasksActivity"
+        launcher:screen="1" launcher:x="2" launcher:y="1" />
+    <favorite launcher:packageName="com.example.android.architecture.blueprints.todomvp.stress8"
+        launcher:className="com.example.android.architecture.blueprints.todoapp.tasks.TasksActivity"
+        launcher:screen="1" launcher:x="0" launcher:y="2" />
+    <favorite launcher:packageName="com.example.android.architecture.blueprints.todomvp.stress9"
+        launcher:className="com.example.android.architecture.blueprints.todoapp.tasks.TasksActivity"
+        launcher:screen="1" launcher:x="1" launcher:y="2" />
+    <favorite launcher:packageName="com.example.android.architecture.blueprints.todomvp.stress10"
+        launcher:className="com.example.android.architecture.blueprints.todoapp.tasks.TasksActivity"
+        launcher:screen="1" launcher:x="2" launcher:y="2" />
+
+    <!-- Page 3 -->
+    <favorite launcher:packageName="com.example.android.architecture.blueprints.todomvp.stress11"
+        launcher:className="com.example.android.architecture.blueprints.todoapp.tasks.TasksActivity"
+        launcher:screen="2" launcher:x="0" launcher:y="1" />
+    <favorite launcher:packageName="com.example.android.architecture.blueprints.todomvp.stress12"
+        launcher:className="com.example.android.architecture.blueprints.todoapp.tasks.TasksActivity"
+        launcher:screen="2" launcher:x="1" launcher:y="1" />
+    <favorite launcher:packageName="com.example.android.architecture.blueprints.todomvp.stress13"
+        launcher:className="com.example.android.architecture.blueprints.todoapp.tasks.TasksActivity"
+        launcher:screen="2" launcher:x="2" launcher:y="1" />
+    <favorite launcher:packageName="com.example.android.architecture.blueprints.todomvp.stress14"
+        launcher:className="com.example.android.architecture.blueprints.todoapp.tasks.TasksActivity"
+        launcher:screen="2" launcher:x="0" launcher:y="2" />
+    <favorite launcher:packageName="com.example.android.architecture.blueprints.todomvp.stress15"
+        launcher:className="com.example.android.architecture.blueprints.todoapp.tasks.TasksActivity"
+        launcher:screen="2" launcher:x="1" launcher:y="2" />
+    <favorite launcher:packageName="com.example.android.architecture.blueprints.todomvp.stress16"
+        launcher:className="com.example.android.architecture.blueprints.todoapp.tasks.TasksActivity"
+        launcher:screen="2" launcher:x="2" launcher:y="2" />
+</favorites>

@@ -1,0 +1,125 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+cc_library_headers {
+    name: "libnative_framework_service_manager_headers",
+    export_include_dirs: ["include"],
+}
+
+cc_library_static {
+    name: "libnative_framework_service_manager_wait",
+    srcs: ["wait.cpp"],
+    shared_libs: ["libbinder", "libbinder_ndk", "libutils"],
+}
+
+cc_library_static {
+    name: "libnative_framework_service_manager_bridge",
+    srcs: ["bridge.cpp"],
+    header_libs: ["libnative_framework_service_manager_headers"],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libbase",
+        "libutils",
+        "liblog",
+    ],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_framework_binder_host"],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_framework_service_manager",
+    crate_name: "native_framework_service_manager",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libonce_cell",
+        "libnative_stat_logger",
+        "libnative_log_output",
+        "libnative_binder_death",
+        "libnative_framework_binder_client",
+        "libnative_binder_failure_sdk",
+        "libnative_handler_runtime",
+        "libnative_parcel_owner",
+        "libnative_throwable_sdk",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+    ],
+    static_libs: ["libnative_framework_service_manager_bridge"],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libbase",
+        "libutils",
+        "liblog",
+        "libnative_stack_capture",
+        "libc++",
+    ],
+
+    target: {
+        android: {
+            static_libs: ["libnative_framework_service_manager_wait"],
+        },
+        host: {
+            shared_libs: ["libnative_framework_binder_host"],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_framework_service_manager_client",
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_framework_service_manager",
+                "libnative_core_oj_legacy_link_host",
+            ],
+        },
+    },
+    crate_name: "native_framework_service_manager_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_binder_failure_sdk",
+        "libbinder_rs",
+        "libnative_framework_binder_client",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_handler_failure_client",
+        "libnative_throwable_sdk",
+    ],
+    static_libs: ["libnative_framework_service_manager_wait"],
+    shared_libs: [
+        "libnative_stack_capture",
+        "libbinder",
+        "libbinder_ndk",
+        "libutils",
+        "libc++",
+    ],
+
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//packages/modules/Connectivity:__subpackages__",
+        "//packages/modules/StatsD:__subpackages__",
+        "//packages/modules/Permission/service/native/role:__pkg__",
+    ],
+}

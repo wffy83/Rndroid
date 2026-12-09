@@ -1,0 +1,13 @@
+NATIVE_ICU_NUMBER_FORMAT_ENGINE {
+  global:
+    native_icu_nf_engine_create; # apex
+    native_icu_nf_engine_clone; # apex
+    native_icu_nf_engine_release; # apex
+    native_icu_nf_engine_integer; # apex
+    native_icu_nf_engine_pattern; # apex
+    native_icu_nf_engine_factory_currency; # apex
+    native_icu_nf_engine_missing_currency_symbol; # apex
+    native_icu_nf_engine_parse; # apex
+  local:
+    *;
+};

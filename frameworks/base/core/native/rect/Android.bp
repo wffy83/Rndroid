@@ -1,0 +1,60 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Mutable Rect API allocations stay in the original Framework artifact.
+rust_library_rlib {
+    name: "libnative_rect_sdk_owner",
+    crate_name: "native_rect_sdk_owner",
+    srcs: ["src/sdk_owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_rect",
+        "libnative_throwable_sdk",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_rect_client",
+    crate_name: "native_rect_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+rust_library_rlib {
+    name: "libnative_rect",
+    crate_name: "native_rect",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_binder_death",
+        "libnative_binder_failure_sdk",
+        "libnative_handler_runtime",
+        "libnative_integer_client",
+        "libnative_proto_input",
+        "libnative_proto_output",
+    ],
+
+    prefer_rlib: false,
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}

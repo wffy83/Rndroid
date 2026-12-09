@@ -1,0 +1,85 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_message_abi",
+    crate_name: "native_message_abi",
+    srcs: ["src/abi.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_bundle_object_abi"],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// One original android.os.Message state/pool owner across Framework images.
+rust_library_rlib {
+    name: "libnative_message",
+    crate_name: "native_message",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_application_abi",
+        "libnative_throwable_sdk",
+        "libbinder_rs",
+        "libnative_message_abi",
+        "libnative_monitor_client",
+        "libonce_cell",
+        "libnative_bundle_object_client",
+        "libnative_bundle_object",
+        "libnative_proto_output",
+        "libnative_proto_output_java",
+        "libnative_parcel_value_io",
+        "libnative_handler_runtime",
+        "libnative_throwable_print_abi",
+        "libnative_time_utils",
+
+        "libnative_binder_death",
+        "libnative_framework_binder_dispatch_client",
+        "libnative_window_session_client",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+    target: {
+        android: {
+            rustlibs: ["libnative_handler_runtime_owner", "libnative_framework_binder"],
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_core_oj_legacy_link_host",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_message_client",
+    crate_name: "native_message_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_application_abi",
+        "libbinder_rs",
+        "libnative_message_abi",
+        "libnative_bundle_object_client",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: [],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_message"],
+        },
+    },
+
+    visibility: ["//visibility:public"],
+}

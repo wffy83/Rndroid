@@ -1,0 +1,78 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Actual Parcel.readString SDK declaration, without exposing platform Parcel internals.
+cc_library_headers {
+    name: "libnative_parcel_string_sdk_headers",
+    export_include_dirs: ["src"],
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "//apex_available:anyapex"],
+    visibility: ["//visibility:public"],
+}
+
+// The UTF-16 producer belongs only to the original Framework artifact.
+cc_library_static {
+    name: "libnative_parcel_string_sdk",
+    srcs: ["src/string_sdk.cpp"],
+    header_libs: ["libnative_parcel_string_sdk_headers"],
+    cpp_std: "c++17",
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+    shared_libs: ["libbinder", "libbinder_ndk", "libutils"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Pure original Parcel IO calls shared with Parcelable value owners. This
+// creates no installed artifact and has no dependency on any Parcelable class.
+rust_library_rlib {
+    name: "libnative_parcel_value_io",
+    crate_name: "native_parcel_value_io",
+    srcs: ["src/value_io.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libbinder_rs", "libnative_binder_death", "libnative_binder_failure_sdk"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Parcel's original process-wide writeException policy is folded only into Framework.
+rust_library_rlib {
+    name: "libnative_parcel_owner",
+    crate_name: "native_parcel_owner",
+    srcs: ["src/exception.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_handler_runtime",
+        "libnative_binder_death",
+        "libnative_binder_failure_sdk",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_throwable_sdk",
+        "libnative_log_output",
+        "libnative_log_wtf",
+        "libnative_float_client",
+        "libnative_sparse_array",
+        "libnative_array_map_sdk_owner",
+        "libnative_array_map_sdk",
+        "libnative_java_lang_string_sdk",
+        "libnative_size_owner",
+        "libnative_parcel_value_io",
+        "libnative_parcelable_exception",
+        "libnative_framework_binder_client",
+        "libnative_os_exceptions",
+    ],
+    whole_static_libs: ["libnative_parcel_cpp_bridge"],
+    shared_libs: ["libbinder", "libbinder_ndk", "libutils", "liblog", "libc++"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+            rustlibs: ["libnative_appops_framework_noted"],
+        },
+    },
+    visibility: ["//frameworks/base:__subpackages__"],
+}

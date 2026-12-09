@@ -1,0 +1,66 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// android.view.animation.AnimationUtils owns one process-shared ThreadLocal clock state.
+rust_library_rlib {
+    name: "libnative_animation_utils",
+    crate_name: "native_animation_utils",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: ["libnative_handler_runtime"],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_animation_utils_client",
+    crate_name: "native_animation_utils_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    shared_libs: ["libnative_framework_sdk"],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_animation_utils"],
+        },
+    },
+
+    visibility: ["//visibility:public"],
+}
+
+// The stateless XML loader consumes the same Context Resources and shared
+// interpolator instances without pulling them into Choreographer's clock client.
+rust_library_rlib {
+    name: "libnative_animation_utils_interpolator_client",
+    crate_name: "native_animation_utils_interpolator_client",
+    srcs: ["src/interpolator_loader.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_typed_value_owner",
+        "libnative_view_animation",
+        "libnative_framework_resources",
+        "libnative_display_metrics",
+        "libnative_interpolator_client",
+        "libnative_interpolator_owner",
+        "libnative_path_parser",
+        "libnative_system_resources_client",
+        "libbinder_rs",
+        "libnative_handler_runtime",
+        "libnative_resources_read_abi",
+        "libnative_binder_failure_sdk",
+        "libnative_throwable_sdk",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+    ],
+    shared_libs: ["libnative_stack_capture"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

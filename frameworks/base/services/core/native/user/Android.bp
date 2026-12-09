@@ -1,0 +1,439 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+genrule {
+    name: "native_user_stats_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["user_stats_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) config_showUserSwitcherByDefault",
+}
+
+genrule {
+    name: "native_user_name_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["user_name_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) owner_name guest_name",
+}
+
+genrule {
+    name: "native_user_product_config_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["user_product_config_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) config_user_types config_guestUserEphemeral",
+}
+
+rust_library_rlib {
+    name: "libnative_user_names",
+    crate_name: "native_user_names",
+    srcs: [
+        "src/user_names.rs",
+        ":native_user_name_resource_ids",
+    ],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_user_state",
+    ],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_configuration",
+                "libnative_framework_resources",
+                "libnative_system_resources_client",
+                "libnative_activity_info_config",
+            ],
+        },
+    },
+}
+
+// User exposes one owner-specific, coarse Native Framework surface.  It is deliberately not a
+// Rust spelling of hidden IUserManager: lifecycle, permission, Package-before-User locking, and
+// the external owner effects remain in the User service implementation.
+aidl_interface {
+    name: "native_user_service_aidl",
+    // The service's host P0/P1 tests exercise the same generated Binder wire as the Android
+    // authority.  Keep the canonical AIDL owner host-capable instead of replacing that edge
+    // with a test-only copy or omitting the real dependency.
+    host_supported: true,
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//system/tools/aidl/build",
+    ],
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: ["aidl/com/android/server/pm/nativeuser/*.aidl"],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+rust_defaults {
+    name: "native_user_state_defaults",
+    crate_name: "native_user_state",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+
+        "libnative_pm_resilient_file",
+
+        "libxml_rust",
+    ],
+    static_libs: ["libnative_user_product_config_bridge"],
+    target: {
+        android: {
+            srcs: [":native_user_product_config_resource_ids"],
+            rustlibs: [
+                "libbinder_rs",
+                "libnative_system_config",
+                "libnative_decimal_parse",
+                "libnative_throwable_print_abi",
+                "libnative_throwable_text_abi",
+                "librustutils",
+            ],
+            static_libs: ["libnative_package_persistence_bridge"],
+            shared_libs: [
+                "libnative_stack_capture",
+                "libandroidfw",
+                "libbase",
+                "libc++",
+                "liblog",
+                "libselinux",
+                "libutils",
+                "libz",
+                "libnative_framework_sdk",
+            ],
+
+            dylibs: ["libnative_framework"],
+        },
+
+        host: {
+            rustlibs: [
+                "libandroid_binary_xml",
+                "libnative_atomic_file",
+                "libnative_intent",
+                "libnative_framework_resources",
+                "libnative_user_package",
+            ],
+        },
+    },
+}
+
+// UserTypeFactory obtains only its own framework facts through this narrow AssetManager2 bridge.
+// OverlayManager remains the authority for the ordered active idmap snapshot supplied by the host.
+cc_library_static {
+    name: "libnative_user_product_config_bridge",
+    header_libs: ["libnative_resources_headers"],
+    shared_libs: [],
+    host_supported: true,
+    srcs: ["src/product_config_bridge.cpp"],
+    export_include_dirs: ["include"],
+    target: {
+        android: {
+            shared_libs: [
+
+                "libandroidfw",
+                "libbase",
+                "liblog",
+                "libutils",
+                "libz",
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            static_libs: [
+                "libandroidfw",
+                "libbase",
+                "libcutils",
+                "liblog",
+                "libutils",
+                "libziparchive",
+            ],
+            shared_libs: [
+                "libz",
+                "libnative_framework_resources_bridge",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_user_state",
+    prefer_rlib: false,
+    defaults: ["native_user_state_defaults"],
+    host_supported: true,
+}
+
+rust_test_host {
+    name: "native_user_state_host_tests",
+    defaults: ["native_user_state_defaults"],
+    test_suites: ["general-tests"],
+}
+
+rust_test {
+    name: "native_user_state_device_tests",
+    defaults: ["native_user_state_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+rust_defaults {
+    name: "native_user_client_defaults",
+    crate_name: "native_user_client",
+    srcs: ["src/client_lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_user_state",
+        "libnative_monitor_client",
+    ],
+    target: {
+        android: {
+            rustlibs: ["libnative_handler_runtime"],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_user_client",
+    prefer_rlib: false,
+    defaults: ["native_user_client_defaults"],
+    host_supported: true,
+}
+
+// One narrow, User-owned process-local contract for Package/DPM's USER_ALL device-admin
+// deletion preflight.  The concrete adapter stays with the User authority so a consumer cannot
+// synthesize readiness or retain a copy of the user registry.
+rust_library_rlib {
+    name: "libnative_user_package_device_admin_inventory",
+    crate_name: "native_user_package_device_admin_inventory",
+    srcs: ["src/package_device_admin_inventory.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+}
+
+// User's live, narrow Package-install user/profile/restriction/lifecycle contract.  The concrete
+// source remains in the User service crate so consumers cannot retain a user-state cache or
+// synthesize publication readiness.
+rust_library_rlib {
+    name: "libnative_user_package_install_user_facts",
+    crate_name: "native_user_package_install_user_facts",
+    srcs: ["src/package_install_user_facts.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+}
+
+// User's live, owner-neutral input to Storage's vold-reset replay.  The concrete source remains
+// in the User service crate; consumers only receive immutable facts and a strict revalidation
+// method, never User's registry or lifecycle sink.
+rust_library_rlib {
+    name: "libnative_user_storage_reset_facts",
+    crate_name: "native_user_storage_reset_facts",
+    srcs: ["src/storage_reset_facts.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+}
+
+// User-specific Intent extras. The Parcel bytes exist only for immediate broadcast delivery and
+// are decoded by Native Framework/app consumers after matching the action.
+rust_library_rlib {
+    name: "libnative_user_broadcast_payload",
+    crate_name: "native_user_broadcast_payload",
+    srcs: ["src/broadcast_payload.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "native_user_service_aidl-rust",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+}
+
+rust_test_host {
+    name: "native_user_client_host_tests",
+    defaults: ["native_user_client_defaults"],
+    test_suites: ["general-tests"],
+}
+
+rust_defaults {
+    name: "native_user_runtime_defaults",
+    crate_name: "native_user_runtime",
+    srcs: ["src/runtime.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+
+        "libnative_user_state",
+    ],
+    shared_libs: [],
+
+    target: {
+        android: {
+            shared_libs: [
+                "libbinder",
+                "libc++",
+                "libcutils",
+                "liblog",
+                "libprocessgroup",
+                "libutils",
+                "libnative_framework_sdk",
+            ],
+
+            dylibs: ["libnative_framework"],
+        },
+        host: {
+            shared_libs: [
+                "libc++",
+                "libutils",
+                "libnative_handler_runtime_owner_host",
+                "libnative_binder_process_bridge_host",
+            ],
+
+            rustlibs: [
+                "libnative_binder_process",
+                "libnative_handler_runtime",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_user_runtime",
+    prefer_rlib: false,
+    defaults: ["native_user_runtime_defaults"],
+    host_supported: true,
+}
+
+rust_test_host {
+    name: "native_user_runtime_host_tests",
+    defaults: ["native_user_runtime_defaults"],
+    test_suites: ["general-tests"],
+}
+
+rust_test {
+    name: "native_user_runtime_device_tests",
+    defaults: ["native_user_runtime_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+// The final Native system_server composes this unpublished authority after Package, Permission,
+// and AMS/D03 are real.  Storage/installd, LockSettings, AppOps, ATMS, Settings, Restrictions, and
+// DeviceStorageMonitor attach exactly once at their existing later phases.  The host alone
+// publishes the returned Binder as the existing "user" service name.
+rust_defaults {
+    name: "native_user_service_defaults",
+    crate_name: "native_user_service",
+    srcs: ["src/binder_service.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+
+        "libnative_activity_manager_runtime",
+
+        "libnative_restrictions_state",
+        "libnative_user_client",
+        "libnative_user_package_device_admin_inventory",
+        "libnative_user_package_install_user_facts",
+        "libnative_user_storage_reset_facts",
+        "libnative_user_runtime",
+        "libnative_user_state",
+        "native_user_service_aidl-rust",
+    ],
+
+    shared_libs: [
+
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+    target: {
+        android: {
+            srcs: [":native_user_stats_resource_ids"],
+            rustlibs: [
+                "libnative_throwable_print_abi",
+                "libnative_throwable_sdk",
+
+
+
+                "libnative_thread_client",
+
+                "libnative_user_manager_internal_client",
+
+                "libnative_user_names",
+                "libnative_package_installer",
+
+                "libnative_recovery_system",
+                "libnative_storage_process",
+                "librustutils",
+            ],
+            shared_libs: ["libnative_framework_sdk"],
+            static_libs: ["libnative_package_app_data_bridge"],
+
+            dylibs: ["libnative_framework"],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_log_output",
+                "libnative_binder_process",
+                "libnative_handler_runtime",
+            ],
+
+            shared_libs: [
+                "libnative_handler_runtime_owner_host",
+                "libnative_binder_process_bridge_host",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_user_service",
+    target: {
+        android: {
+            rustlibs: ["libnative_monitor_client"],
+        },
+    },
+    prefer_rlib: false,
+    defaults: ["native_user_service_defaults"],
+}
+
+rust_test_host {
+    name: "native_user_service_host_tests",
+    defaults: ["native_user_service_defaults"],
+    test_suites: ["general-tests"],
+}

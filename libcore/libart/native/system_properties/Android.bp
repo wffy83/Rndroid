@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["libcore_license"], }
+// Original immutable libart property data, no state or second runtime instance.
+rust_library_rlib {
+    name: "libnative_android_hardcoded_system_properties",
+    crate_name: "native_android_hardcoded_system_properties",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    visibility: ["//libcore/ojluni/native/system:__pkg__", "//libcore/ojluni/native/version:__pkg__"],
+}

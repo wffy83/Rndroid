@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["art_license"],
+}
+
+// Retain the original String UTF-8 algorithm without ART objects, allocation or JNI.
+cc_library {
+    name: "libnative_string_utf8",
+    srcs: ["java_lang_StringFactory.cc"],
+    cflags: [
+        "-DNATIVE_STRING_UTF8",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    host_supported: true,
+    stl: "none",
+    visibility: ["//visibility:public"],
+    min_sdk_version: "34",
+    apex_available: [
+        "com.android.art",
+        "com.android.art.debug",
+        "//apex_available:platform",
+    ],
+
+}

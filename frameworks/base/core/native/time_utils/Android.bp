@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+// The original TimeUtils owner is folded once into framework.jar's shared Native product.
+rust_library_rlib {
+    name: "libnative_time_utils",
+    crate_name: "native_time_utils",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: ["libparking_lot"],
+    target: { android: {
+        rustlibs: ["libnative_handler_runtime", "libnative_throwable_reference_sdk", "libnative_throwable_sdk", "libnative_time_zone_client", "libnative_block_guard_abi", "libnative_throwable_print_abi", "libnative_thread_abi"],
+        dylibs: ["libnative_core_icu4j_native", "libnative_framework"],
+    } },
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// APP-side public SDK only. No owner code, state, internal duration seam or Rust ABI.
+rust_library_rlib {
+    name: "libnative_time_utils_client",
+    crate_name: "native_time_utils_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_handler_runtime", "libnative_time_zone_client"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

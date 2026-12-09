@@ -1,0 +1,11 @@
+{
+    global:
+        native_settings_provider_instantiate_application_v2;
+        native_settings_provider_instantiate_service_v2;
+        native_settings_provider_instantiate_receiver_v2;
+        native_settings_provider_instantiate_provider_v1;
+        native_settings_provider_instantiate_backup_agent_v1;
+        native_settings_provider_system_process_image_get_v3;
+    local:
+        *;
+};

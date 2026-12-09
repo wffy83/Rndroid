@@ -1,0 +1,95 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_storage_manager",
+    crate_name: "native_storage_manager",
+    srcs: ["src/manager.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_ro_system_properties",
+        "libbinder_rs",
+        "libnative_binder_process",
+        "libnative_handler_runtime",
+        "libnative_storage_listener_client",
+        "libnative_log_output",
+        "libnative_context_abi",
+        "libnative_framework_service_manager_client",
+        "libnative_framework_service_manager",
+        "libnative_binder_failure_sdk",
+        "libnative_binder_death",
+        "libnative_throwable_sdk",
+        "libnative_file_path_client",
+        "libnative_activity_thread_package_manager",
+    ],
+    shared_libs: [],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+        host: {
+            shared_libs: [
+                "libnative_framework_service_manager",
+                "libnative_activity_thread_package_manager",
+            ],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_storage_manager_client",
+    crate_name: "native_storage_manager_client",
+    srcs: ["src/manager_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_handler_runtime",
+        "libnative_context_abi",
+        "libnative_file_path_client",
+    ],
+    shared_libs: [],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_storage_manager"],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__","//packages/modules/ExtServices:__subpackages__",],
+}
+
+rust_library_rlib {
+    name: "libnative_storage_listener_client",
+    crate_name: "native_storage_listener_client",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_bundle",
+        "libnative_handler_runtime",
+        "libnative_monitor_client",
+        "libnative_system_resources_client",
+        "libnative_string_case_client",
+        "libuuid",
+        "liblog_rust",
+        "libnative_binder_failure_sdk",
+        "libnative_binder_death",
+        "libnative_throwable_sdk",
+        "libnative_file_path_client",
+        "libnative_framework_binder_dispatch_client",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}

@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "package_name": "com.android.providers.userdictionary",
+  "selected_isa": "x86_64",
+  "image_id_hex": "a4343369c5532fe1a3fcb35e1e4e5660680a17664facb2fb88dc8e0315133454",
+  "install_path": "/system/lib64/libnative_user_dictionary_provider_image.so",
+  "package_code_path": "/system/priv-app/UserDictionaryProvider",
+  "apk_install_path": "/system/priv-app/UserDictionaryProvider/UserDictionaryProvider.apk",
+  "launcher_runtime_path": "/system/lib64/libnative_app_process_image.so"
+}

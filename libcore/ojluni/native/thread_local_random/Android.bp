@@ -1,0 +1,5 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["libcore_license"], }
+// Original class folded into the same core-oj product, not a new DSO/TLS owner.

@@ -1,0 +1,72 @@
+<!--
+  ~ Copyright (C) 2015 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+<!-- SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+     SPDX-License-Identifier: Apache-2.0
+     Adapted from res/values/styles.xml for the native ToDo MVP app. -->
+<resources>
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#D50000</item>
+        <item name="android:statusBarColor">#263238</item>
+        <item name="android:navigationBarColor">#000000</item>
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+    <color name="window_background">#FAFAFA</color>
+    <style name="Header">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">56dp</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:background">#455A64</item>
+    </style>
+    <style name="HeaderTitle">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textSize">20sp</item>
+    </style>
+    <style name="HeaderButton">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+        <item name="android:tint">#FFFFFF</item>
+    </style>
+    <style name="FloatingAction">
+        <item name="android:layout_width">56dp</item>
+        <item name="android:layout_height">56dp</item>
+        <item name="android:layout_gravity">bottom|end</item>
+        <item name="android:layout_margin">16dp</item>
+        <item name="android:background">@drawable/floating_action_background</item>
+        <item name="android:elevation">6dp</item>
+        <item name="android:tint">#FFFFFF</item>
+    </style>
+    <style name="Status">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_gravity">bottom</item>
+        <item name="android:background">#323232</item>
+        <item name="android:padding">16dp</item>
+        <item name="android:accessibilityLiveRegion">polite</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:visibility">gone</item>
+    </style>
+    <string name="open_navigation">Open navigation drawer</string>
+    <string name="navigate_up">Navigate up</string>
+    <string name="more_options">More options</string>
+    <string name="save_task">Save task</string>
+    <string name="task_not_found">Task not found</string>
+</resources>

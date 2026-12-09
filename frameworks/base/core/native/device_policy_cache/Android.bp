@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Reference/host builds use the original abstract cache contract.
+rust_library_rlib {
+    name: "libnative_device_policy_cache",
+    crate_name: "native_device_policy_cache",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    device_supported: false,
+    rustlibs: ["libnative_handler_runtime"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

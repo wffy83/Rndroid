@@ -1,0 +1,826 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+filegroup {
+    name: "native_resources_id_generator",
+    srcs: ["gen_resource_ids.py"],
+}
+
+genrule {
+    name: "native_system_window_styleable",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["native_window_styleable.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--resource=drawable/scroll_indicator_material=SCROLL_INDICATOR_MATERIAL " +
+        "nestedScrollingEnabled --array=Window --index=Window_windowAnimationStyle " +
+        "--array=WindowAnimation --index=WindowAnimation_windowEnterAnimation " +
+        "--index=WindowAnimation_windowExitAnimation --index=WindowAnimation_windowShowAnimation " +
+        "--index=WindowAnimation_windowHideAnimation " +
+        "--index=WindowAnimation_activityOpenEnterAnimation " +
+        "--index=WindowAnimation_activityOpenExitAnimation " +
+        "--index=WindowAnimation_activityCloseEnterAnimation " +
+        "--index=WindowAnimation_activityCloseExitAnimation " +
+        "--index=WindowAnimation_taskOpenEnterAnimation " +
+        "--index=WindowAnimation_taskOpenExitAnimation " +
+        "--index=WindowAnimation_taskCloseEnterAnimation " +
+        "--index=WindowAnimation_taskCloseExitAnimation " +
+        "--index=WindowAnimation_taskToFrontEnterAnimation " +
+        "--index=WindowAnimation_taskToFrontExitAnimation " +
+        "--index=WindowAnimation_taskToBackEnterAnimation " +
+        "--index=WindowAnimation_taskToBackExitAnimation " +
+        "--index=WindowAnimation_wallpaperOpenEnterAnimation " +
+        "--index=WindowAnimation_wallpaperOpenExitAnimation " +
+        "--index=WindowAnimation_wallpaperCloseEnterAnimation " +
+        "--index=WindowAnimation_wallpaperCloseExitAnimation " +
+        "--index=WindowAnimation_wallpaperIntraOpenEnterAnimation " +
+        "--index=WindowAnimation_wallpaperIntraOpenExitAnimation " +
+        "--index=WindowAnimation_wallpaperIntraCloseEnterAnimation " +
+        "--index=WindowAnimation_wallpaperIntraCloseExitAnimation " +
+        "--index=WindowAnimation_launchTaskBehindSourceAnimation " +
+        "--index=WindowAnimation_launchTaskBehindTargetAnimation " +
+        "--index=WindowAnimation_dreamActivityOpenEnterAnimation " +
+        "--index=WindowAnimation_dreamActivityOpenExitAnimation " +
+        "--index=WindowAnimation_dreamActivityCloseExitAnimation " +
+        "--array=Animation --index=Animation_duration --index=Animation_startOffset " +
+        "--index=Animation_fillEnabled --index=Animation_fillBefore --index=Animation_fillAfter " +
+        "--index=Animation_repeatCount --index=Animation_repeatMode --index=Animation_zAdjustment " +
+        "--index=Animation_backdropColor --index=Animation_detachWallpaper --index=Animation_showWallpaper " +
+        "--index=Animation_hasRoundedCorners --index=Animation_showBackdrop --index=Animation_interpolator " +
+        "--array=AnimationSet --index=AnimationSet_shareInterpolator --index=AnimationSet_duration " +
+        "--index=AnimationSet_fillBefore --index=AnimationSet_fillAfter --index=AnimationSet_repeatMode " +
+        "--index=AnimationSet_startOffset --array=TranslateAnimation --index=TranslateAnimation_fromXDelta " +
+        "--index=TranslateAnimation_toXDelta --index=TranslateAnimation_fromYDelta --index=TranslateAnimation_toYDelta " +
+        "--array=AlphaAnimation --index=AlphaAnimation_fromAlpha --index=AlphaAnimation_toAlpha " +
+        "--array=ScaleAnimation --index=ScaleAnimation_fromXScale --index=ScaleAnimation_toXScale " +
+        "--index=ScaleAnimation_fromYScale --index=ScaleAnimation_toYScale " +
+        "--index=ScaleAnimation_pivotX --index=ScaleAnimation_pivotY " +
+        "--array=RotateAnimation --index=RotateAnimation_fromDegrees --index=RotateAnimation_toDegrees " +
+        "--index=RotateAnimation_pivotX --index=RotateAnimation_pivotY " +
+        "--array=ExtendAnimation --index=ExtendAnimation_fromExtendLeft --index=ExtendAnimation_fromExtendTop " +
+        "--index=ExtendAnimation_fromExtendRight --index=ExtendAnimation_fromExtendBottom " +
+        "--index=ExtendAnimation_toExtendLeft --index=ExtendAnimation_toExtendTop " +
+        "--index=ExtendAnimation_toExtendRight --index=ExtendAnimation_toExtendBottom " +
+        "--resource=style/Theme.DeviceDefault.Dialog.AppError=ANR_THEME_APP_ERROR " +
+        "--resource=layout/app_anr_dialog=ANR_DIALOG_LAYOUT " +
+        "--resource=id/custom=ANR_ID_CUSTOM " +
+        "--resource=id/customPanel=ANR_ID_CUSTOM_PANEL " +
+        "--resource=id/button1=ANR_ID_BUTTON1 " +
+        "--resource=id/button2=ANR_ID_BUTTON2 " +
+        "--resource=id/button3=ANR_ID_BUTTON3 " +
+        "--resource=id/aerr_report=ANR_ID_REPORT " +
+        "--resource=id/aerr_close=ANR_ID_CLOSE " +
+        "--resource=id/aerr_wait=ANR_ID_WAIT " +
+        "--resource=string/anr_activity_application=ANR_ACTIVITY_APPLICATION " +
+        "--resource=string/anr_application_process=ANR_APPLICATION_PROCESS " +
+        "--resource=string/anr_activity_process=ANR_ACTIVITY_PROCESS " +
+        "--resource=string/anr_process=ANR_PROCESS " +
+        "overview_background " +
+        "--array=Lighting --index=Lighting_lightY --index=Lighting_lightZ " +
+        "--array=InputMethod --index=InputMethod_configChanges " +
+        "--array=InputMethodService --style=Theme_InputMethod=THEME_INPUTMETHOD " +
+        "--style=Theme_Holo_InputMethod=THEME_HOLO_INPUTMETHOD " +
+        "--style=Theme_DeviceDefault_InputMethod=THEME_DEVICEDEFAULT_INPUTMETHOD " +
+        "--layout=input_method=INPUT_METHOD_LAYOUT --id=fullscreenArea=FULLSCREEN_AREA " +
+        "--id=extractArea=EXTRACT_AREA --id=candidatesArea=CANDIDATES_AREA " +
+        "--id=inputArea=INPUT_AREA config_hideNavBarForKeyboard config_prefDialogWidth " +
+        "--index=Lighting_lightRadius --index=Lighting_ambientShadowAlpha " +
+        "--index=Lighting_spotShadowAlpha config_avoidGfxAccel " +
+        "config_supportsMultiWindow config_supportsSplitScreenMultiWindow " +
+        "config_supportsNonResizableMultiWindow config_respectsActivityMinWidthHeightMultiWindow " +
+        "config_minPercentageMultiWindowSupportHeight config_minPercentageMultiWindowSupportWidth " +
+        "thumbnail_width thumbnail_height " +
+        "Theme_Holo --style=Theme=THEME_RESOURCE " +
+        "--array=Theme --index=Theme_isLightTheme --index=Theme_forceDarkAllowed " +
+        "--style=Theme_ExpandedMenu=THEME_EXPANDED_MENU --index=Theme_panelBackground " +
+        "--index=Theme_panelFullBackground --index=Theme_windowAnimationStyle " +
+        "--index=Theme_panelMenuIsCompact --index=Theme_panelMenuListTheme " +
+        "--layout=expanded_menu_layout=EXPANDED_MENU_LAYOUT --id=list_menu_presenter=LIST_MENU_PRESENTER " +
+        "config_defaultWindowFeatureOptionsPanel config_defaultWindowFeatureContextMenu " +
+        "--index=Window_windowIsFloating --index=Window_windowIsTranslucent " +
+        "--index=Window_windowNoDisplay --index=Window_windowShowWallpaper " +
+        "--index=Window_windowDisablePreview --index=Window_windowSplashScreenBehavior " +
+        "--array=DecelerateInterpolator --index=DecelerateInterpolator_factor " +
+        "--array=AccelerateInterpolator --index=AccelerateInterpolator_factor " +
+        "--array=CycleInterpolator --index=CycleInterpolator_cycles " +
+        "--array=AnticipateInterpolator --index=AnticipateInterpolator_tension " +
+        "--array=OvershootInterpolator --index=OvershootInterpolator_tension " +
+        "--array=AnticipateOvershootInterpolator --index=AnticipateOvershootInterpolator_tension " +
+        "--index=AnticipateOvershootInterpolator_extraTension " +
+        "--array=PathInterpolator --index=PathInterpolator_controlX1 " +
+        "--index=PathInterpolator_controlY1 --index=PathInterpolator_controlX2 " +
+        "--index=PathInterpolator_controlY2 --index=PathInterpolator_pathData " +
+        "--array=Animator --index=Animator_duration --index=Animator_startOffset " +
+        "--index=Animator_valueType --index=Animator_valueFrom --index=Animator_valueTo " +
+        "--index=Animator_repeatCount --index=Animator_repeatMode --index=Animator_interpolator " +
+        "--array=PropertyAnimator --index=PropertyAnimator_propertyName " +
+        "--array=EdgeEffect --index=EdgeEffect_colorEdgeEffect " +
+        "--index=PropertyAnimator_pathData --index=PropertyAnimator_propertyXName " +
+        "--index=PropertyAnimator_propertyYName --array=AnimatorSet --index=AnimatorSet_ordering " +
+        "--array=PropertyValuesHolder --index=PropertyValuesHolder_propertyName " +
+        "--index=PropertyValuesHolder_valueType --index=PropertyValuesHolder_valueFrom " +
+        "--index=PropertyValuesHolder_valueTo --array=Keyframe --index=Keyframe_fraction " +
+        "--index=Keyframe_value --index=Keyframe_interpolator " +
+        "config_ambiguousGestureMultiplier config_globalActionsKeyTimeout config_horizontalScrollFactor " +
+        "config_minScalingSpan config_minScrollbarTouchTarget config_overrideHasPermanentMenuKey " +
+        "config_preferKeepClearForFocus config_screenshotChordKeyTimeout config_scrollbarSize " +
+        "config_showMenuShortcutsWhenKeyboardPresent config_smartSelectionInitializedTimeoutMillis " +
+        "config_smartSelectionInitializingTimeoutMillis config_ui_enableFadingMarquee " +
+        "config_useDefaultFocusHighlight config_verticalScrollFactor " +
+        "config_defaultInTouchMode selectableItemBackground " +
+        "config_enableStylusPointerIcon config_inputEventCompatProcessorOverrideClassName " +
+        "config_viewConfigurationHandwritingGestureLineMargin config_viewConfigurationHandwritingSlop " +
+        "config_viewConfigurationHoverSlop config_viewConfigurationTouchSlop config_viewMaxFlingVelocity " +
+        "config_viewMaxRotaryEncoderFlingVelocity config_viewMinFlingVelocity " +
+        "config_viewMinRotaryEncoderFlingVelocity --array=FrameLayout --array=FrameLayout_Layout " +
+        "--index=FrameLayout_Layout_layout_gravity --index=FrameLayout_measureAllChildren --array=View " +
+        "--array=ViewGroup --index=ViewGroup_addStatesFromChildren --index=ViewGroup_alwaysDrawnWithCache " +
+        "--index=ViewGroup_animateLayoutChanges --index=ViewGroup_animationCache --index=ViewGroup_clipChildren " +
+        "--index=ViewGroup_clipToPadding --index=ViewGroup_descendantFocusability --array=ViewGroup_Layout " +
+        "--index=ViewGroup_layoutAnimation --index=ViewGroup_layoutMode --index=ViewGroup_Layout_layout_height " +
+        "--index=ViewGroup_Layout_layout_width --array=ViewGroup_MarginLayout " +
+        "--index=ViewGroup_MarginLayout_layout_height --index=ViewGroup_MarginLayout_layout_margin " +
+        "--index=ViewGroup_MarginLayout_layout_marginBottom --index=ViewGroup_MarginLayout_layout_marginEnd " +
+        "--index=ViewGroup_MarginLayout_layout_marginHorizontal --index=ViewGroup_MarginLayout_layout_marginLeft " +
+        "--index=ViewGroup_MarginLayout_layout_marginRight --index=ViewGroup_MarginLayout_layout_marginStart " +
+        "--index=ViewGroup_MarginLayout_layout_marginTop --index=ViewGroup_MarginLayout_layout_marginVertical " +
+        "--index=ViewGroup_MarginLayout_layout_width --index=ViewGroup_persistentDrawingCache " +
+        "--index=ViewGroup_splitMotionEvents --index=ViewGroup_touchscreenBlocksFocus " +
+        "--index=ViewGroup_transitionGroup --index=View_background --index=View_clickable " +
+        "--index=View_backgroundTint --index=View_backgroundTintMode " +
+        "--index=View_contextClickable --index=View_duplicateParentState --index=View_fadingEdge " +
+        "--index=View_filterTouchesWhenObscured --index=View_fitsSystemWindows --index=View_focusable " +
+        "--index=View_focusableInTouchMode --index=View_forceHasOverlappingRendering --index=View_foreground " +
+        "--index=View_defaultFocusHighlightEnabled " +
+        "--index=View_foregroundGravity --index=View_foregroundInsidePadding " +
+        "state_multiline state_pressed " +
+        "--index=View_foregroundTint --index=View_foregroundTintMode " +
+        "--index=View_handwritingBoundsOffsetBottom --index=View_handwritingBoundsOffsetLeft " +
+        "--index=View_handwritingBoundsOffsetRight --index=View_handwritingBoundsOffsetTop " +
+        "--index=View_hapticFeedbackEnabled --index=View_id --index=View_keepScreenOn --index=View_longClickable " +
+        "--index=View_minHeight --index=View_minWidth --index=View_outlineProvider --index=View_overScrollMode --index=View_padding " +
+        "--index=View_paddingBottom --index=View_paddingEnd --index=View_paddingHorizontal --index=View_paddingLeft " +
+        "--index=View_paddingRight --index=View_paddingStart --index=View_paddingTop --index=View_paddingVertical " +
+        "--index=View_saveEnabled --index=View_soundEffectsEnabled " +
+        "--index=View_scrollX --index=View_scrollY --index=View_alpha " +
+        "--index=View_transformPivotX --index=View_transformPivotY " +
+        "--index=View_translationX --index=View_translationY --index=View_translationZ " +
+        "--index=View_elevation --index=View_rotation --index=View_rotationX --index=View_rotationY " +
+        "--index=View_scaleX --index=View_scaleY --index=View_tag --index=View_allowClickWhenDisabled " +
+        "--index=View_visibility --index=View_layoutDirection --index=View_drawingCacheQuality " +
+        "--index=View_contentDescription --index=View_accessibilityTraversalBefore " +
+        "--index=View_accessibilityTraversalAfter --index=View_labelFor --index=View_scrollbars " +
+        "--index=View_requiresFadingEdge --index=View_fadingEdgeLength --index=View_scrollbarStyle --index=View_isScrollContainer " +
+        "--index=View_nextFocusLeft --index=View_nextFocusRight --index=View_nextFocusUp " +
+        "--index=View_nextFocusDown --index=View_nextFocusForward --index=View_nextClusterForward " +
+        "--index=View_onClick --index=View_verticalScrollbarPosition --index=View_layerType " +
+        "--index=View_textDirection --index=View_textAlignment --index=View_importantForAccessibility " +
+        "--index=View_accessibilityDataSensitive --index=View_accessibilityLiveRegion " +
+        "--index=View_transitionName --index=View_nestedScrollingEnabled --index=View_stateListAnimator " +
+        "--index=View_scrollIndicators --index=View_pointerIcon --index=View_tooltipText " +
+        "--style=Pointer=POINTER_STYLE --style=LargePointer=LARGE_POINTER_STYLE " +
+        "--array=Pointer --array=PointerIcon --index=PointerIcon_bitmap --index=PointerIcon_hotSpotX --index=PointerIcon_hotSpotY " +
+        "--index=Pointer_pointerIconArrow --index=Pointer_pointerIconContextMenu --index=Pointer_pointerIconHand " +
+        "--index=Pointer_pointerIconHelp --index=Pointer_pointerIconWait --index=Pointer_pointerIconCell " +
+        "--index=Pointer_pointerIconCrosshair --index=Pointer_pointerIconText --index=Pointer_pointerIconVerticalText " +
+        "--index=Pointer_pointerIconAlias --index=Pointer_pointerIconCopy --index=Pointer_pointerIconNodrop " +
+        "--index=Pointer_pointerIconAllScroll --index=Pointer_pointerIconHorizontalDoubleArrow --index=Pointer_pointerIconVerticalDoubleArrow " +
+        "--index=Pointer_pointerIconTopRightDiagonalDoubleArrow --index=Pointer_pointerIconTopLeftDiagonalDoubleArrow " +
+        "--index=Pointer_pointerIconZoomIn --index=Pointer_pointerIconZoomOut --index=Pointer_pointerIconGrab --index=Pointer_pointerIconGrabbing " +
+        "--index=Pointer_pointerIconHandwriting --index=Pointer_pointerIconSpotHover --index=Pointer_pointerIconSpotTouch --index=Pointer_pointerIconSpotAnchor " +
+        "--layout=tooltip=TOOLTIP_LAYOUT --id=message=TOOLTIP_MESSAGE --style=Animation_Tooltip=TOOLTIP_ANIMATION " +
+        "tooltip_popup_title tooltip_precise_anchor_threshold tooltip_precise_anchor_extra_offset " +
+        "tooltip_y_offset_touch tooltip_y_offset_non_touch contextPopupMenuStyle " +
+        "--index=View_keyboardNavigationCluster --index=View_focusedByDefault --index=View_autofillHints " +
+        "--index=View_importantForAutofill --index=View_importantForContentCapture --index=View_isCredential " +
+        "--index=View_screenReaderFocusable --index=View_accessibilityPaneTitle " +
+        "--index=View_outlineSpotShadowColor --index=View_outlineAmbientShadowColor " +
+        "--index=View_accessibilityHeading --index=View_forceDarkAllowed --index=View_scrollCaptureHint " +
+        "--index=View_clipToOutline --index=View_preferKeepClear --index=View_autoHandwritingEnabled " +
+        "--array=KeyboardLayout --index=KeyboardLayout_name " +
+        "--index=View_scrollbarSize --index=View_scrollbarThumbHorizontal " +
+        "--index=View_scrollbarThumbVertical --index=View_scrollbarTrackHorizontal " +
+        "--index=View_scrollbarTrackVertical --index=View_scrollbarFadeDuration " +
+        "--index=View_scrollbarDefaultDelayBeforeFade " +
+        "--index=View_fadeScrollbars --index=View_scrollbarAlwaysDrawHorizontalTrack " +
+        "--index=View_scrollbarAlwaysDrawVerticalTrack " +
+        "--index=KeyboardLayout_label --index=KeyboardLayout_keyboardLayout " +
+        "--index=KeyboardLayout_keyboardLocale --index=KeyboardLayout_keyboardLayoutType " +
+        "--index=KeyboardLayout_vendorId --index=KeyboardLayout_productId " +
+        "--array=SyncAdapter --index=SyncAdapter_contentAuthority " +
+        "--index=SyncAdapter_accountType --index=SyncAdapter_userVisible " +
+        "--index=SyncAdapter_supportsUploading --index=SyncAdapter_isAlwaysSyncable " +
+        "--index=SyncAdapter_allowParallelSyncs --index=SyncAdapter_settingsActivity " +
+        "--id=background=BACKGROUND_ID --array=ChangeBounds --index=ChangeBounds_resizeClip --array=ChangeTransform " +
+        "--index=ChangeTransform_reparent --index=ChangeTransform_reparentWithOverlay " +
+        "config_forceWindowDrawsStatusBarBackground config_navBarDefaultTransparent --id=content=CONTENT " +
+        "--id=decor_content_parent=DECOR_CONTENT_PARENT app_icon_size dock_enter_exit_duration --array=Fade --index=Fade_fadingMode " +
+        "fast_out_linear_in --array=LinearLayout --index=LinearLayout_baselineAligned " +
+        "--index=LinearLayout_baselineAlignedChildIndex --index=LinearLayout_divider " +
+        "--index=LinearLayout_dividerPadding --index=LinearLayout_gravity --array=LinearLayout_Layout " +
+        "--index=LinearLayout_Layout_layout_gravity --index=LinearLayout_Layout_layout_weight " +
+        "--index=LinearLayout_measureWithLargestChild --index=LinearLayout_orientation " +
+        "--index=LinearLayout_showDividers --index=LinearLayout_weightSum linear_interpolator linear_out_slow_in " +
+        "navigation_bar_compatible navigation_bar_default no_transition --array=ProgressBar progressBarStyle " +
+        "--index=ProgressBar_indeterminate --index=ProgressBar_indeterminateBehavior " +
+        "--index=ProgressBar_indeterminateDrawable --index=ProgressBar_indeterminateDuration " +
+        "--index=ProgressBar_indeterminateOnly --index=ProgressBar_indeterminateTint " +
+        "--index=ProgressBar_indeterminateTintMode --index=ProgressBar_interpolator --index=ProgressBar_max " +
+        "--index=ProgressBar_maxHeight --index=ProgressBar_maxWidth --index=ProgressBar_min " +
+        "--index=ProgressBar_minHeight --index=ProgressBar_minWidth --index=ProgressBar_mirrorForRtl " +
+        "--index=ProgressBar_progress --index=ProgressBar_progressBackgroundTint " +
+        "--index=ProgressBar_progressBackgroundTintMode --index=ProgressBar_progressDrawable " +
+        "--index=ProgressBar_progressTint --index=ProgressBar_progressTintMode --index=ProgressBar_secondaryProgress " +
+        "--index=ProgressBar_secondaryProgressTint --index=ProgressBar_secondaryProgressTintMode " +
+        "--id=progress=PROGRESS_ID screen_action_bar screen_custom_title screen_progress screen_simple " +
+        "screen_simple_overlay_action_mode screen_title screen_title_icons --id=secondaryProgress=SECONDARYPROGRESS_ID " +
+        "system_bar_background_semi_transparent --array=TextAppearance " +
+        "--index=TextAppearance_focusedSearchResultHighlightColor --index=TextAppearance_fontFamily " +
+        "--index=TextAppearance_searchResultHighlightColor --index=TextAppearance_textColor " +
+        "--index=TextAppearance_textColorHighlight --index=TextAppearance_textColorHint " +
+        "--index=TextAppearance_textColorLink --index=TextAppearance_textFontWeight --index=TextAppearance_textSize " +
+        "--index=TextAppearance_textStyle --index=TextAppearance_typeface --array=TextView --array=TextViewAppearance " +
+        "--index=TextAppearance_textLocale --index=TextAppearance_textAllCaps --index=TextAppearance_shadowColor " +
+        "--index=TextAppearance_shadowDx --index=TextAppearance_shadowDy --index=TextAppearance_shadowRadius " +
+        "--index=TextAppearance_elegantTextHeight --index=TextAppearance_fallbackLineSpacing " +
+        "--index=TextAppearance_letterSpacing --index=TextAppearance_fontFeatureSettings " +
+        "--index=TextAppearance_fontVariationSettings --index=TextAppearance_lineBreakStyle " +
+        "--index=TextAppearance_lineBreakWordStyle --index=TextView_maxLines --index=TextView_maxHeight " +
+        "--index=TextView_lines --index=TextView_height --index=TextView_minLines --index=TextView_minHeight " +
+        "--index=TextView_maxEms --index=TextView_maxWidth --index=TextView_ems --index=TextView_width " +
+        "--index=TextView_minEms --index=TextView_minWidth --index=TextView_gravity " +
+        "--index=TextView_scrollHorizontally --index=TextView_includeFontPadding " +
+        "--index=TextView_enabled --index=TextView_drawableLeft --index=TextView_drawableTop " +
+        "--index=TextView_drawableRight --index=TextView_drawableBottom --index=TextView_drawableStart " +
+        "--index=TextView_drawableEnd --index=TextView_drawablePadding --index=TextView_drawableTint " +
+        "--index=TextView_drawableTintMode --index=TextView_firstBaselineToTopHeight " +
+        "--index=TextView_lastBaselineToBottomHeight --index=TextView_lineHeight " +
+        "--index=TextView_hint --index=TextView_inputMethod --index=TextView_digits " +
+        "--index=TextView_maxLength --index=TextView_singleLine --index=TextView_ellipsize " +
+        "--index=TextView_editable --index=TextView_numeric --index=TextView_phoneNumber " +
+        "--index=TextView_autoText --index=TextView_capitalize --index=TextView_password " +
+        "--index=TextView_inputType --index=TextView_selectAllOnFocus --index=TextView_autoLink " +
+        "--index=TextView_allowUndo --index=TextView_imeOptions --index=TextView_imeActionId " +
+        "--index=TextView_imeActionLabel --index=TextView_privateImeOptions " +
+        "--index=TextView_linksClickable --index=TextView_freezesText --index=TextView_marqueeRepeatLimit " +
+        "--index=TextView_textScaleX --index=TextView_cursorVisible --index=TextView_textIsSelectable " +
+        "--index=TextView_lineBreakStyle --index=TextView_lineBreakWordStyle " +
+        "--index=TextViewAppearance_textAppearance textViewStyle --index=TextView_breakStrategy " +
+        "--index=TextView_bufferType --index=TextView_hyphenationFrequency --index=TextView_justificationMode " +
+        "--index=TextView_lineSpacingExtra --index=TextView_lineSpacingMultiplier --index=TextView_text " +
+        "--index=TextView_textAppearance --index=TextView_textCursorDrawable " +
+        "--index=TextView_textEditNoPasteWindowLayout --index=TextView_textEditPasteWindowLayout " +
+        "--index=TextView_textEditSideNoPasteWindowLayout --index=TextView_textEditSidePasteWindowLayout " +
+        "--index=TextView_textEditSuggestionContainerLayout --index=TextView_textEditSuggestionHighlightStyle " +
+        "--index=TextView_textEditSuggestionItemLayout --index=TextView_textSelectHandle " +
+        "--index=TextView_textSelectHandleLeft --index=TextView_textSelectHandleRight --id=title=TITLE " +
+        "--id=title_container=TITLE_CONTAINER --array=Transition --array=TransitionSet " +
+        "--index=TransitionSet_transitionOrdering --index=Transition_duration --index=Transition_matchOrder " +
+        "--index=Transition_startDelay --array=ViewStub --index=ViewStub_id --index=ViewStub_inflatedId " +
+        "--index=ViewStub_layout --array=VisibilityTransition --index=VisibilityTransition_transitionVisibilityMode " +
+        "--index=Window_backgroundDimAmount --index=Window_backgroundDimEnabled " +
+        "--index=Window_enforceNavigationBarContrast --index=Window_enforceStatusBarContrast " +
+        "--index=Window_navigationBarColor --index=Window_navigationBarDividerColor --index=Window_statusBarColor " +
+        "--index=Window_textColor --index=Window_windowActionBar --index=Window_windowActionBarFullscreenDecorLayout " +
+        "--index=Window_windowActionBarOverlay --index=Window_windowActionModeOverlay " +
+        "--index=Window_windowActivityTransitions --index=Window_windowAllowEnterTransitionOverlap " +
+        "--index=Window_windowAllowReturnTransitionOverlap --index=Window_windowBackground " +
+        "--index=Window_windowBackgroundBlurRadius --index=Window_windowBackgroundFallback " +
+        "--index=Window_windowBlurBehindEnabled --index=Window_windowBlurBehindRadius " +
+        "--index=Window_windowClipToOutline --index=Window_windowCloseOnTouchOutside " +
+        "--index=Window_windowContentTransitionManager --index=Window_windowContentTransitions " +
+        "--index=Window_windowDrawsSystemBarBackgrounds --index=Window_windowElevation " +
+        "--index=Window_windowEnableSplitTouch --index=Window_windowEnterTransition --index=Window_windowExitTransition " +
+        "--index=Window_windowFixedHeightMajor --index=Window_windowFixedHeightMinor " +
+        "--index=Window_windowFixedWidthMajor --index=Window_windowFixedWidthMinor --index=Window_windowFrame " +
+        "--index=Window_windowFullscreen --index=Window_windowLayoutInDisplayCutoutMode " +
+        "--index=Window_windowLightNavigationBar --index=Window_windowLightStatusBar --index=Window_windowMinWidthMajor " +
+        "--index=Window_windowMinWidthMinor --index=Window_windowNoMoveAnimation --index=Window_windowNoTitle " +
+        "--index=Window_windowReenterTransition --index=Window_windowReturnTransition " +
+        "--index=Window_windowSharedElementEnterTransition --index=Window_windowSharedElementExitTransition " +
+        "--index=Window_windowSharedElementReenterTransition --index=Window_windowSharedElementReturnTransition " +
+        "--index=Window_windowSharedElementsUseOverlay --index=Window_windowSoftInputMode " +
+        "--index=Window_windowTransitionBackgroundFadeDuration --index=Window_windowTranslucentNavigation " +
+        "--index=Window_windowTranslucentStatus --array=ActivityTaskDescription " +
+        "--index=ActivityTaskDescription_colorBackground --index=ActivityTaskDescription_colorBackgroundFloating " +
+        "--index=ActivityTaskDescription_colorPrimary --index=ActivityTaskDescription_enforceNavigationBarContrast " +
+        "--index=ActivityTaskDescription_enforceStatusBarContrast --index=ActivityTaskDescription_navigationBarColor " +
+        "--index=ActivityTaskDescription_statusBarColor config_dockBigOverlayWindows " +
+        "--array=AccountAuthenticator --index=AccountAuthenticator_accountType " +
+        "--index=AccountAuthenticator_label --index=AccountAuthenticator_icon " +
+        "--index=AccountAuthenticator_smallIcon --index=AccountAuthenticator_accountPreferences " +
+        "--index=AccountAuthenticator_customTokens --array=ImageView --index=ImageView_src --index=ImageView_baselineAlignBottom --index=ImageView_baseline --index=ImageView_adjustViewBounds --index=ImageView_maxWidth --index=ImageView_maxHeight --index=ImageView_scaleType --index=ImageView_tint --index=ImageView_tintMode --index=ImageView_drawableAlpha --index=ImageView_cropToPadding",
+}
+
+genrule {
+    name: "native_storage_volume_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["native_storage_volume_strings.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "storage_internal storage_sd_card storage_sd_card_label " +
+        "storage_usb_drive storage_usb_drive_label unknownName",
+}
+
+cc_library_headers {
+    name: "libnative_resources_headers",
+    host_supported: true,
+    export_include_dirs: ["include"],
+}
+
+// Original FontScaleConverter/Factory, folded into the Framework owner.
+rust_library_rlib {
+    name: "libnative_font_scale_converter",
+    host_supported: true,
+    crate_name: "native_font_scale_converter",
+    srcs: ["src/font_scale_converter.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Original TypedValue owner; shared by Frame consumers and its public SDK entry.
+rust_library_rlib {
+    name: "libnative_typed_value_owner",
+    host_supported: true,
+    crate_name: "native_typed_value_owner",
+    srcs: ["src/typed_value_owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_framework_resources",
+        "libnative_display_metrics",
+        "libnative_display_metrics_value",
+        "libnative_font_scale_converter",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+    ],
+    target: { android: { dylibs: ["libnative_framework"], rustlibs: ["libnative_spannable"], rlibs: [] } },
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// android.content.res.ColorStateList: unique valueOf cache and retained list instances.
+rust_library_rlib {
+    name: "libnative_color_state_list",
+    crate_name: "native_color_state_list",
+    srcs: ["src/color_state_list.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_internal_graphics_color_utils",
+        "libnative_state_set",
+        "libnative_framework_resources",
+        "libnative_throwable_sdk",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libbinder_rs",
+        "libnative_binder_death",
+        "libnative_binder_failure_sdk",
+        "libnative_handler_runtime",
+        "libnative_log_output_sdk",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_ffi_shared {
+    name: "libnative_color_state_list_host",
+    crate_name: "native_color_state_list",
+    srcs: ["src/color_state_list.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_state_set",
+        "libnative_framework_resources",
+        "libnative_throwable_sdk",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libbinder_rs",
+        "libnative_binder_death",
+        "libnative_binder_failure_sdk",
+        "libnative_handler_runtime",
+        "libnative_log_output_sdk",
+    ],
+
+    device_supported: false,
+}
+
+rust_library_rlib {
+    name: "libnative_color_state_list_client",
+    crate_name: "native_color_state_list_client",
+    srcs: ["src/color_state_list_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_framework_resources",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: [],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_color_state_list_host"],
+        },
+    },
+
+    visibility: ["//visibility:public"],
+}
+
+// ResourcesImpl retains factory handles through the single Drawable owner, not Rust ABI.
+rust_library_rlib {
+    name: "libnative_drawable_factory_client",
+    crate_name: "native_drawable_factory_client",
+    srcs: ["src/drawable_factory_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_framework_resources",
+        "libnative_color_state_list_client",
+    ],
+    shared_libs: [],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_graphics_drawable_owner"],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// AssetManager.sSystem owner. Never statically link its process state into a consumer image.
+rust_library_rlib {
+    name: "libnative_system_assets",
+    crate_name: "native_system_assets",
+    srcs: ["src/system_assets.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_framework_resources",
+        "libnative_overlay_config",
+        "libparking_lot",
+    ],
+    shared_libs: ["libnative_stack_capture"],
+
+    target: {
+        android: {
+            rustlibs: ["libnative_apk_assets"],
+        },
+        host: {
+            shared_libs: ["libnative_framework_resources_bridge"],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_ffi_shared {
+    name: "libnative_system_assets_host",
+    crate_name: "native_system_assets",
+    srcs: ["src/system_assets.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_framework_resources",
+        "libnative_overlay_config",
+        "libparking_lot",
+    ],
+    shared_libs: [
+        "libnative_framework_resources_bridge",
+        "libnative_stack_capture",
+    ],
+
+    device_supported: false,
+}
+
+rust_library_rlib {
+    name: "libnative_system_assets_client",
+    crate_name: "native_system_assets_client",
+    srcs: ["src/system_assets_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_framework_resources"],
+    shared_libs: [],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_system_assets_host"],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_defaults {
+    name: "native_system_resources_dependencies",
+    rustlibs: [
+        "libnative_typed_value_owner",
+        "libnative_file_descriptor_abi",
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_binder_failure_sdk",
+        "libnative_throwable_sdk",
+        "libnative_resources_read_abi",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_display_client",
+        "libnative_display_adjustments",
+        "libparking_lot",
+        "libnative_formatter_strings",
+        "libnative_configuration",
+        "libnative_default_compatibility_info_client",
+        "libnative_framework_resources",
+        "libnative_system_assets_client",
+        "libnative_locale_list_client",
+        "libnative_locale_client",
+        "libnative_display_metrics",
+        "libnative_display_metrics_value",
+        "libnative_display_metrics_object_client",
+        "libnative_text_utils_layout_direction",
+        "libnative_color_state_list_client",
+        "libnative_drawable_factory_client",
+        "libnative_activity_info_config",
+        "libnative_xml_utils_value",
+        "libnative_attribute_set",
+        "libnative_strictmode_runtime",
+        "libnative_float_sdk",
+    ],
+    shared_libs: [
+        "liblog",
+        "libcutils",
+        "libnative_stack_capture",
+    ],
+
+    target: {
+        host: {
+            rustlibs: ["libnative_build_version", "libnative_parcel_file_descriptor"],
+            shared_libs: [
+                "libnative_system_assets_host",
+                "libnative_core_oj_legacy_link_host",
+            ],
+        },
+        android: {
+            rustlibs: [
+                "libnative_system_assets",
+                "libnative_color_state_list",
+                "libnative_graphics_drawable_owner",
+                "libnative_bitmap",
+                "libnative_value_animator",
+                "libnative_system_resources_client",
+                "libnative_apk_assets",
+                "libnative_spannable",
+                "libnative_integer_client",
+                "libnative_activity_thread_package_manager",
+                "libnative_application_activity_facet",
+            ],
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+    name: "libnative_system_resources",
+    crate_name: "native_system_resources",
+    defaults: ["native_system_resources_dependencies"],
+    srcs: ["src/system_resources.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_handler_runtime",
+        "libnative_monitor_client",
+        "libnative_image_decoder",
+        "libnative_spannable",
+        "libnative_application_abi",
+        "libnative_throwable_sdk",
+    ],
+    compile_multilib: "both",
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_ffi_shared {
+    name: "libnative_system_resources_host",
+    crate_name: "native_system_resources",
+    defaults: ["native_system_resources_dependencies"],
+    srcs: ["src/system_resources.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_handler_runtime",
+        "libnative_monitor_client",
+    ],
+    compile_multilib: "both",
+
+    device_supported: false,
+}
+
+rust_library_rlib {
+    name: "libnative_system_resources_client",
+    crate_name: "native_system_resources_client",
+    srcs: [
+        "src/system_resources_client.rs",
+        ":native_system_window_styleable",
+        ":native_storage_volume_resource_ids",
+    ],
+    edition: "2021",
+    prefer_rlib: false,
+    // Public opaque SDK readers only. Private Configuration value construction/update
+    // stays in SystemResources/ResourcesManager so APPs cannot pull in their Log owner.
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_application_abi",
+        "libnative_throwable_sdk",
+        "libnative_binder_failure_sdk",
+        "libbinder_rs",
+        "libnative_configuration_client",
+        "libnative_display_metrics_value",
+        "libnative_display_metrics_object_client",
+        "libnative_activity_info_config",
+        "libnative_resources_read_abi",
+        "libnative_handler_runtime",
+        "libnative_spannable_client",
+        "libnative_drawable_client",
+    ],
+    shared_libs: [],
+
+    target: {
+        android: {
+            rustlibs: [
+                "libnative_color_state_list_client",
+                "libnative_typeface_client",
+            ],
+        },
+        host: {
+            rustlibs: ["libnative_framework_resources"],
+            shared_libs: [
+                "libnative_system_resources_host",
+                "libnative_resources_manager_host",
+            ],
+        },
+    },
+
+    visibility: ["//visibility:public"],
+}
+
+// Narrow C read operations over existing Resources/TypedArray instances. No owner/cache or
+// ResourcesManager dependency: geometry factories receive the actual allocating owner's API.
+rust_library_rlib {
+    name: "libnative_resources_read_abi",
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.configinfrastructure",
+        "com.android.tethering",
+        "com.android.art",
+    ],
+    crate_name: "native_resources_read_abi",
+    srcs: ["src/read_abi.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_application_abi",
+        "libbinder_rs",
+        "libnative_binder_failure_sdk",
+        "libnative_handler_failure_client",
+    ],
+
+    visibility: [
+        "//visibility:public",
+    ],
+}
+
+rust_defaults {
+    name: "native_framework_resources_defaults",
+    crate_name: "native_framework_resources",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    // All images call the same Resources C boundary. Implementation dependencies belong to
+    // that DSO, not to each Rust consumer. This does not construct Resources.mSystem.
+    rustlibs: [
+        "libnative_display_metrics_value",
+        "libnative_activity_info_config",
+        "libnative_float_sdk",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libparking_lot",
+    ],
+    shared_libs: [],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_framework_resources_bridge"],
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_framework_resources",
+    prefer_rlib: false,
+    defaults: ["native_framework_resources_defaults"],
+    host_supported: true,
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Process-local projection of the single framework/idmap generation already released by Package
+// into PackageInstaller's install-volume policy input. The adapter retains the Arc and asks
+// Resources for every value; it does not reload framework-res.apk or cache an RRO result.
+rust_library_rlib {
+    name: "libnative_framework_resources_packageinstaller_adapter",
+    crate_name: "native_framework_resources_packageinstaller_adapter",
+    srcs: ["src/packageinstaller_adapter.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_framework_resources",
+        "libnative_package_installer",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Process-local projection of Package's one framework/idmap generation into App Integrity's
+// configuration input. App Integrity retains filtering/matching policy; Resources owns the array.
+rust_library_rlib {
+    name: "libnative_framework_resources_appintegrity_adapter",
+    crate_name: "native_framework_resources_appintegrity_adapter",
+    srcs: ["src/appintegrity_adapter.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_app_integrity",
+        "libnative_framework_resources",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+cc_library {
+    name: "libnative_framework_resources_bridge",
+    host_supported: true,
+    srcs: [
+        "resource_bridge.cpp",
+        "resource_name_components.cpp",
+        "resource_size_configurations.cpp",
+        "string_block_bridge.cpp",
+    ],
+    shared_libs: ["libnative_platform_string"],
+    export_include_dirs: ["include"],
+    version_script: "resource_bridge.map.txt",
+    target: {
+        android: {
+            include_dirs: ["frameworks/base/core/native/resources_manager/include"],
+            shared_libs: [
+                "libandroidfw",
+                "libbase",
+                "libcutils",
+                "liblog",
+                "libutils",
+                "libz",
+            ],
+
+            shared: {
+                enabled: false,
+            },
+        },
+        host: {
+            static_libs: [
+                "libandroidfw",
+                "libbase",
+                "libcutils",
+                "liblog",
+                "libutils",
+                "libziparchive",
+            ],
+            shared_libs: [
+                "libz",
+                "libnative_resources_manager_host",
+                "libnative_resources_manager_apk_bridge",
+            ],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}

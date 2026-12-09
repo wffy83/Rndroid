@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+
+genrule {
+    name: "native_system_notification_channel_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["system_notification_channel_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "notification_channel_physical_keyboard notification_channel_security " +
+        "notification_channel_car_mode notification_channel_account " +
+        "notification_channel_developer notification_channel_developer_important " +
+        "notification_channel_updates notification_channel_network_status " +
+        "notification_channel_network_alerts notification_channel_network_available " +
+        "notification_channel_vpn notification_channel_device_admin " +
+        "notification_channel_alerts notification_channel_retail_mode " +
+        "notification_channel_usb notification_channel_foreground_service " +
+        "notification_channel_heavy_weight_app notification_channel_system_changes " +
+        "notification_channel_do_not_disturb notification_channel_accessibility_magnification " +
+        "notification_channel_accessibility_security_policy notification_channel_abusive_bg_apps",
+}

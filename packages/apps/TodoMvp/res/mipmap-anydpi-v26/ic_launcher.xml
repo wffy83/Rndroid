@@ -1,0 +1,8 @@
+<!-- SPDX-FileCopyrightText: 2026 wffy@hotmail.com
+     SPDX-License-Identifier: Apache-2.0 -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@android:color/white" />
+    <foreground>
+        <bitmap android:src="@mipmap/ic_launcher_mark" android:gravity="center" />
+    </foreground>
+</adaptive-icon>

@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// Original android-common static-library component. No SQLite owner is folded into an APP.
+rust_library_rlib {
+    name: "libnative_sync_state_helper",
+    crate_name: "native_sync_state_helper",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_sqlite_runtime_client", "libnative_content_values_client",
+        "libnative_database_cursor_client", "libnative_account_sdk"],
+    visibility: ["//visibility:public"],
+}

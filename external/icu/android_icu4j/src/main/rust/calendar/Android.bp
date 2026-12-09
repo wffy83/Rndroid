@@ -1,0 +1,47 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["external_icu_license"], }
+rust_ffi_static {
+    name: "libnative_icu_calendar_owner", crate_name: "native_icu_calendar_owner",
+    srcs: ["src/owner.rs"], edition: "2021", host_supported: true,
+    compile_multilib: "both", prefer_rlib: true, flags: ["-C lto=off"],
+    rustlibs: ["libnative_icu_ulocale_abi", "libnative_icu_resource_bundle_client", "libonce_cell", "libparking_lot"],
+    visibility: ["//external/icu/android_icu4j:__pkg__"],
+}
+
+soong_config_module_type_import {
+    from: "external/icu/android_icu4j/src/main/rust/ulocale/Android.bp",
+    module_types: ["native_icu_ulocale_rust_defaults"],
+}
+
+// Same original owner, compiled only into the Native I18n archive once.
+rust_library_rlib {
+    name: "libnative_icu_calendar_owner_native",
+    crate_name: "native_icu_calendar_owner",
+    defaults: ["native-icu-date-core-defaults", "native-icu-date-owner-rlib-defaults", "native-icu-shared-std-defaults", "native-core-shared-libc-rust-representation-defaults"],
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    flags: ["-C lto=off"],
+    compile_multilib: "both",
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.i18n"],
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_icu_ulocale_abi",
+        "libnative_icu_ulocale_owner_native",
+        "libnative_icu_date_pattern_owner_native",
+        "libnative_icu_locale_id",
+        "libnative_locale_client",
+        "libnative_icu_time_zone_abi",
+        "liblibc",
+        "libnative_block_guard_abi",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_throwable_reference_sdk",
+        "libonce_cell",
+        "libparking_lot",
+    ],
+    visibility: ["//external/icu/android_icu4j:__subpackages__"],
+}

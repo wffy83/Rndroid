@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_settingslib_themed_battery_drawable",
+    crate_name: "native_settingslib_themed_battery_drawable",
+    srcs: ["src/themed_battery_drawable.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_canvas_sdk",
+        "libnative_canvas_sdk_abi",
+        "libnative_drawable_client",
+        "libnative_graphics_color_filter_client",
+        "libnative_graphics_matrix_sdk",
+        "libnative_graphics_paint_client",
+        "libnative_graphics_path_sdk",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+    ],
+    visibility: ["//frameworks/base/packages/SystemUI/native:__pkg__"],
+}

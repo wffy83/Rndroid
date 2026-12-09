@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+// Original android.graphics.text.MeasuredText, folded into framework.jar's one Native artifact.
+rust_library_rlib {
+    name: "libnative_measured_text",
+    crate_name: "native_measured_text",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16","libnative_graphics_paint",
+        "libnative_handler_runtime", "libnative_throwable_sdk", "libnative_log_output_sdk",
+        "libnative_canvas", "libnative_line_break_config"],
+    // Original CoreOj FORMAT/exception owner; do not statically copy Formatter.
+    shared_libs: ["libhwui"],
+    visibility: ["//frameworks/base:__subpackages__"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}

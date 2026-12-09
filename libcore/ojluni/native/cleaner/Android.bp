@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["libcore_license"], }
+
+rust_library_rlib {
+    name: "libnative_sun_misc_cleaner", crate_name: "native_sun_misc_cleaner",
+    srcs: ["src/lib.rs"], edition: "2021", prefer_rlib: false,
+    compile_multilib: "both",
+    host_supported: true,
+    device_supported: false,
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.art", "com.android.art.debug"],
+    rustlibs: [
+        "libnative_thread_abi",
+        "libnative_thread_client",
+        "libnative_runtime_shutdown",
+        "libnative_system_output_abi",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+    ],
+    shared_libs: ["libnative_stack_capture"],
+    visibility: ["//frameworks/base:__subpackages__", "//libcore:__subpackages__"],
+}

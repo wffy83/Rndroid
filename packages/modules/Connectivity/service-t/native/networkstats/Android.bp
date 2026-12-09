@@ -1,0 +1,95 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+genrule {
+    name: "native_network_stats_resource_ids",
+    srcs: [":native_connectivity_resources_r_srcjar"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["network_stats_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--r-source com/android/connectivity/resources/R.java config_netstats_validate_import",
+}
+
+rust_library_rlib {
+    name: "libnative_network_stats_service",
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+                "libnative_framework_binder_dispatch#1",
+            ],
+        },
+        host: {
+            rustlibs: ["libnative_power_manager_client", "libnative_long_client"],
+            shared_libs: ["libnative_framework_binder_dispatch"],
+        },
+    },
+    crate_name: "native_network_stats_service",
+    srcs: [
+        "src/lib.rs",
+        ":native_network_stats_resource_ids",
+    ],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "30",
+    apex_available: ["//apex_available:platform", "com.android.tethering"],
+    dylibs: [
+        "libnative_framework",
+    ],
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_settings_config_sdk",
+        "libonce_cell",
+        "libnative_context_sdk",
+        "libnative_context_sdk_abi",
+        "libnative_binder_failure_sdk",
+        "libnative_connectivity_bpf_client",
+        "libnative_connectivity_resources",
+        "libnative_device_config_read",
+        "libnative_device_config_system_server",
+        "libnative_net_device_config_utils_client",
+        "libnative_monitor_client",
+        "libnative_netlink_monitor",
+        "libnative_handler_runtime",
+        "libnative_bpf_map_client",
+        "libnative_log_wtf_sdk",
+        "libnative_thread_abi",
+        "libnative_file_path_client",
+        "libnative_network_stats_collection_client",
+        "libnative_charset_utils",
+        "libnative_build_time",
+        "libnative_apex_environment_sdk",
+        "libnative_net_interface_params",
+        "libnative_log_output_sdk",
+        "libnative_binder_death",
+        "libnative_netd_client",
+        "libnative_framework_binder_client",
+        "libnative_network_stats_manager_client",
+        "libnative_binder_process",
+        "libnative_framework_service_manager_client",
+        "libnative_traffic_stats_client",
+        "libnative_tethering_manager_client",
+        "libnative_network_template_client",
+        "libnative_event_log_client",
+        "libnative_trace_client",
+        "libnative_subscription_listener_sdk",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_throwable_sdk",
+    ],
+    // Link the published APEX ABI; never a platform copy of its tracing state.
+    shared_libs: [
+        "libnetworkstats",
+        "libnative_platform_string",
+    ],
+    visibility: [
+        "//frameworks/base/services/core/native/system_server:__pkg__",
+        "//packages/modules/Connectivity:__subpackages__",
+    ],
+}

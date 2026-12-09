@@ -1,0 +1,45 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_display_info",
+    crate_name: "native_display_info",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_binder_death",
+        "libnative_binder_failure_sdk",
+        "libnative_parcel_owner",
+        "libnative_throwable_sdk",
+        "libnative_configuration",
+        "libnative_display_metrics_value",
+        "libnative_default_compatibility_info_client",
+        "libnative_display_mode",
+        "libnative_device_product_info",
+        "libnative_display_geometry_value_client",
+        "libnative_surface_control_range",
+        "libnative_brightness_conversion_client",
+        "libnative_display_client",
+        "libnative_float_client",
+        "libnative_application_abi",
+        "libnative_display_info_sdk",
+        "libnative_handler_runtime",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_display_info_sdk", crate_name: "native_display_info_sdk",
+    srcs: ["src/sdk_client.rs"], edition: "2021", prefer_rlib: false,
+    rustlibs: ["libnative_application_abi", "libnative_handler_runtime"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

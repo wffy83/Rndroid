@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// The original ConsumerIrService JNI HAL access, without carrying a Java/VM dependency.
+// The AIDL and HIDL HALs remain their existing AOSP owner processes.
+cc_library_static {
+    name: "libnative_consumer_ir_hal_bridge",
+    srcs: ["src/hal_bridge.cpp"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    shared_libs: [
+        "android.hardware.ir-V1-ndk",
+        "android.hardware.ir@1.0",
+        "libbinder_ndk",
+        "libhidlbase",
+        "liblog",
+        "libutils",
+    ],
+    visibility: [":__pkg__", "//frameworks/base/services/core/native/system_server"],
+}

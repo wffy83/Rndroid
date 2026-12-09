@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+// Original android.view.inputmethod.EditorInfo, inside the one Framework DSO.
+// Stateless public-field SDK; no EditorInfo mutable state is linked into APPs.
+rust_library_rlib {
+    name: "libnative_editor_info_client", crate_name: "native_editor_info_client",
+    srcs: ["src/client.rs"], edition: "2021", prefer_rlib: false,
+    rustlibs: ["libnative_application_abi", "libnative_locale_list_client"],
+    visibility: ["//visibility:public"],
+}

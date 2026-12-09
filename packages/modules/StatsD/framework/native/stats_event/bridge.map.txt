@@ -1,0 +1,8 @@
+NATIVE_STATS_EVENT {
+    global:
+        native_stats_event_write_string_bridge; # apex
+        native_stats_event_build_bridge; # apex
+        native_stats_event_write_attribution_chain_bridge; # apex
+    local:
+        *;
+};

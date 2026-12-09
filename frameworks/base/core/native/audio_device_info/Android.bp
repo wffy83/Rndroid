@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Framework AudioDeviceInfo's original internal-to-public type table, limited to the
+// wired devices currently consumed by WiredAccessoryManager.
+rust_library_rlib {
+    name: "libnative_audio_device_info_client",
+    crate_name: "native_audio_device_info_client",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    visibility: ["//frameworks/base:__subpackages__"],
+}

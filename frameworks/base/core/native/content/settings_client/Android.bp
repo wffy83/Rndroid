@@ -1,0 +1,140 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// The APP's Settings.Global scalar projection. Original provider/cache state stays in Frame.
+rust_library_rlib {
+    name: "libnative_settings_app_sdk",
+    crate_name: "native_settings_app_sdk",
+    srcs: ["src/app_sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_content_resolver_sdk",
+        "libnative_content_error",
+        "libnative_content_resolver_abi",
+        "libnative_process_uid",
+        "libnative_handler_runtime",
+        "libnative_uri_abi",
+        "libnative_uri_client",
+        "libnative_throwable_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// SDK-only Settings.Config projection; the existing holder/provider stays in its owner.
+rust_library_rlib {
+    name: "libnative_settings_config_sdk",
+    crate_name: "native_settings_config_sdk",
+    srcs: ["src/config_sdk_abi.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "//apex_available:anyapex"],
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_application_context_sdk",
+        "libnative_context_sdk_abi",
+        "libnative_device_config_values",
+        "libbinder_rs",
+        "libnative_binder_failure_sdk",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// Stateless SDK projection over the original Settings provider-owned table.
+rust_library_rlib {
+    name: "libnative_settings_int_sdk",
+    crate_name: "native_settings_int_sdk",
+    srcs: ["src/integers_sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "//apex_available:anyapex"],
+    rustlibs: ["libnative_application_abi", "libnative_handler_runtime"],
+    visibility: ["//visibility:public"],
+}
+
+// One process-shared set of original Settings table provider holders. APP images and
+// system_server wrappers share this DSO; SettingsProvider retains data authority.
+
+// Typed wrappers over the original Context/ContentResolver and shared table holders.
+rust_library_rlib {
+    name: "libnative_content_settings_client",
+    crate_name: "native_content_settings_client",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_settings_app_sdk",
+        "libnative_settings_config_sdk",
+        "libnative_settings_int_sdk",
+        "liblog_rust",
+        "libnative_log_output",
+        "libnative_log_wtf",
+        "libnative_binder_process",
+        "libnative_process_uid",
+        "libnative_content_runtime",
+        "libnative_content_resolver_abi",
+        "libnative_feature_flag_utils_client",
+        "libnative_decimal_parse",
+        "libnative_float_client",
+        "libnative_configuration",
+        "libnative_locale_list_client",
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_monitor_client",
+    ],
+    shared_libs: [
+
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+    visibility: [
+        "//packages/modules/ConfigInfrastructure/framework/native:__pkg__",
+        "//packages/apps/Settings/native:__pkg__",
+        "//packages/modules/Connectivity/service/native:__pkg__",
+        "//frameworks/base:__subpackages__",
+    "//packages/apps/Settings:__subpackages__", "//packages/modules/ConfigInfrastructure:__subpackages__", "//packages/modules/Connectivity:__subpackages__",],
+
+    target: {
+        android: {
+            rustlibs: [
+                "libnative_remote_callback",
+                "libnative_remote_callback_client",
+                "libnative_bundle_object_client",
+                "libnative_device_config_values",
+                "libnative_thread_pool_executor_client",
+                "libnative_binder_death",
+                "libnative_long_client",
+                "libnative_throwable_sdk",
+                "libnative_throwable_print_abi",
+                "libnative_throwable_text_abi",
+                "libnative_context_sdk_abi",
+                "libnative_context_sdk",
+                "libnative_content_resolver_sdk",
+                "libnative_uri",
+                "libnative_uri_abi",
+                "libnative_application_client",
+                "libnative_binder_failure_sdk",
+            ],
+            shared_libs: ["libnative_stack_capture"],
+        },
+        host: {
+            shared_libs: [
+                "libnative_settings_name_value_cache_owner",
+                "libnative_binder_process_bridge_host",
+            ],
+        },
+    },
+}

@@ -1,0 +1,7 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["libcore_license"] }
+
+// UNIXProcess's original merged-stdio child and cached-reaper duties. This rlib
+// lives inside CoreOj; platform consumers use that one shared Core artifact.

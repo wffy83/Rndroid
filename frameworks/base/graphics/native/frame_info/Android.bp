@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+// Original android.graphics.FrameInfo value, inside the one Framework artifact.
+rust_library_rlib {
+    name: "libnative_frame_info", crate_name: "native_frame_info",
+    srcs: ["src/lib.rs"], edition: "2021", prefer_rlib: false,
+    rustlibs: ["libnative_system_time_client"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

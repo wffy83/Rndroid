@@ -1,0 +1,89 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original APP library; no separate installed artifact.
+rust_test_host {
+    name: "native_systemui_shared_listener_list_host_tests",
+    srcs: ["src/listener_list.rs"],
+    edition: "2021",
+}
+
+rust_library_rlib {
+    name: "libnative_systemui_shared",
+    crate_name: "native_systemui_shared",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_graphics_matrix_sdk",
+        "libnative_copy_on_write_array_list_client",
+        "libnative_message_client",
+        "libnative_task_organizer_sdk",
+        "libnative_task_stack_listener_sdk",
+        "libnative_task_snapshot_sdk",
+        "libnative_bitmap_client",
+        "libnative_trace_client",
+        "libonce_cell",
+        "libnative_shared_preferences_client",
+        "libnative_application_abi",
+        "libnative_application_client",
+        "libnative_object_sdk",
+        "libnative_integer_client",
+        "libnative_array_set_sdk",
+        "libnative_component_name_sdk",
+        "libnative_context_sdk",
+        "libnative_handler_runtime",
+        "libnative_intent_sdk",
+        "libnative_log_output_sdk",
+        "libnative_monitor_client",
+        "libnative_stats_event_sdk",
+        "libnative_string_factory_sdk",
+        "libnative_system_properties_read_sdk",
+        "libnative_thread_client",
+        "libnative_throwable_sdk",
+        "libnative_view_client",
+
+        "libnative_screen_decorations_utils_sdk",
+        "libnative_remote_transition_client",
+        "libnative_binder_constructor_sdk",
+        "libnative_binder_constructor_abi",
+        "libnative_system_resources_client",
+
+        "libnative_activity_client",
+        "libnative_activity_task_manager_sdk",
+        "libnative_bundle_object_client",
+
+        "libnative_system_gesture_exclusion_listener_sdk",
+        "libnative_graphics_region_sdk",
+
+        "libnative_package_manager_home_sdk",
+    ],
+    visibility: ["//visibility:public"],
+}
+
+rust_library_rlib {
+    name: "libnative_systemui_overview_wire",
+    crate_name: "native_systemui_overview_wire",
+    srcs: ["overview_wire.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_binder_failure_sdk",
+        "libnative_bundle_object_client",
+        "libnative_graphics_region_sdk",
+        "libnative_handler_runtime",
+        "libnative_motion_event_client",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//packages/apps/Launcher3:__subpackages__",
+    ],
+}

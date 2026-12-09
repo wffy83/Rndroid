@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original per-package ContentCaptureOptions value, folded once into Framework.
+rust_library_rlib {
+    name: "libnative_content_capture_options",
+    crate_name: "native_content_capture_options",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_intent"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

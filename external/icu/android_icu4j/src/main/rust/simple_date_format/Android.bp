@@ -1,0 +1,48 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["external_icu_license"], }
+soong_config_module_type_import {
+    from: "external/icu/android_icu4j/src/main/rust/ulocale/Android.bp",
+    module_types: ["native_icu_ulocale_rust_defaults"],
+}
+rust_library_rlib {
+    name: "libnative_icu_simple_date_format_abi",
+    crate_name: "native_icu_simple_date_format_abi",
+    srcs: ["src/abi.rs"], edition: "2021", prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.i18n"],
+    rustlibs: ["libnative_application_abi", "libnative_throwable_print_abi"],
+    // Same shared Throwable readout carrier as Calendar/ULocale in Native I18n.
+    target: { android: { rlib: {
+    } } },
+    visibility: ["//external/icu/android_icu4j:__subpackages__"],
+}
+rust_library_rlib {
+    name: "libnative_icu_simple_date_format_owner_native",
+    crate_name: "native_icu_simple_date_format_owner",
+    srcs: ["src/owner.rs"], edition: "2021", prefer_rlib: true,
+    defaults: ["native-icu-date-core-defaults", "native-icu-date-owner-rlib-defaults", "native-icu-shared-std-defaults"],
+    compile_multilib: "both", min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.i18n"],
+    rustlibs: ["libnative_application_abi", "libnative_icu_simple_date_format_abi",
+        "libnative_icu_ulocale_owner_native", "libnative_icu_calendar_owner_native",
+        "libnative_icu_date_format_symbols_owner_native", "libnative_icu_numbering_system_owner_native",
+        "libnative_icu_number_format_owner_native",
+        "libnative_icu_date_pattern_owner_native",
+        "libnative_locale_client", "libnative_throwable_print_abi", "libnative_system_time_client"],
+    target: { android: { rlib: {
+    } } },
+    visibility: ["//external/icu/android_icu4j:__subpackages__"],
+}
+rust_library_rlib {
+    name: "libnative_icu_simple_date_format_client",
+    crate_name: "native_icu_simple_date_format_client",
+    srcs: ["src/client.rs"], edition: "2021", prefer_rlib: false,
+    rustlibs: ["libnative_application_abi", "libnative_icu_simple_date_format_abi",
+        "libnative_locale_client", "libnative_handler_failure_client", "libnative_thread_abi"],
+    // Same Native I18n product and Rust-metadata carrier as its existing
+    // SimpleDateFormatData/LocaleData consumers; never the disabled CC form.
+    dylibs: ["libnative_core_icu4j_native"],
+    visibility: ["//visibility:public"],
+}

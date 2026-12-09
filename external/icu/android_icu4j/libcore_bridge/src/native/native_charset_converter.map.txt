@@ -1,0 +1,21 @@
+NATIVE_CHARSET_CONVERTER {
+  global:
+    native_charset_converter_lookup; # apex
+    native_charset_converter_open; # apex
+    native_charset_converter_encoder_open; # apex
+    native_charset_converter_close; # apex
+    native_charset_converter_replacement; # apex
+    native_charset_converter_configure_encode; # apex
+    native_charset_converter_max_char_bytes; # apex
+    native_charset_converter_average_char_bytes; # apex
+    native_charset_converter_average_byte_chars; # apex
+    native_charset_converter_encode; # apex
+    native_charset_converter_reset; # apex
+    native_charset_converter_configure_decode_report; # apex
+    native_charset_converter_configure_decode; # apex
+    native_charset_converter_decode_failure; # apex
+    native_charset_converter_decode; # apex
+    native_charset_converter_reset_decode; # apex
+  local:
+    *;
+};

@@ -1,0 +1,65 @@
+<!--
+  ~ Copyright (C) 2015 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+<!-- SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+     SPDX-License-Identifier: Apache-2.0
+     Adapted from res/layout/tasks_frag.xml for the native ToDo MVP app. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical">
+        <LinearLayout style="@style/Header">
+            <ImageButton android:id="@+id/navigation" style="@style/HeaderButton"
+                android:contentDescription="@string/open_navigation" android:src="@drawable/ic_menu" />
+            <TextView style="@style/HeaderTitle" android:text="@string/app_name" />
+            <ImageButton android:id="@+id/filter" style="@style/HeaderButton"
+                android:contentDescription="@string/menu_filter" android:src="@drawable/ic_filter_list" />
+            <ImageButton android:id="@+id/more" style="@style/HeaderButton"
+                android:contentDescription="@string/more_options" android:src="@drawable/ic_more_vert" />
+        </LinearLayout>
+        <TextView android:id="@+id/filtering_label"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:padding="16dp" android:text="@string/label_all" android:textSize="20sp" />
+        <ListView android:id="@+id/tasks_list" android:layout_width="match_parent"
+            android:layout_height="0dp" android:layout_weight="1" android:clipToPadding="false"
+            android:paddingBottom="80dp" />
+        <TextView android:id="@+id/description" android:layout_width="match_parent"
+            android:layout_height="0dp" android:layout_weight="1" android:gravity="center"
+            android:text="@string/no_tasks_all" android:textSize="16sp" android:visibility="gone" />
+    </LinearLayout>
+    <ProgressBar android:id="@+id/progress" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:layout_gravity="center" android:visibility="gone" />
+    <ImageButton android:id="@+id/primary_action" style="@style/FloatingAction"
+        android:contentDescription="@string/add_task" android:src="@drawable/ic_add" />
+    <TextView android:id="@+id/status" style="@style/Status" />
+    <FrameLayout android:id="@+id/drawer" android:layout_width="match_parent"
+        android:layout_height="match_parent" android:background="#99000000" android:visibility="gone">
+        <LinearLayout android:layout_width="280dp" android:layout_height="match_parent"
+            android:layout_gravity="start" android:background="#FFFFFF" android:orientation="vertical"
+            android:clickable="true">
+            <TextView android:layout_width="match_parent" android:layout_height="144dp"
+                android:background="#455A64" android:gravity="bottom" android:padding="16dp"
+                android:text="@string/navigation_view_header_title" android:textColor="#FFFFFF"
+                android:textSize="20sp" />
+            <Button android:id="@+id/drawer_tasks" android:layout_width="match_parent"
+                android:layout_height="48dp" android:gravity="center_vertical|start"
+                android:paddingStart="16dp" android:text="@string/list_title" android:textAllCaps="false" />
+            <Button android:id="@+id/drawer_statistics" android:layout_width="match_parent"
+                android:layout_height="48dp" android:gravity="center_vertical|start"
+                android:paddingStart="16dp" android:text="@string/statistics_title"
+                android:textAllCaps="false" />
+        </LinearLayout>
+    </FrameLayout>
+</FrameLayout>

@@ -1,0 +1,65 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["libcore_license"], }
+
+// Same original fixed char[]; state belongs to its actual array allocation.
+rust_library_rlib {
+    name: "libnative_char_array_storage",
+    crate_name: "native_char_array_storage",
+    srcs: ["src/char_array_storage.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: ["libnative_handler_runtime", "libnative_throwable_sdk", "libnative_throwable_print_abi"],
+    visibility: ["//libcore:__subpackages__", "//frameworks/base/core/native/framework"],
+}
+
+// Original owner or stateless API client; no separate installed artifact.
+rust_library_rlib {
+    name: "libnative_arrays",
+    crate_name: "native_arrays",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_application_abi",
+        "libnative_string_builder",
+        "libnative_floating_decimal",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+    ],
+    visibility: ["//libcore:__subpackages__", "//frameworks/base:__subpackages__"],
+}
+
+// Original owner or stateless API client; no separate installed artifact.
+rust_library_rlib {
+    name: "libnative_arrays_client",
+    crate_name: "native_arrays_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// Pure fixed byte[] storage shared by the original Core stream owners.
+rust_library_rlib {
+    name: "libnative_byte_array_storage",
+    crate_name: "native_byte_array_storage",
+    srcs: ["src/byte_array_storage.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    compile_multilib: "both",
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.art", "com.android.art.debug"],
+    visibility: ["//libcore:__subpackages__", "//frameworks:__subpackages__"],
+}

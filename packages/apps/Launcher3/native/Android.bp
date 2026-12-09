@@ -1,0 +1,353 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// The Native product signs the original merged AAPT package, including library
+// assets, with the same product default certificate. Resource IDs, manifest,
+// overlays and the independently installed Native image keep their original
+// producers; the reference Launcher3QuickStep application remains available.
+soong_config_module_type {
+    name: "launcher3_native_resource_app",
+    module_type: "android_app_import",
+    config_namespace: "native_android",
+    bool_variables: ["enabled"],
+    properties: ["enabled"],
+}
+
+launcher3_native_resource_app {
+    name: "Launcher3QuickStepNative",
+    soong_config_variables: {
+        enabled: {
+            enabled: true,
+            conditions_default: {
+                enabled: false,
+            },
+        },
+    },
+    apk: "//packages/apps/Launcher3:Launcher3QuickStep{.export-package.apk}",
+    stem: "Launcher3QuickStep",
+    default_dev_cert: true,
+    privileged: true,
+    system_ext_specific: true,
+    overrides: [
+        "Home",
+        "Launcher2",
+        "Launcher3",
+        "Launcher3QuickStep",
+    ],
+    required: [
+        "privapp_whitelist_com.android.launcher3",
+        "libnative_launcher3_image",
+    ],
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+// The actual 113-source image is the crate root; this produces only its original AAPT IDs.
+// No temporary empty root, numeric ID table or independently installed artifact.
+genrule {
+    name: "native_launcher3_resource_ids",
+    srcs: [
+        "//packages/apps/Launcher3:Launcher3QuickStep{.aapt.srcjar}",
+        "//frameworks/base/core/res:framework-res{.aapt.srcjar}",
+    ],
+    tool_files: [":native_resources_id_generator"],
+    out: ["native_launcher3_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(location //packages/apps/Launcher3:Launcher3QuickStep{.aapt.srcjar}) $(genDir)/native_launcher3_r_0.rs --r-source com/android/launcher3/R.java --resource=string/home_screen=HOME_SCREEN --resource=dimen/multi_window_task_divider_size=DIMEN_MULTI_WINDOW_TASK_DIVIDER_SIZE --resource=dimen/gestures_assistant_width=DIMEN_GESTURES_ASSISTANT_WIDTH --resource=string/setup_wizard_pkg=SETUP_WIZARD_PKG --resource=animator/discovery_bounce=ANIMATOR_DISCOVERY_BOUNCE --resource=string/wellbeing_provider_pkg=STRING_WELLBEING_PROVIDER_PKG --resource=integer/max_depth_blur_radius=MAX_DEPTH_BLUR_RADIUS --resource=dimen/closing_window_trans_y=CLOSING_WINDOW_TRANS_Y --resource=dimen/max_shadow_radius=MAX_SHADOW_RADIUS --resource=dimen/swipe_back_window_corner_radius=SWIPE_BACK_WINDOW_CORNER_RADIUS --resource=dimen/swipe_back_window_scale_x_margin=SWIPE_BACK_WINDOW_SCALE_X_MARGIN --resource=dimen/swipe_back_window_max_delta_y=SWIPE_BACK_WINDOW_MAX_DELTA_Y --resource=interpolator/app_open_x=INTERPOLATOR_APP_OPEN_X --resource=interpolator/three_point_fast_out_extra_slow_in=INTERPOLATOR_THREE_POINT_FAST_OUT_EXTRA_SLOW_IN --resource=interpolator/back_cancel=INTERPOLATOR_BACK_CANCEL --resource=id/action_uninstall=ACTION_UNINSTALL --resource=dimen/drag_distanceThreshold=DRAG_DISTANCE_THRESHOLD --resource=dimen/drop_target_button_drawable_size=DROP_TARGET_BUTTON_DRAWABLE_SIZE --resource=dimen/drop_target_button_drawable_padding=DROP_TARGET_BUTTON_DRAWABLE_PADDING --resource=dimen/button_drop_target_min_text_size=BUTTON_DROP_TARGET_MIN_TEXT_SIZE --resource=dimen/button_drop_target_resize_text_increment=BUTTON_DROP_TARGET_RESIZE_TEXT_INCREMENT --resource=dimen/drop_target_bar_margin_horizontal=DROP_TARGET_BAR_MARGIN_HORIZONTAL --resource=drawable/ic_remove_no_shadow=IC_REMOVE_NO_SHADOW --resource=drawable/ic_uninstall_no_shadow=IC_UNINSTALL_NO_SHADOW --resource=string/action_add_to_workspace=ACTION_ADD_TO_WORKSPACE --resource=id/action_add_to_workspace=ACTION_ADD_TO_WORKSPACE_ID --resource=string/action_deep_shortcut=ACTION_DEEP_SHORTCUT --resource=id/action_deep_shortcuts=ACTION_DEEP_SHORTCUTS_ID --resource=id/action_dismiss_prediction=ACTION_DISMISS_PREDICTION_ID --resource=string/action_move=ACTION_MOVE --resource=id/action_move=ACTION_MOVE_ID --resource=string/action_move_to_workspace=ACTION_MOVE_TO_WORKSPACE --resource=id/action_move_to_workspace=ACTION_MOVE_TO_WORKSPACE_ID --resource=id/action_pin_prediction=ACTION_PIN_PREDICTION_ID --resource=id/action_reconfigure=ACTION_RECONFIGURE_ID --resource=id/action_remove=ACTION_REMOVE_ID --resource=string/action_resize=ACTION_RESIZE --resource=id/action_resize=ACTION_RESIZE_ID --resource=id/action_shortcuts_and_notifications=ACTION_SHORTCUTS_AND_NOTIFICATIONS_ID --resource=id/action_uninstall=ACTION_UNINSTALL_ID --resource=styleable/AllAppsStyle=ALLAPPSSTYLE --resource=styleable/AllAppsStyle_horizontalPadding=ALLAPPSSTYLE_HORIZONTALPADDING --resource=dimen/all_apps_icon_drawable_padding=ALL_APPS_ICON_DRAWABLE_PADDING --resource=dimen/all_apps_starting_vertical_translate=ALL_APPS_STARTING_VERTICAL_TRANSLATE --resource=id/apps_view=APPS_VIEW_ID --resource=attr/allappsHeaderProtectionColor=ATTR_ALLAPPSHEADERPROTECTIONCOLOR --resource=attr/allAppsNavBarScrimColor=ATTR_ALLAPPSNAVBARSCRIMCOLOR --resource=attr/allAppsScrimColor=ATTR_ALLAPPSSCRIMCOLOR --resource=attr/isMainColorDark=ATTR_ISMAINCOLORDARK --resource=attr/materialColorSurfaceDim=ATTR_MATERIALCOLORSURFACEDIM --resource=attr/overviewScrimColor=ATTR_OVERVIEWSCRIMCOLOR --resource=dimen/base_swift_detector_fling_release_velocity=BASE_SWIFT_DETECTOR_FLING_RELEASE_VELOCITY --resource=drawable/bg_celllayout=BG_CELLLAYOUT --resource=dimen/bottom_sheet_extra_top_padding=BOTTOM_SHEET_EXTRA_TOP_PADDING --resource=dimen/bottom_sheet_handle_area_height=BOTTOM_SHEET_HANDLE_AREA_HEIGHT --resource=id/btn_qsb_search=BTN_QSB_SEARCH --resource=styleable/BubbleTextView=BUBBLETEXTVIEW --resource=styleable/BubbleTextView_centerVertically=BUBBLETEXTVIEW_CENTERVERTICALLY --resource=styleable/BubbleTextView_iconDisplay=BUBBLETEXTVIEW_ICONDISPLAY --resource=styleable/BubbleTextView_iconSizeOverride=BUBBLETEXTVIEW_ICONSIZEOVERRIDE --resource=styleable/BubbleTextView_layoutHorizontal=BUBBLETEXTVIEW_LAYOUTHORIZONTAL --resource=styleable/CellLayout=CELLLAYOUT --resource=styleable/CellLayout_containerType=CELLLAYOUT_CONTAINERTYPE --resource=styleable/CellStyle=CELLSTYLE --resource=styleable/CellStyle_iconDrawablePadding=CELLSTYLE_ICONDRAWABLEPADDING --resource=dimen/cell_layout_padding=CELL_LAYOUT_PADDING --resource=color/all_apps_label_text=COLOR_ALL_APPS_LABEL_TEXT --resource=color/all_apps_label_text_dark=COLOR_ALL_APPS_LABEL_TEXT_DARK --resource=color/all_apps_prediction_row_separator=COLOR_ALL_APPS_PREDICTION_ROW_SEPARATOR --resource=color/all_apps_prediction_row_separator_dark=COLOR_ALL_APPS_PREDICTION_ROW_SEPARATOR_DARK --resource=integer/config_allAppsCloseDuration=CONFIG_ALLAPPSCLOSEDURATION --resource=integer/config_allAppsOpenDuration=CONFIG_ALLAPPSOPENDURATION --resource=integer/config_bottomSheetCloseDuration=CONFIG_BOTTOMSHEETCLOSEDURATION --resource=integer/config_bottomSheetOpenDuration=CONFIG_BOTTOMSHEETOPENDURATION --resource=integer/config_dragOutlineFadeTime=CONFIG_DRAGOUTLINEFADETIME --resource=integer/config_dragOutlineMaxAlpha=CONFIG_DRAGOUTLINEMAXALPHA --resource=bool/config_enableTaskSnapshotPreloading=CONFIG_ENABLE_TASK_SNAPSHOT_PRELOADING --resource=integer/config_pageSnapAnimationDuration=CONFIG_PAGESNAPANIMATIONDURATION --resource=dimen/config_wallpaperMaxScale=CONFIG_WALLPAPERMAXSCALE --resource=dimen/default_dialog_corner_radius=DEFAULT_DIALOG_CORNER_RADIUS --resource=styleable/DevicePadding=DEVICEPADDING --resource=styleable/DevicePaddingFormula=DEVICEPADDINGFORMULA --resource=styleable/DevicePaddingFormula_a=DEVICEPADDINGFORMULA_A --resource=styleable/DevicePaddingFormula_b=DEVICEPADDINGFORMULA_B --resource=styleable/DevicePaddingFormula_c=DEVICEPADDINGFORMULA_C --resource=styleable/DevicePadding_maxEmptySpace=DEVICEPADDING_MAXEMPTYSPACE --resource=xml/device_profiles=DEVICE_PROFILES --resource=dimen/all_apps_additional_top_padding_floating_search=DIMEN_ALL_APPS_ADDITIONAL_TOP_PADDING_FLOATING_SEARCH --resource=dimen/all_apps_divider_height=DIMEN_ALL_APPS_DIVIDER_HEIGHT --resource=dimen/all_apps_divider_width=DIMEN_ALL_APPS_DIVIDER_WIDTH --resource=dimen/all_apps_header_bottom_adjustment=DIMEN_ALL_APPS_HEADER_BOTTOM_ADJUSTMENT --resource=dimen/all_apps_header_pill_height=DIMEN_ALL_APPS_HEADER_PILL_HEIGHT --resource=dimen/all_apps_header_top_adjustment=DIMEN_ALL_APPS_HEADER_TOP_ADJUSTMENT --resource=dimen/all_apps_header_top_margin=DIMEN_ALL_APPS_HEADER_TOP_MARGIN --resource=dimen/all_apps_header_top_padding=DIMEN_ALL_APPS_HEADER_TOP_PADDING --resource=dimen/all_apps_predicted_icon_vertical_padding=DIMEN_ALL_APPS_PREDICTED_ICON_VERTICAL_PADDING --resource=dimen/all_apps_prediction_row_divider_height=DIMEN_ALL_APPS_PREDICTION_ROW_DIVIDER_HEIGHT --resource=dimen/all_apps_search_bar_bottom_padding=DIMEN_ALL_APPS_SEARCH_BAR_BOTTOM_PADDING --resource=dimen/all_apps_search_bar_content_overlap=DIMEN_ALL_APPS_SEARCH_BAR_CONTENT_OVERLAP --resource=dimen/all_apps_tabs_margin_top=DIMEN_ALL_APPS_TABS_MARGIN_TOP --resource=dimen/default_dialog_corner_radius=DIMEN_DEFAULT_DIALOG_CORNER_RADIUS --resource=dimen/dynamic_grid_cell_border_spacing=DIMEN_DYNAMIC_GRID_CELL_BORDER_SPACING --resource=dimen/fastscroll_bottom_margin_floating_search=DIMEN_FASTSCROLL_BOTTOM_MARGIN_FLOATING_SEARCH --resource=dimen/fastscroll_thumb_height=DIMEN_FASTSCROLL_THUMB_HEIGHT --resource=dimen/fastscroll_thumb_padding=DIMEN_FASTSCROLL_THUMB_PADDING --resource=dimen/fastscroll_track_max_width=DIMEN_FASTSCROLL_TRACK_MAX_WIDTH --resource=dimen/fastscroll_track_min_width=DIMEN_FASTSCROLL_TRACK_MIN_WIDTH --resource=dimen/keyboard_quick_switch_border_width=DIMEN_KEYBOARD_QUICK_SWITCH_BORDER_WIDTH --resource=dimen/overview_max_scale=DIMEN_OVERVIEW_MAX_SCALE --resource=dimen/overview_minimum_next_prev_size=DIMEN_OVERVIEW_MINIMUM_NEXT_PREV_SIZE --resource=dimen/recents_empty_message_text_padding=DIMEN_RECENTS_EMPTY_MESSAGE_TEXT_PADDING --resource=dimen/recents_empty_message_text_size=DIMEN_RECENTS_EMPTY_MESSAGE_TEXT_SIZE --resource=dimen/recents_fast_fling_velocity=DIMEN_RECENTS_FAST_FLING_VELOCITY --resource=dimen/recents_clear_all_deadzone_vertical_margin=DIMEN_RECENTS_CLEAR_ALL_DEADZONE_VERTICAL_MARGIN --resource=dimen/split_placeholder_inset=DIMEN_SPLIT_PLACEHOLDER_INSET --resource=dimen/split_placeholder_size=DIMEN_SPLIT_PLACEHOLDER_SIZE --resource=dimen/task_corner_radius_override=DIMEN_TASK_CORNER_RADIUS_OVERRIDE --resource=dimen/task_corner_radius_small=DIMEN_TASK_CORNER_RADIUS_SMALL --resource=dimen/transient_taskbar_clamped_offset_bound=DIMEN_TRANSIENT_TASKBAR_CLAMPED_OFFSET_BOUND --resource=string/dismiss_prediction_label=DISMISS_PREDICTION_LABEL --resource=raw/downgrade_schema=DOWNGRADE_SCHEMA --resource=dimen/drag_flingToDeleteMinVelocity=DRAG_FLINGTODELETEMINVELOCITY --resource=id/drag_layer=DRAG_LAYER_ID --resource=drawable/bg_circle=DRAWABLE_BG_CIRCLE --resource=drawable/ic_allapps_search=DRAWABLE_IC_ALLAPPS_SEARCH --resource=drawable/ic_desktop=DRAWABLE_IC_DESKTOP --resource=drawable/ic_empty_recents=DRAWABLE_IC_EMPTY_RECENTS --resource=drawable/ic_split_horizontal=DRAWABLE_IC_SPLIT_HORIZONTAL --resource=drawable/ic_split_vertical=DRAWABLE_IC_SPLIT_VERTICAL --resource=id/drop_target_bar=DROP_TARGET_BAR_ID --resource=dimen/drop_target_bottom_margin=DROP_TARGET_BOTTOM_MARGIN --resource=dimen/drop_target_button_drawable_horizontal_padding=DROP_TARGET_BUTTON_DRAWABLE_HORIZONTAL_PADDING --resource=dimen/drop_target_button_drawable_vertical_padding=DROP_TARGET_BUTTON_DRAWABLE_VERTICAL_PADDING --resource=dimen/drop_target_button_gap=DROP_TARGET_BUTTON_GAP --resource=dimen/drop_target_button_workspace_edge_gap=DROP_TARGET_BUTTON_WORKSPACE_EDGE_GAP --resource=dimen/drop_target_drag_padding=DROP_TARGET_DRAG_PADDING --resource=dimen/drop_target_text_size=DROP_TARGET_TEXT_SIZE --resource=dimen/drop_target_top_margin=DROP_TARGET_TOP_MARGIN --resource=dimen/dynamic_grid_cell_padding_x=DYNAMIC_GRID_CELL_PADDING_X --resource=dimen/dynamic_grid_drop_target_size=DYNAMIC_GRID_DROP_TARGET_SIZE --resource=dimen/dynamic_grid_edge_margin=DYNAMIC_GRID_EDGE_MARGIN --resource=dimen/dynamic_grid_hotseat_side_padding=DYNAMIC_GRID_HOTSEAT_SIDE_PADDING --resource=dimen/dynamic_grid_left_right_margin=DYNAMIC_GRID_LEFT_RIGHT_MARGIN --resource=dimen/dynamic_grid_spring_loaded_min_next_space_visible=DYNAMIC_GRID_SPRING_LOADED_MIN_NEXT_SPACE_VISIBLE --resource=dimen/easy_fling_threshold_velocity=EASY_FLING_THRESHOLD_VELOCITY --resource=array/filtered_components=FILTERED_COMPONENTS --resource=dimen/fling_threshold_velocity=FLING_THRESHOLD_VELOCITY --resource=color/focused_background=FOCUSED_BACKGROUND --resource=attr/folderIconRadius=FOLDERICONRADIUS --resource=attr/folderPaginationColor=FOLDERPAGINATIONCOLOR --resource=styleable/FolderStyle=FOLDERSTYLE --resource=styleable/FolderStyle_folderBorderSpace=FOLDERSTYLE_FOLDERBORDERSPACE --resource=styleable/FolderStyle_folderCellHeight=FOLDERSTYLE_FOLDERCELLHEIGHT --resource=styleable/FolderStyle_folderCellWidth=FOLDERSTYLE_FOLDERCELLWIDTH --resource=styleable/FolderStyle_folderFooterHeight=FOLDERSTYLE_FOLDERFOOTERHEIGHT --resource=styleable/FolderStyle_folderTopPadding=FOLDERSTYLE_FOLDERTOPPADDING --resource=dimen/folder_cell_x_padding=FOLDER_CELL_X_PADDING --resource=dimen/folder_cell_y_padding=FOLDER_CELL_Y_PADDING --resource=dimen/folder_content_padding_left_right=FOLDER_CONTENT_PADDING_LEFT_RIGHT --resource=dimen/folder_footer_height_default=FOLDER_FOOTER_HEIGHT_DEFAULT --resource=dimen/folder_label_text_scale=FOLDER_LABEL_TEXT_SCALE --resource=string/folder_name_provider_class=FOLDER_NAME_PROVIDER_CLASS --resource=xml/folder_shapes=FOLDER_SHAPES --resource=dimen/folder_top_padding_default=FOLDER_TOP_PADDING_DEFAULT --resource=string/gadget_setup_text=GADGET_SETUP_TEXT --resource=xml/grayscale_icon_map=GRAYSCALE_ICON_MAP --resource=styleable/GridDisplayOption=GRIDDISPLAYOPTION --resource=styleable/GridDisplayOption_dbFile=GRIDDISPLAYOPTION_DBFILE --resource=styleable/GridDisplayOption_isScalable=GRIDDISPLAYOPTION_ISSCALABLE --resource=styleable/GridDisplayOption_name=GRIDDISPLAYOPTION_NAME --resource=dimen/grid_visualization_horizontal_cell_spacing=GRID_VISUALIZATION_HORIZONTAL_CELL_SPACING --resource=dimen/grid_visualization_rounding_radius=GRID_VISUALIZATION_ROUNDING_RADIUS --resource=dimen/grid_visualization_vertical_cell_spacing=GRID_VISUALIZATION_VERTICAL_CELL_SPACING --resource=dimen/hotseat_bar_bottom_space_default=HOTSEAT_BAR_BOTTOM_SPACE_DEFAULT --resource=id/hotseat=HOTSEAT_ID --resource=dimen/hotseat_qsb_space_default=HOTSEAT_QSB_SPACE_DEFAULT --resource=id/action_buttons=ID_ACTION_BUTTONS --resource=id/action_screenshot=ID_ACTION_SCREENSHOT --resource=id/action_split=ID_ACTION_SPLIT --resource=id/all_apps_header=ID_ALL_APPS_HEADER --resource=id/apps_list_view=ID_APPS_LIST_VIEW --resource=id/background=ID_BACKGROUND --resource=id/bottomRight_icon=ID_BOTTOMRIGHT_ICON --resource=id/bottomright_snapshot=ID_BOTTOMRIGHT_SNAPSHOT --resource=id/bottom_sheet_background=ID_BOTTOM_SHEET_BACKGROUND --resource=id/bottom_sheet_handle_area=ID_BOTTOM_SHEET_HANDLE_AREA --resource=id/fast_scroller=ID_FAST_SCROLLER --resource=id/fast_scroller_popup=ID_FAST_SCROLLER_POPUP --resource=id/icon=ID_ICON --resource=id/search_container_all_apps=ID_SEARCH_CONTAINER_ALL_APPS --resource=id/search_results_list_view=ID_SEARCH_RESULTS_LIST_VIEW --resource=id/snapshot=ID_SNAPSHOT --resource=id/tabs=ID_TABS --resource=styleable/InsettableFrameLayout_Layout=INSETTABLEFRAMELAYOUT_LAYOUT --resource=styleable/InsettableFrameLayout_Layout_layout_ignoreInsets=INSETTABLEFRAMELAYOUT_LAYOUT_LAYOUT_IGNOREINSETS --resource=string/instant_app_resolver_class=INSTANT_APP_RESOLVER_CLASS --resource=integer/recentsScrollHapticMinGapMillis=INTEGER_RECENTS_SCROLL_HAPTIC_MIN_GAP_MILLIS --resource=attr/isMainColorDark=ISMAINCOLORDARK --resource=attr/isWorkspaceDarkText=ISWORKSPACEDARKTEXT --resource=string/launcher_activity_logic_class=LAUNCHER_ACTIVITY_LOGIC_CLASS --resource=layout/all_apps_content=LAYOUT_ALL_APPS_CONTENT --resource=layout/all_apps_divider=LAYOUT_ALL_APPS_DIVIDER --resource=layout/all_apps_empty_search=LAYOUT_ALL_APPS_EMPTY_SEARCH --resource=layout/all_apps_icon=LAYOUT_ALL_APPS_ICON --resource=layout/all_apps_icon_twoline=LAYOUT_ALL_APPS_ICON_TWOLINE --resource=layout/all_apps_rv_layout=LAYOUT_ALL_APPS_RV_LAYOUT --resource=layout/all_apps_tabs=LAYOUT_ALL_APPS_TABS --resource=layout/app_icon=LAYOUT_APP_ICON --resource=layout/digital_wellbeing_toast=LAYOUT_DIGITAL_WELLBEING_TOAST --resource=layout/folder_application=LAYOUT_FOLDER_APPLICATION --resource=layout/folder_page=LAYOUT_FOLDER_PAGE --resource=layout/launcher=LAYOUT_LAUNCHER --resource=layout/overview_clear_all_button=LAYOUT_OVERVIEW_CLEAR_ALL_BUTTON --resource=layout/page_indicator_dots=LAYOUT_PAGE_INDICATOR_DOTS --resource=layout/search_container_all_apps=LAYOUT_SEARCH_CONTAINER_ALL_APPS --resource=layout/search_container_hotseat=LAYOUT_SEARCH_CONTAINER_HOTSEAT --resource=layout/search_container_workspace=LAYOUT_SEARCH_CONTAINER_WORKSPACE --resource=layout/task=LAYOUT_TASK --resource=layout/task_desktop=LAYOUT_TASK_DESKTOP --resource=layout/task_grouped=LAYOUT_TASK_GROUPED --resource=layout/workspace_screen=LAYOUT_WORKSPACE_SCREEN --resource=layout/workspace_screen_foldable=LAYOUT_WORKSPACE_SCREEN_FOLDABLE --resource=layout/work_apps_edu=LAYOUT_WORK_APPS_EDU --resource=layout/work_apps_paused=LAYOUT_WORK_APPS_PAUSED --resource=string/main_process_initializer_class=MAIN_PROCESS_INITIALIZER_CLASS --resource=dimen/max_hotseat_icon_space=MAX_HOTSEAT_ICON_SPACE --resource=dimen/min_fling_velocity=MIN_FLING_VELOCITY --resource=dimen/min_hotseat_icon_space=MIN_HOTSEAT_ICON_SPACE --resource=dimen/min_hotseat_qsb_width=MIN_HOTSEAT_QSB_WIDTH --resource=dimen/min_page_snap_velocity=MIN_PAGE_SNAP_VELOCITY --resource=dimen/min_qsb_margin=MIN_QSB_MARGIN --resource=string/model_delegate_class=MODEL_DELEGATE_CLASS --resource=attr/notificationDotColor=NOTIFICATIONDOTCOLOR --resource=dimen/overview_actions_button_spacing=OVERVIEW_ACTIONS_BUTTON_SPACING --resource=dimen/overview_actions_height=OVERVIEW_ACTIONS_HEIGHT --resource=dimen/overview_actions_top_margin=OVERVIEW_ACTIONS_TOP_MARGIN --resource=dimen/overview_grid_row_spacing=OVERVIEW_GRID_ROW_SPACING --resource=dimen/overview_grid_side_margin=OVERVIEW_GRID_SIDE_MARGIN --resource=dimen/overview_page_spacing=OVERVIEW_PAGE_SPACING --resource=id/overview_panel=OVERVIEW_PANEL_ID --resource=dimen/overview_task_margin=OVERVIEW_TASK_MARGIN --resource=styleable/PagedView=PAGEDVIEW --resource=styleable/PagedView_pageIndicator=PAGEDVIEW_PAGEINDICATOR --resource=dimen/page_indicator_dot_size=PAGE_INDICATOR_DOT_SIZE --resource=dimen/page_indicator_dot_size_v2=PAGE_INDICATOR_DOT_SIZE_V2 --resource=styleable/PersonalWorkSlidingTabStrip=PERSONALWORKSLIDINGTABSTRIP --resource=styleable/PersonalWorkSlidingTabStrip_alignOnIcon=PERSONALWORKSLIDINGTABSTRIP_ALIGNONICON --resource=string/pin_prediction=PIN_PREDICTION --resource=styleable/ProfileDisplayOption=PROFILEDISPLAYOPTION --resource=styleable/ProfileDisplayOption_canBeDefault=PROFILEDISPLAYOPTION_CANBEDEFAULT --resource=styleable/ProfileDisplayOption_startAlignTaskbar=PROFILEDISPLAYOPTION_STARTALIGNTASKBAR --resource=styleable/ProfileDisplayOption_startAlignTaskbarLandscape=PROFILEDISPLAYOPTION_STARTALIGNTASKBARLANDSCAPE --resource=styleable/ProfileDisplayOption_startAlignTaskbarTwoPanelLandscape=PROFILEDISPLAYOPTION_STARTALIGNTASKBARTWOPANELLANDSCAPE --resource=styleable/ProfileDisplayOption_startAlignTaskbarTwoPanelPortrait=PROFILEDISPLAYOPTION_STARTALIGNTASKBARTWOPANELPORTRAIT --resource=layout/qsb_default_view=QSB_DEFAULT_VIEW --resource=dimen/qsb_shadow_height=QSB_SHADOW_HEIGHT --resource=dimen/qsb_widget_height=QSB_WIDGET_HEIGHT --resource=integer/recentsIconCacheSize=RECENTS_ICON_CACHE_SIZE --resource=integer/recentsThumbnailCacheSize=RECENTS_THUMBNAIL_CACHE_SIZE --resource=styleable/RecyclerViewFastScroller=RECYCLERVIEWFASTSCROLLER --resource=styleable/RecyclerViewFastScroller_canThumbDetach=RECYCLERVIEWFASTSCROLLER_CANTHUMBDETACH --resource=string/remove_drop_target_label=REMOVE_DROP_TARGET_LABEL --resource=id/scrim_view=SCRIM_VIEW_ID --resource=id/search_container_workspace=SEARCH_CONTAINER_WORKSPACE_ID --resource=dimen/search_row_icon_size=SEARCH_ROW_ICON_SIZE --resource=dimen/search_row_small_icon_size=SEARCH_ROW_SMALL_ICON_SIZE --resource=string/shortcuts_menu_with_notifications_description=SHORTCUTS_MENU_WITH_NOTIFICATIONS_DESCRIPTION --resource=dimen/split_placeholder_inset=SPLIT_PLACEHOLDER_INSET --resource=dimen/spring_loaded_hotseat_top_margin=SPRING_LOADED_HOTSEAT_TOP_MARGIN --resource=string/stats_log_manager_class=STATS_LOG_MANAGER_CLASS --resource=string/recents_empty_message=STRING_RECENTS_EMPTY_MESSAGE --resource=string/task_overlay_factory_class=STRING_TASK_OVERLAY_FACTORY_CLASS --resource=string/toast_split_app_unsupported=STRING_TOAST_SPLIT_APP_UNSUPPORTED --resource=style/AllAppsStyleDefault=STYLE_ALLAPPSSTYLEDEFAULT --resource=style/AppTheme=STYLE_APPTHEME --resource=style/AppTheme.Dark=STYLE_APPTHEME_DARK --resource=style/AppTheme.DarkMainColor=STYLE_APPTHEME_DARKMAINCOLOR --resource=style/AppTheme.DarkText=STYLE_APPTHEME_DARKTEXT --resource=style/AppTheme.Dark.DarkMainColor=STYLE_APPTHEME_DARK_DARKMAINCOLOR --resource=style/AppTheme.Dark.DarkText=STYLE_APPTHEME_DARK_DARKTEXT --resource=style/CellStyleDefault=STYLE_CELLSTYLEDEFAULT --resource=dimen/taskbar_button_margin_default=TASKBAR_BUTTON_MARGIN_DEFAULT --resource=dimen/taskbar_button_space_inbetween=TASKBAR_BUTTON_SPACE_INBETWEEN --resource=dimen/taskbar_icon_size=TASKBAR_ICON_SIZE --resource=dimen/taskbar_nav_buttons_size=TASKBAR_NAV_BUTTONS_SIZE --resource=dimen/taskbar_size=TASKBAR_SIZE --resource=dimen/taskbar_stashed_size=TASKBAR_STASHED_SIZE --resource=styleable/TaskView=TASKVIEW --resource=styleable/TaskView_borderColor=TASKVIEW_BORDERCOLOR --resource=dimen/task_thumbnail_icon_drawable_size=TASK_THUMBNAIL_ICON_DRAWABLE_SIZE --resource=dimen/task_thumbnail_icon_drawable_size_grid=TASK_THUMBNAIL_ICON_DRAWABLE_SIZE_GRID --resource=dimen/task_thumbnail_icon_size=TASK_THUMBNAIL_ICON_SIZE --resource=dimen/transient_taskbar_bottom_margin=TRANSIENT_TASKBAR_BOTTOM_MARGIN --resource=dimen/transient_taskbar_padding=TRANSIENT_TASKBAR_PADDING --resource=dimen/transient_taskbar_stashed_height=TRANSIENT_TASKBAR_STASHED_HEIGHT --resource=string/uninstall_drop_target_label=UNINSTALL_DROP_TARGET_LABEL --resource=color/wallpaper_popup_scrim=WALLPAPER_POPUP_SCRIM --resource=styleable/WidgetSections=WIDGETSECTIONS --resource=styleable/WidgetSections_alsoKeepInApp=WIDGETSECTIONS_ALSOKEEPINAPP --resource=styleable/WidgetSections_category=WIDGETSECTIONS_CATEGORY --resource=styleable/WidgetSections_provider=WIDGETSECTIONS_PROVIDER --resource=styleable/WidgetSections_sectionDrawable=WIDGETSECTIONS_SECTIONDRAWABLE --resource=styleable/WidgetSections_sectionTitle=WIDGETSECTIONS_SECTIONTITLE --resource=string/widget_holder_factory_class=WIDGET_HOLDER_FACTORY_CLASS --resource=xml/widget_sections=WIDGET_SECTIONS --resource=string/window_manager_proxy_class=WINDOW_MANAGER_PROXY_CLASS --resource=attr/workspaceAccentColor=WORKSPACEACCENTCOLOR --resource=attr/workspaceStatusBarScrim=WORKSPACESTATUSBARSCRIM --resource=attr/workspaceTextColor=WORKSPACETEXTCOLOR --resource=dimen/workspace_content_scale=WORKSPACE_CONTENT_SCALE --resource=id/workspace=WORKSPACE_ID --resource=dimen/workspace_page_indicator_height=WORKSPACE_PAGE_INDICATOR_HEIGHT --resource=dimen/workspace_page_indicator_overlap_workspace=WORKSPACE_PAGE_INDICATOR_OVERLAP_WORKSPACE --resource=string/work_apps_paused_body=WORK_APPS_PAUSED_BODY --resource=string/work_apps_paused_info_body=WORK_APPS_PAUSED_INFO_BODY --resource=string/work_apps_paused_telephony_unavailable_body=WORK_APPS_PAUSED_TELEPHONY_UNAVAILABLE_BODY --resource=string/all_apps_button_personal_label=ALL_APPS_BUTTON_PERSONAL_LABEL --resource=string/all_apps_button_work_label=ALL_APPS_BUTTON_WORK_LABEL --resource=string/all_apps_personal_tab=ALL_APPS_PERSONAL_TAB --resource=string/all_apps_work_tab=ALL_APPS_WORK_TAB --resource=styleable/GridDisplayOption_allAppsStyle=GRIDDISPLAYOPTION_ALLAPPSSTYLE --resource=styleable/GridDisplayOption_cellStyle=GRIDDISPLAYOPTION_CELLSTYLE --resource=styleable/GridDisplayOption_defaultLayoutId=GRIDDISPLAYOPTION_DEFAULTLAYOUTID --resource=styleable/GridDisplayOption_demoModeLayoutId=GRIDDISPLAYOPTION_DEMOMODELAYOUTID --resource=styleable/GridDisplayOption_deviceCategory=GRIDDISPLAYOPTION_DEVICECATEGORY --resource=styleable/GridDisplayOption_devicePaddingId=GRIDDISPLAYOPTION_DEVICEPADDINGID --resource=styleable/GridDisplayOption_folderStyle=GRIDDISPLAYOPTION_FOLDERSTYLE --resource=styleable/GridDisplayOption_hotseatColumnSpan=GRIDDISPLAYOPTION_HOTSEATCOLUMNSPAN --resource=styleable/GridDisplayOption_hotseatColumnSpanLandscape=GRIDDISPLAYOPTION_HOTSEATCOLUMNSPANLANDSCAPE --resource=styleable/GridDisplayOption_hotseatColumnSpanTwoPanelLandscape=GRIDDISPLAYOPTION_HOTSEATCOLUMNSPANTWOPANELLANDSCAPE --resource=styleable/GridDisplayOption_hotseatColumnSpanTwoPanelPortrait=GRIDDISPLAYOPTION_HOTSEATCOLUMNSPANTWOPANELPORTRAIT --resource=styleable/GridDisplayOption_inlineNavButtonsEndSpacing=GRIDDISPLAYOPTION_INLINENAVBUTTONSENDSPACING --resource=styleable/GridDisplayOption_inlineQsb=GRIDDISPLAYOPTION_INLINEQSB --resource=styleable/GridDisplayOption_numAllAppsColumns=GRIDDISPLAYOPTION_NUMALLAPPSCOLUMNS --resource=styleable/GridDisplayOption_numColumns=GRIDDISPLAYOPTION_NUMCOLUMNS --resource=styleable/GridDisplayOption_numExtendedAllAppsColumns=GRIDDISPLAYOPTION_NUMEXTENDEDALLAPPSCOLUMNS --resource=styleable/GridDisplayOption_numExtendedHotseatIcons=GRIDDISPLAYOPTION_NUMEXTENDEDHOTSEATICONS --resource=styleable/GridDisplayOption_numFolderColumns=GRIDDISPLAYOPTION_NUMFOLDERCOLUMNS --resource=styleable/GridDisplayOption_numFolderRows=GRIDDISPLAYOPTION_NUMFOLDERROWS --resource=styleable/GridDisplayOption_numHotseatIcons=GRIDDISPLAYOPTION_NUMHOTSEATICONS --resource=styleable/GridDisplayOption_numRows=GRIDDISPLAYOPTION_NUMROWS --resource=styleable/GridDisplayOption_numSearchContainerColumns=GRIDDISPLAYOPTION_NUMSEARCHCONTAINERCOLUMNS --resource=styleable/GridDisplayOption_workspaceSpecsId=GRIDDISPLAYOPTION_WORKSPACESPECSID --resource=id/overview_actions_view=ID_OVERVIEW_ACTIONS_VIEW --resource=string/msg_disabled_by_admin=MSG_DISABLED_BY_ADMIN --resource=styleable/ProfileDisplayOption_allAppsBorderSpace=PROFILEDISPLAYOPTION_ALLAPPSBORDERSPACE --resource=styleable/ProfileDisplayOption_allAppsBorderSpaceHorizontal=PROFILEDISPLAYOPTION_ALLAPPSBORDERSPACEHORIZONTAL --resource=styleable/ProfileDisplayOption_allAppsBorderSpaceLandscape=PROFILEDISPLAYOPTION_ALLAPPSBORDERSPACELANDSCAPE --resource=styleable/ProfileDisplayOption_allAppsBorderSpaceLandscapeHorizontal=PROFILEDISPLAYOPTION_ALLAPPSBORDERSPACELANDSCAPEHORIZONTAL --resource=styleable/ProfileDisplayOption_allAppsBorderSpaceLandscapeVertical=PROFILEDISPLAYOPTION_ALLAPPSBORDERSPACELANDSCAPEVERTICAL --resource=styleable/ProfileDisplayOption_allAppsBorderSpaceTwoPanelLandscape=PROFILEDISPLAYOPTION_ALLAPPSBORDERSPACETWOPANELLANDSCAPE --resource=styleable/ProfileDisplayOption_allAppsBorderSpaceTwoPanelLandscapeHorizontal=PROFILEDISPLAYOPTION_ALLAPPSBORDERSPACETWOPANELLANDSCAPEHORIZONTAL --resource=styleable/ProfileDisplayOption_allAppsBorderSpaceTwoPanelLandscapeVertical=PROFILEDISPLAYOPTION_ALLAPPSBORDERSPACETWOPANELLANDSCAPEVERTICAL --resource=styleable/ProfileDisplayOption_allAppsBorderSpaceTwoPanelPortrait=PROFILEDISPLAYOPTION_ALLAPPSBORDERSPACETWOPANELPORTRAIT --resource=styleable/ProfileDisplayOption_allAppsBorderSpaceTwoPanelPortraitHorizontal=PROFILEDISPLAYOPTION_ALLAPPSBORDERSPACETWOPANELPORTRAITHORIZONTAL --resource=styleable/ProfileDisplayOption_allAppsBorderSpaceTwoPanelPortraitVertical=PROFILEDISPLAYOPTION_ALLAPPSBORDERSPACETWOPANELPORTRAITVERTICAL --resource=styleable/ProfileDisplayOption_allAppsBorderSpaceVertical=PROFILEDISPLAYOPTION_ALLAPPSBORDERSPACEVERTICAL --resource=styleable/ProfileDisplayOption_allAppsCellHeight=PROFILEDISPLAYOPTION_ALLAPPSCELLHEIGHT --resource=styleable/ProfileDisplayOption_allAppsCellHeightLandscape=PROFILEDISPLAYOPTION_ALLAPPSCELLHEIGHTLANDSCAPE --resource=styleable/ProfileDisplayOption_allAppsCellHeightTwoPanelLandscape=PROFILEDISPLAYOPTION_ALLAPPSCELLHEIGHTTWOPANELLANDSCAPE --resource=styleable/ProfileDisplayOption_allAppsCellHeightTwoPanelPortrait=PROFILEDISPLAYOPTION_ALLAPPSCELLHEIGHTTWOPANELPORTRAIT --resource=styleable/ProfileDisplayOption_allAppsCellWidth=PROFILEDISPLAYOPTION_ALLAPPSCELLWIDTH --resource=styleable/ProfileDisplayOption_allAppsCellWidthLandscape=PROFILEDISPLAYOPTION_ALLAPPSCELLWIDTHLANDSCAPE --resource=styleable/ProfileDisplayOption_allAppsCellWidthTwoPanelLandscape=PROFILEDISPLAYOPTION_ALLAPPSCELLWIDTHTWOPANELLANDSCAPE --resource=styleable/ProfileDisplayOption_allAppsCellWidthTwoPanelPortrait=PROFILEDISPLAYOPTION_ALLAPPSCELLWIDTHTWOPANELPORTRAIT --resource=styleable/ProfileDisplayOption_allAppsIconSize=PROFILEDISPLAYOPTION_ALLAPPSICONSIZE --resource=styleable/ProfileDisplayOption_allAppsIconSizeLandscape=PROFILEDISPLAYOPTION_ALLAPPSICONSIZELANDSCAPE --resource=styleable/ProfileDisplayOption_allAppsIconSizeTwoPanelLandscape=PROFILEDISPLAYOPTION_ALLAPPSICONSIZETWOPANELLANDSCAPE --resource=styleable/ProfileDisplayOption_allAppsIconSizeTwoPanelPortrait=PROFILEDISPLAYOPTION_ALLAPPSICONSIZETWOPANELPORTRAIT --resource=styleable/ProfileDisplayOption_allAppsIconTextSize=PROFILEDISPLAYOPTION_ALLAPPSICONTEXTSIZE --resource=styleable/ProfileDisplayOption_allAppsIconTextSizeTwoPanelLandscape=PROFILEDISPLAYOPTION_ALLAPPSICONTEXTSIZETWOPANELLANDSCAPE --resource=styleable/ProfileDisplayOption_allAppsIconTextSizeTwoPanelPortrait=PROFILEDISPLAYOPTION_ALLAPPSICONTEXTSIZETWOPANELPORTRAIT --resource=styleable/ProfileDisplayOption_borderSpace=PROFILEDISPLAYOPTION_BORDERSPACE --resource=styleable/ProfileDisplayOption_borderSpaceHorizontal=PROFILEDISPLAYOPTION_BORDERSPACEHORIZONTAL --resource=styleable/ProfileDisplayOption_borderSpaceLandscape=PROFILEDISPLAYOPTION_BORDERSPACELANDSCAPE --resource=styleable/ProfileDisplayOption_borderSpaceLandscapeHorizontal=PROFILEDISPLAYOPTION_BORDERSPACELANDSCAPEHORIZONTAL --resource=styleable/ProfileDisplayOption_borderSpaceLandscapeVertical=PROFILEDISPLAYOPTION_BORDERSPACELANDSCAPEVERTICAL --resource=styleable/ProfileDisplayOption_borderSpaceTwoPanelLandscape=PROFILEDISPLAYOPTION_BORDERSPACETWOPANELLANDSCAPE --resource=styleable/ProfileDisplayOption_borderSpaceTwoPanelLandscapeHorizontal=PROFILEDISPLAYOPTION_BORDERSPACETWOPANELLANDSCAPEHORIZONTAL --resource=styleable/ProfileDisplayOption_borderSpaceTwoPanelLandscapeVertical=PROFILEDISPLAYOPTION_BORDERSPACETWOPANELLANDSCAPEVERTICAL --resource=styleable/ProfileDisplayOption_borderSpaceTwoPanelPortrait=PROFILEDISPLAYOPTION_BORDERSPACETWOPANELPORTRAIT --resource=styleable/ProfileDisplayOption_borderSpaceTwoPanelPortraitHorizontal=PROFILEDISPLAYOPTION_BORDERSPACETWOPANELPORTRAITHORIZONTAL --resource=styleable/ProfileDisplayOption_borderSpaceTwoPanelPortraitVertical=PROFILEDISPLAYOPTION_BORDERSPACETWOPANELPORTRAITVERTICAL --resource=styleable/ProfileDisplayOption_borderSpaceVertical=PROFILEDISPLAYOPTION_BORDERSPACEVERTICAL --resource=styleable/ProfileDisplayOption_horizontalMargin=PROFILEDISPLAYOPTION_HORIZONTALMARGIN --resource=styleable/ProfileDisplayOption_horizontalMarginLandscape=PROFILEDISPLAYOPTION_HORIZONTALMARGINLANDSCAPE --resource=styleable/ProfileDisplayOption_horizontalMarginTwoPanelLandscape=PROFILEDISPLAYOPTION_HORIZONTALMARGINTWOPANELLANDSCAPE --resource=styleable/ProfileDisplayOption_horizontalMarginTwoPanelPortrait=PROFILEDISPLAYOPTION_HORIZONTALMARGINTWOPANELPORTRAIT --resource=styleable/ProfileDisplayOption_hotseatBarBottomSpace=PROFILEDISPLAYOPTION_HOTSEATBARBOTTOMSPACE --resource=styleable/ProfileDisplayOption_hotseatBarBottomSpaceLandscape=PROFILEDISPLAYOPTION_HOTSEATBARBOTTOMSPACELANDSCAPE --resource=styleable/ProfileDisplayOption_hotseatBarBottomSpaceTwoPanelLandscape=PROFILEDISPLAYOPTION_HOTSEATBARBOTTOMSPACETWOPANELLANDSCAPE --resource=styleable/ProfileDisplayOption_hotseatBarBottomSpaceTwoPanelPortrait=PROFILEDISPLAYOPTION_HOTSEATBARBOTTOMSPACETWOPANELPORTRAIT --resource=styleable/ProfileDisplayOption_hotseatQsbSpace=PROFILEDISPLAYOPTION_HOTSEATQSBSPACE --resource=styleable/ProfileDisplayOption_hotseatQsbSpaceLandscape=PROFILEDISPLAYOPTION_HOTSEATQSBSPACELANDSCAPE --resource=styleable/ProfileDisplayOption_hotseatQsbSpaceTwoPanelLandscape=PROFILEDISPLAYOPTION_HOTSEATQSBSPACETWOPANELLANDSCAPE --resource=styleable/ProfileDisplayOption_hotseatQsbSpaceTwoPanelPortrait=PROFILEDISPLAYOPTION_HOTSEATQSBSPACETWOPANELPORTRAIT --resource=styleable/ProfileDisplayOption_iconImageSize=PROFILEDISPLAYOPTION_ICONIMAGESIZE --resource=styleable/ProfileDisplayOption_iconSizeLandscape=PROFILEDISPLAYOPTION_ICONSIZELANDSCAPE --resource=styleable/ProfileDisplayOption_iconSizeTwoPanelLandscape=PROFILEDISPLAYOPTION_ICONSIZETWOPANELLANDSCAPE --resource=styleable/ProfileDisplayOption_iconSizeTwoPanelPortrait=PROFILEDISPLAYOPTION_ICONSIZETWOPANELPORTRAIT --resource=styleable/ProfileDisplayOption_iconTextSize=PROFILEDISPLAYOPTION_ICONTEXTSIZE --resource=styleable/ProfileDisplayOption_iconTextSizeLandscape=PROFILEDISPLAYOPTION_ICONTEXTSIZELANDSCAPE --resource=styleable/ProfileDisplayOption_iconTextSizeTwoPanelLandscape=PROFILEDISPLAYOPTION_ICONTEXTSIZETWOPANELLANDSCAPE --resource=styleable/ProfileDisplayOption_iconTextSizeTwoPanelPortrait=PROFILEDISPLAYOPTION_ICONTEXTSIZETWOPANELPORTRAIT --resource=styleable/ProfileDisplayOption_minCellHeight=PROFILEDISPLAYOPTION_MINCELLHEIGHT --resource=styleable/ProfileDisplayOption_minCellHeightLandscape=PROFILEDISPLAYOPTION_MINCELLHEIGHTLANDSCAPE --resource=styleable/ProfileDisplayOption_minCellHeightTwoPanelLandscape=PROFILEDISPLAYOPTION_MINCELLHEIGHTTWOPANELLANDSCAPE --resource=styleable/ProfileDisplayOption_minCellHeightTwoPanelPortrait=PROFILEDISPLAYOPTION_MINCELLHEIGHTTWOPANELPORTRAIT --resource=styleable/ProfileDisplayOption_minCellWidth=PROFILEDISPLAYOPTION_MINCELLWIDTH --resource=styleable/ProfileDisplayOption_minCellWidthLandscape=PROFILEDISPLAYOPTION_MINCELLWIDTHLANDSCAPE --resource=styleable/ProfileDisplayOption_minCellWidthTwoPanelLandscape=PROFILEDISPLAYOPTION_MINCELLWIDTHTWOPANELLANDSCAPE --resource=styleable/ProfileDisplayOption_minCellWidthTwoPanelPortrait=PROFILEDISPLAYOPTION_MINCELLWIDTHTWOPANELPORTRAIT --resource=styleable/ProfileDisplayOption_minHeightDps=PROFILEDISPLAYOPTION_MINHEIGHTDPS --resource=styleable/ProfileDisplayOption_minWidthDps=PROFILEDISPLAYOPTION_MINWIDTHDPS --resource=styleable/ProfileDisplayOption_transientTaskbarIconSize=PROFILEDISPLAYOPTION_TRANSIENTTASKBARICONSIZE --resource=styleable/ProfileDisplayOption_transientTaskbarIconSizeLandscape=PROFILEDISPLAYOPTION_TRANSIENTTASKBARICONSIZELANDSCAPE --resource=styleable/ProfileDisplayOption_transientTaskbarIconSizeTwoPanelLandscape=PROFILEDISPLAYOPTION_TRANSIENTTASKBARICONSIZETWOPANELLANDSCAPE --resource=styleable/ProfileDisplayOption_transientTaskbarIconSizeTwoPanelPortrait=PROFILEDISPLAYOPTION_TRANSIENTTASKBARICONSIZETWOPANELPORTRAIT --resource=string/widgets_full_sheet_personal_tab=WIDGETS_FULL_SHEET_PERSONAL_TAB --resource=string/widgets_full_sheet_work_tab=WIDGETS_FULL_SHEET_WORK_TAB --resource=string/work_apps_enable_btn_text=WORK_APPS_ENABLE_BTN_TEXT --resource=string/work_apps_pause_btn_text=WORK_APPS_PAUSE_BTN_TEXT --resource=string/work_apps_paused_title=WORK_APPS_PAUSED_TITLE --resource=string/work_folder_name=WORK_FOLDER_NAME --resource=string/work_profile_edu_accept=WORK_PROFILE_EDU_ACCEPT --resource=string/work_profile_edu_work_apps=WORK_PROFILE_EDU_WORK_APPS" +
+        " --resource=color/widgets_picker_scrim=WIDGETS_PICKER_SCRIM --resource=interpolator/fast_out_extra_slow_in=ALL_APPS_EMPHASIZED_INTERPOLATOR" +
+        " --resource=dimen/task_icon_cache_default_icon_size=TASK_ICON_CACHE_DEFAULT_ICON_SIZE --resource=dimen/max_task_dismiss_drag_velocity=MAX_TASK_DISMISS_DRAG_VELOCITY --resource=dimen/default_task_dismiss_drag_velocity=DEFAULT_TASK_DISMISS_DRAG_VELOCITY" +
+        " --resource=styleable/ShadowInfo=SHADOWINFO --resource=styleable/ShadowInfo_ambientShadowBlur=SHADOWINFO_AMBIENTSHADOWBLUR --resource=styleable/ShadowInfo_ambientShadowColor=SHADOWINFO_AMBIENTSHADOWCOLOR --resource=styleable/ShadowInfo_keyShadowBlur=SHADOWINFO_KEYSHADOWBLUR --resource=styleable/ShadowInfo_keyShadowOffsetX=SHADOWINFO_KEYSHADOWOFFSETX --resource=styleable/ShadowInfo_keyShadowOffsetY=SHADOWINFO_KEYSHADOWOFFSETY --resource=styleable/ShadowInfo_keyShadowColor=SHADOWINFO_KEYSHADOWCOLOR" +
+        " && python3 $(location :native_resources_id_generator) $(location //frameworks/base/core/res:framework-res{.aapt.srcjar}) $(genDir)/native_launcher3_r_1.rs --r-source android/R.java --resource=id/content=ANDROID_CONTENT_ID --resource=attr/state_pressed=ANDROID_STATE_PRESSED --resource=attr/fontFamily=ATTR_FONTFAMILY --resource=attr/textColorPrimary=ATTR_TEXTCOLORPRIMARY --resource=color/system_neutral2_300=COLOR_SYSTEM_NEUTRAL2_300 --resource=style/TextAppearance.DeviceDefault=STYLE_TEXTAPPEARANCE_DEVICEDEFAULT --resource=attr/colorAccent=ATTR_COLORACCENT --resource=drawable/ic_menu_add=ANDROID_IC_MENU_ADD --resource=drawable/ic_menu_save=ANDROID_IC_MENU_SAVE --resource=drawable/ic_menu_delete=ANDROID_IC_MENU_DELETE" +
+        " && python3 $(location :native_resources_id_generator) $(location //packages/apps/Launcher3:Launcher3QuickStep{.aapt.srcjar}) $(genDir)/native_launcher3_r_2.rs --r-source androidx/lifecycle/runtime/R.java --resource=id/view_tree_lifecycle_owner=VIEW_TREE_LIFECYCLE_OWNER" +
+        " && python3 $(location :native_resources_id_generator) $(location //packages/apps/Launcher3:Launcher3QuickStep{.aapt.srcjar}) $(genDir)/native_launcher3_r_3.rs --r-source androidx/savedstate/R.java --resource=id/view_tree_saved_state_registry_owner=VIEW_TREE_SAVED_STATE_REGISTRY_OWNER" +
+        " && python3 $(location :native_resources_id_generator) $(location //packages/apps/Launcher3:Launcher3QuickStep{.aapt.srcjar}) $(genDir)/native_launcher3_r_4.rs --r-source com/android/launcher3/icons/R.java --resource=drawable/adaptive_icon_drawable_wrapper=ADAPTIVE_ICON_DRAWABLE_WRAPPER --resource=string/calendar_component_name=CALENDAR_COMPONENT_NAME --resource=string/clock_component_name=CLOCK_COMPONENT_NAME --resource=attr/disabledIconAlpha=DISABLEDICONALPHA --resource=drawable/ic_clone_app_badge=IC_CLONE_APP_BADGE --resource=drawable/ic_clone_app_badge_themed=IC_CLONE_APP_BADGE_THEMED --resource=drawable/ic_instant_app_badge=IC_INSTANT_APP_BADGE --resource=drawable/ic_instant_app_badge_themed=IC_INSTANT_APP_BADGE_THEMED --resource=drawable/ic_work_app_badge=IC_WORK_APP_BADGE --resource=drawable/ic_work_app_badge_themed=IC_WORK_APP_BADGE_THEMED --resource=attr/loadingIconColor=LOADINGICONCOLOR" +
+        " && cat $(genDir)/native_launcher3_r_0.rs $(genDir)/native_launcher3_r_1.rs $(genDir)/native_launcher3_r_2.rs $(genDir)/native_launcher3_r_3.rs $(genDir)/native_launcher3_r_4.rs > $(out)",
+}
+
+genrule {
+    name: "native_launcher3_artifact_metadata_x86_64",
+    srcs: [
+        "image_identity_x86_64.json",
+        "//packages/apps/Launcher3:Launcher3QuickStep{.export-package.apk}",
+    ],
+    tools: [
+        "aapt2",
+        "native_settings_artifact_metadata_generator",
+    ],
+    out: ["native_launcher3_artifact_metadata.rs"],
+    cmd: "$(location native_settings_artifact_metadata_generator)" +
+        " --profile launcher3 --identity $(location image_identity_x86_64.json)" +
+        " --apk $(location //packages/apps/Launcher3:Launcher3QuickStep{.export-package.apk})" +
+        " --aapt2 $(location aapt2) --out $(out)",
+}
+
+genrule {
+    name: "native_launcher3_artifact_metadata_arm64",
+    srcs: [
+        "image_identity_arm64.json",
+        "//packages/apps/Launcher3:Launcher3QuickStep{.export-package.apk}",
+    ],
+    tools: [
+        "aapt2",
+        "native_settings_artifact_metadata_generator",
+    ],
+    out: ["native_launcher3_artifact_metadata.rs"],
+    cmd: "$(location native_settings_artifact_metadata_generator)" +
+        " --profile launcher3 --identity $(location image_identity_arm64.json)" +
+        " --apk $(location //packages/apps/Launcher3:Launcher3QuickStep{.export-package.apk})" +
+        " --aapt2 $(location aapt2) --out $(out)",
+}
+
+rust_test_host {
+    name: "native_launcher3_package_events_host_tests",
+    srcs: ["src/launcher_model/package_events.rs"],
+    edition: "2021",
+}
+
+genrule {
+    name: "native_launcher3_framework_resource_ids",
+    srcs: ["//frameworks/base/core/res:framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["native_launcher3_framework_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) --r-source android/R.java " +
+        "--resource=drawable/sym_def_app_icon=SYM_DEF_APP_ICON --resource=attr/dialogCornerRadius=DIALOGCORNERRADIUS " +
+        "--resource=attr/colorAccent=COLORACCENT --resource=attr/textColorPrimary=TEXTCOLORPRIMARY --resource=attr/state_pressed=STATE_PRESSED",
+}
+
+// The original Launcher APK has one actual Rust business image. Original AndroidX,
+// SystemUI shared, ViewCapture and Unfold libraries link once as APK-static owners;
+// Framework/Core values cross only their existing API clients, never Rust owners.
+rust_ffi_shared {
+    name: "libnative_launcher3_image",
+    crate_name: "native_launcher3_image",
+    srcs: [
+        "src/image.rs",
+        ":native_launcher3_resource_ids",
+        ":native_launcher3_framework_resource_ids",
+    ],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "liblibc",
+        "libnative_accessibility_manager_client",
+        "libnative_accessibility_node_info_client",
+        "libnative_activity_client",
+        "libnative_service_context_client",
+        "libnative_activity_manager_graphics_sdk",
+        "libnative_alphabetic_index_client",
+        "libnative_androidx_collection",
+        "libnative_androidx_core",
+        "libnative_androidx_core_file_provider_client",
+        "libnative_androidx_lifecycle_engine",
+        "libnative_androidx_recyclerview",
+        "libnative_androidx_savedstate",
+        "libnative_app_prediction_client",
+        "libnative_application_abi",
+        "libnative_content_provider_image_abi",
+        "libnative_application_client",
+        "libnative_appwidget_host_client",
+        "libnative_remote_action_sdk",
+        "libnative_arrays_client",
+        "libnative_atomic_file_sdk",
+        "libnative_back_progress_animator_client",
+        "libnative_binder_constructor_abi",
+        "libnative_binder_constructor_sdk",
+        "libnative_binder_failure_sdk",
+        "libnative_shell_recent_tasks_wire",
+        "libnative_shell_split_screen_wire",
+        "libnative_shell_transitions_wire",
+        "libnative_systemui_overview_wire",
+        "libnative_task_organizer_sdk",
+        "libnative_bitmap_client",
+        "libnative_boolean_client",
+        "libnative_build_version",
+        "libnative_bundle_object_client",
+        "libnative_button_client",
+        "libnative_byte_array_output_stream_client",
+        "libnative_byte_buffer_sdk",
+        "libnative_calendar_client",
+        "libnative_canvas_sdk",
+        "libnative_canvas_sdk_abi",
+        "libnative_character_client",
+        "libnative_character_sdk",
+        "libnative_collator_sdk",
+        "libnative_color_state_list_client",
+        "libnative_component_name_sdk",
+        "libnative_configuration_client",
+        "libnative_content_provider_abi",
+        "libnative_content_provider_client",
+        "libnative_content_types",
+        "libnative_content_values_abi",
+        "libnative_content_values_client",
+        "libnative_context_sdk",
+        "libnative_cross_window_blur_listeners_client",
+        "libnative_database_cursor_client",
+        "libnative_device_config_read",
+        "libnative_display_client",
+        "libnative_display_metrics_object_client",
+        "libnative_drawable_client",
+        "libnative_dynamic_drawable_span_abi",
+        "libnative_edge_effect_client",
+        "libnative_edit_text_client",
+        "libnative_file_input_stream_sdk",
+        "libnative_file_output_stream_sdk",
+        "libnative_file_path_client",
+        "libnative_file_utils_sdk",
+        "libnative_file_writer_client",
+        "libnative_float_parse_client",
+        "libnative_float_sdk",
+        "libnative_fragment_client",
+        "libnative_frame_layout_client",
+        "libnative_future_task_abi",
+        "libnative_future_task_client",
+        "libnative_geometry_client",
+        "libnative_gesture_detector_client",
+        "libnative_motion_event_client",
+        "libnative_key_event_client",
+        "libnative_velocity_tracker_client",
+        "libnative_choreographer_client",
+        "libnative_input_event_receiver_sdk",
+        "libnative_input_monitor_sdk",
+        "libnative_input_manager_global_client",
+        "libnative_graphics_color_client",
+        "libnative_graphics_color_filter_client",
+        "libnative_graphics_matrix_sdk",
+        "libnative_graphics_paint_client",
+        "libnative_graphics_path_measure_sdk",
+        "libnative_graphics_path_sdk",
+        "libnative_graphics_point_sdk",
+        "libnative_graphics_region_sdk",
+        "libnative_graphics_shader_client",
+        "libnative_handler_runtime",
+        "libnative_hardware_renderer_sdk",
+        "libnative_hash_map_sdk",
+        "libnative_integer_client",
+        "libnative_intent_sdk",
+        "libnative_interaction_jank_monitor_sdk",
+        "libnative_interpolator_client",
+        "libnative_java_float_sdk",
+        "libnative_java_lang_string_sdk",
+        "libnative_java_math_sdk",
+        "libnative_json_sdk",
+        "libnative_layout_inflater_client",
+        "libnative_layout_transition_client",
+        "libnative_linear_layout_client",
+        "libnative_locale_client",
+        "libnative_locale_list_client",
+        "libnative_log_output_sdk",
+        "libnative_log_wtf_sdk",
+        "libnative_long_sdk",
+        "libnative_message_client",
+        "libnative_message_digest_sdk",
+        "libnative_monitor_client",
+        "libnative_notification_assistant_sdk",
+        "libnative_object_sdk",
+        "libnative_orientation_event_listener_client",
+        "libnative_outline_client",
+        "libnative_over_scroller_client",
+        "libnative_pending_intent_sdk",
+        "libnative_picture_sdk",
+        "libnative_print_writer_output_sdk",
+        "libnative_process_priority_client",
+        "libnative_rect_client",
+        "libnative_regex_client",
+        "libnative_relative_layout_client",
+        "libnative_remote_animation_client",
+        "libnative_activity_options_client",
+        "libnative_remote_transition_client",
+        "libnative_render_node_client",
+        "libnative_runtime_shutdown_client",
+        "libnative_screen_decorations_utils_sdk",
+        "libnative_settings_app_sdk",
+        "libnative_shared_preferences_client",
+        "libnative_simple_date_format_client",
+        "libnative_spannable_client",
+        "libnative_sparse_array_client",
+        "libnative_sqlite_runtime_client",
+        "libnative_stats_event_sdk",
+        "libnative_stats_manager_client",
+        "libnative_string_case_client",
+        "libnative_string_factory_sdk",
+        "libnative_string_format_client",
+        "libnative_surface_control_sdk",
+        "libnative_system_bar_utils_sdk",
+        "libnative_system_clock_client",
+        "libnative_system_properties_read_sdk",
+        "libnative_system_resources_client",
+        "libnative_system_time_client",
+        "libnative_systemui_shared",
+        "libnative_systemui_unfold",
+        "libnative_text_key_listener_client",
+        "libnative_text_layout_client",
+        "libnative_text_paint_client",
+        "libnative_text_utils_client",
+        "libnative_text_view_client",
+        "libnative_thread_abi",
+        "libnative_thread_client",
+        "libnative_thread_pool_executor_client",
+        "libnative_throwable_sdk",
+        "libnative_toast_sdk",
+        "libnative_touch_delegate_client",
+        "libnative_trace_client",
+        "libnative_typeface_client",
+        "libnative_uri_client",
+        "libnative_user_handle_sdk",
+        "libnative_value_animator_client",
+        "libnative_vibrator_reference",
+        "libnative_view_capture",
+        "libnative_view_client",
+        "libnative_view_configuration_client",
+        "libnative_view_root_impl_client",
+        "libnative_wallpaper_manager_client",
+        "libnative_window_client",
+        "libnative_window_layout_params_sdk",
+        "libnative_wm_shell_starting_window_listener",
+        "libonce_cell",
+
+        "libnative_input_method_service_navigation_sdk",
+        "libnative_process_user_handle_sdk",
+        "libnative_activity_info_query_sdk",
+        "libnative_package_manager_home_sdk",
+        "libnative_activity_task_manager_root_info_sdk",
+        "libnative_activity_task_manager_sdk",
+        "libnative_task_snapshot_sdk",
+        "libnative_transition_player_sdk",
+    ],
+    shared_libs: [
+        "libnative_framework_sdk",
+    ],
+    ld_flags: [
+        "-Wl,-z,defs",
+        "-Wl,-u,native_launcher3_instantiate_application_v2",
+        "-Wl,-u,native_launcher3_instantiate_activity_v2",
+        "-Wl,-u,native_launcher3_instantiate_provider_v2",
+    ],
+    compile_multilib: "64",
+    arch: {
+        x86_64: {
+            ld_flags: ["-Wl,--build-id=0x05443b1cc1cda2916b8dfcc5cfa1b2157a8c44675d596cc7ab8b6bae81648bff"],
+        },
+        arm64: {
+            ld_flags: ["-Wl,--build-id=0xcb4252878e77f3a3cddecc90b497eee185eb126a53c30eac00165be2f1fc806d"],
+        },
+        arm: {
+            enabled: false,
+        },
+        x86: {
+            enabled: false,
+        },
+        riscv64: {
+            enabled: false,
+        },
+    },
+    system_ext_specific: true,
+    relative_install_path: "launcher3/images",
+    installable: true,
+    visibility: ["//visibility:public"],
+}

@@ -1,0 +1,72 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// The observer half of AOSP's existing `content` service.  Package/permission/AMS access facts
+// and SyncManager scheduling remain mandatory injected owner edges; this library neither creates
+// a second ContentProvider registry nor publishes a Binder service by itself.
+rust_defaults {
+    name: "native_content_service_defaults",
+    crate_name: "native_content_service",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "liblog_rust",
+
+        "libnative_monitor_client",
+    ],
+    target: {
+        android: {
+            rustlibs: [
+
+                "libnative_decimal_parse",
+                "libnative_float_client",
+                "libnative_account_state",
+                "libnative_content_runtime",
+                "libnative_throwable_sdk",
+                "libnative_binder_failure_sdk",
+
+            ],
+            static_libs: ["libnative_content_sync_stats"],
+            shared_libs: ["libstatslog"],
+
+            dylibs: ["libnative_framework"],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_binder_process",
+                "libnative_content_runtime",
+                "libnative_handler_runtime",
+                "libnative_bundle",
+            ],
+        },
+    },
+}
+
+cc_library_static {
+    name: "libnative_content_sync_stats",
+    srcs: ["src/sync_stats.cpp"],
+    generated_headers: ["statslog.h"],
+    shared_libs: ["libstatslog"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_content_service",
+    prefer_rlib: false,
+    defaults: ["native_content_service_defaults"],
+    host_supported: true,
+    device_supported: false,
+}

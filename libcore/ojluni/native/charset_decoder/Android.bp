@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["libcore_license"], }
+rust_library_rlib {
+    name: "libnative_charset_decoder",
+    crate_name: "native_charset_decoder",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    target: {
+        android: {
+            dylibs: ["libnative_core_icu4j_native"],
+            rustlibs: ["libnative_charset_encoder", "libnative_throwable_print_abi"],
+        },
+        host: {
+            rustlibs: ["libnative_icu_charset_decoder_abi"],
+            shared_libs: ["libnative_icu_charset_decoder"],
+        },
+    },
+    visibility: ["//libcore:__subpackages__", "//frameworks/base:__subpackages__"],
+}

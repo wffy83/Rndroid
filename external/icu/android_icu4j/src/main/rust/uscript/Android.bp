@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["external_icu_license"], }
+
+// Original android.icu.lang.UScript fragment, folded into core-icu4j once.
+rust_library_rlib {
+    name: "libnative_icu_uscript",
+    crate_name: "native_icu_uscript",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.i18n"],
+    rustlibs: [
+        "libnative_utf16","libnative_icu_ulocale_owner_native", "libnative_locale_client",
+        "libnative_handler_failure_client", "libnative_throwable_sdk"],
+    shared_libs: ["libicuuc"],
+    visibility: ["//external/icu/android_icu4j:__subpackages__"],
+}

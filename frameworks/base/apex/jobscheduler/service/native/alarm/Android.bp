@@ -1,0 +1,74 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+cc_library_static {
+    name: "libnative_alarm_client_bridge",
+    srcs: ["src/client_bridge.cpp"],
+    export_include_dirs: ["include"],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libutils",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+}
+
+// Stateless SDK callback for the actual AlarmManager public listener API.
+rust_library_rlib {
+    name: "libnative_alarm_listener_sdk",
+    crate_name: "native_alarm_listener_sdk",
+    srcs: ["src/listener_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "//apex_available:anyapex"],
+    rustlibs: ["libnative_application_abi","libnative_handler_runtime","libbinder_rs","libnative_binder_failure_sdk"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// AlarmManager's sWrappers belong once to framework.jar, not the physical service directory.
+
+rust_library_rlib {
+    name: "libnative_alarm_manager_client",
+    crate_name: "native_alarm_manager_client",
+    srcs: ["src/manager_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_alarm_listener_sdk",
+        "libbinder_rs",
+        "libnative_binder_death",
+        "libnative_framework_binder_client",
+        "libnative_context_abi",
+        "libnative_pending_intent_client",
+        "libnative_power_manager_interface",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_log_output",
+    ],
+    static_libs: ["libnative_alarm_client_bridge"],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libc++",
+        "libutils",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+cc_library_static {
+    name: "libnative_alarm_stats_bridge",
+    srcs: ["src/stats_bridge.cpp"],
+    generated_headers: ["statslog.h"],
+    shared_libs: ["libstatslog"],
+    visibility: ["//frameworks/base/services/core/native/system_server"],
+}

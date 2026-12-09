@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+# SPDX-License-Identifier: Apache-2.0
+
+service zygote /system/bin/native_process_launcher64 --zygote --socket-name=native_zygote --abi-list=${ro.product.cpu.abilist64} --start-system-server
+    class main
+    priority -20
+    user root
+    group root readproc reserved_disk
+    socket native_zygote seqpacket 660 root system
+    seclabel u:r:zygote:s0
+    onrestart exec_background - system system -- /system/bin/vdc volume abort_fuse
+    onrestart write /sys/power/state on
+    # NOTE: If the wakelock name here is changed, then also update SystemSuspend.cpp.
+    onrestart write /sys/power/wake_lock zygote_kwl
+    onrestart restart audioserver
+    onrestart restart cameraserver
+    onrestart restart media
+    onrestart restart media.tuner
+    onrestart restart netd
+    onrestart restart wificond
+    task_profiles ProcessCapacityHigh MaxPerformance
+    critical window=${zygote.critical_window.minute:-off} target=zygote-fatal
+
+# Select the already-authorized Home path only for its explicit boot profile.
+on init && property:ro.boot.native_user_boot_integration=1
+    setprop debug.native_user_boot_integration 1
+
+# Explicit allocation diagnosis only (large requests by default). Run before the original zygote
+# exec so bionic can install its existing malloc_debug hooks before any fork.
+# Only explicitly selected processes receive dump signals; no heap bytes are read.
+on post-fs-data && property:ro.boot.native_large_alloc_debug=1
+    setprop libc.debug.malloc.program native_process_launcher64
+    setprop libc.debug.malloc.options "bt=32 ${ro.boot.native_alloc_filter:-bt_min_sz}=${ro.boot.native_alloc_size:-262144} bt_dmp_pre=/data/system/native-large-${ro.boot.native_large_alloc_run}"

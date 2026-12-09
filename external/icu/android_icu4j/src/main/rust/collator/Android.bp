@@ -1,0 +1,38 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["external_icu_license"],
+}
+
+// Original owner/API fragment; folded into its existing shared artifact, never installed alone.
+rust_library_rlib {
+    name: "libnative_icu_collator",
+    crate_name: "native_icu_collator",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.i18n",
+    ],
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_icu_ulocale_owner_native",
+        "libnative_icu_locale_id",
+        "libnative_locale_client",
+        "libnative_handler_failure_client",
+        "libnative_thread_abi",
+        "libnative_throwable_sdk",
+    ],
+    cfgs: ["native_icu_date_core"],
+    shared_libs: [
+        "libicui18n",
+        "libicuuc",
+    ],
+    visibility: [
+        "//external/icu/android_icu4j:__subpackages__",
+    ],
+}

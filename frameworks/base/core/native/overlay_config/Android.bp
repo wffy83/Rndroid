@@ -1,0 +1,44 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_overlay_config",
+    crate_name: "native_overlay_config",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_apex_info",
+        "libnative_package_parsing",
+        "libnative_package_partitions",
+        "libxml_rust",
+    ],
+    static_libs: ["libnative_overlay_config_idmap_bridge"],
+    shared_libs: [
+        "libandroidfw",
+        "libbase",
+        "libc++",
+        "liblog",
+        "libutils",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// OverlayConfig's existing idmap2 invocation boundary. No Package service state is linked here.
+cc_library_static {
+    name: "libnative_overlay_config_idmap_bridge",
+    srcs: ["src/idmap_bridge.cpp"],
+    export_include_dirs: ["include"],
+    shared_libs: [
+        "libandroidfw",
+        "libbase",
+        "libc++",
+        "liblog",
+        "libutils",
+    ],
+}

@@ -1,0 +1,83 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+// Original Float API exception constructor path, inside core-oj; arithmetic
+// readers retain their existing pure FloatingDecimal dependency graph.
+rust_library_rlib {
+    name: "libnative_float_parse_client", crate_name: "native_float_parse_client",
+    srcs: ["src/typed_client.rs"], edition: "2021", prefer_rlib: false,
+    rustlibs: ["libnative_handler_runtime"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+rust_defaults {
+    name: "native_floating_decimal_owner_defaults",
+    crate_name: "native_floating_decimal",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    compile_multilib: "both",
+    prefer_rlib: false,
+    rustlibs: ["libnum_bigint", "libnative_utf16"],
+}
+
+// One device implementation, included in the original core-oj artifact.
+rust_library_rlib {
+    name: "libnative_floating_decimal",
+    defaults: ["native_floating_decimal_owner_defaults"],
+    target: { android: { rustlibs: [] } },
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.art", "com.android.art.debug"],
+    visibility: [
+        "//libcore:__subpackages__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+}
+
+// Host clients use the same canonical Android API, never a second device runtime.
+rust_ffi_shared {
+    name: "libnative_floating_decimal_host",
+    defaults: ["native_floating_decimal_owner_defaults"],
+    host_supported: true,
+    device_supported: false,
+}
+
+rust_library_rlib {
+    name: "libnative_float_sdk",
+    crate_name: "native_float_sdk",
+    srcs: ["src/sdk.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "//apex_available:anyapex"],
+    target: {
+        android: {
+            shared_libs: ["libnative_framework_sdk"],
+        },
+        host: {
+            shared_libs: ["libnative_floating_decimal_host"],
+        },
+    },
+    visibility: ["//visibility:public"],
+}
+
+rust_library_rlib {
+    name: "libnative_float_client",
+    defaults: ["native-core-sdk-floor-defaults"],
+    crate_name: "native_float_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: ["libnative_float_sdk"],
+    apex_available: ["//apex_available:platform", "com.android.art", "com.android.art.debug"],
+    visibility: [
+        "//packages/modules/ConfigInfrastructure/framework/native:__pkg__",
+        "//frameworks/base:__subpackages__",
+        "//libcore:__subpackages__",
+    ],
+}

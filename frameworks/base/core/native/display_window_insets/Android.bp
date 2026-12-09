@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+// Original IDisplayWindowInsetsController class owner, carried only in Frame.
+// Stateless APP Android API view; no Binder/state engine is copied into SystemUI.
+rust_library_rlib {
+    name: "libnative_display_window_insets_sdk",
+    crate_name: "native_display_window_insets_sdk",
+    srcs: ["src/sdk.rs"],
+    edition: "2021", prefer_rlib: false,
+    rustlibs: ["libnative_application_abi", "libnative_handler_runtime", "libnative_insets_source_control_sdk"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

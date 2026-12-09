@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+// Original android.window.SplashScreenView class owner, folded into the existing
+// one Framework product; the inflater constructs it, so it does not depend on it.
+
+genrule {
+    name: "native_splash_screen_view_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["splash_screen_view_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) --resource=layout/splash_screen_view=SPLASH_SCREEN_VIEW --resource=id/splashscreen_icon_view=SPLASHSCREEN_ICON_VIEW --resource=id/splashscreen_branding_view=SPLASHSCREEN_BRANDING_VIEW",
+}

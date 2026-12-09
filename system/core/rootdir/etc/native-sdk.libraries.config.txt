@@ -1,0 +1,3 @@
+# Existing Native APP C providers in their current system domain. This list does
+# not admit their private dependencies or introduce any new C ABI.
+public system libnative_framework.dylib.so:libnative_locale.so:libnative_platform_string.so:libnative_stack_capture.so:libnative_process_signal.so

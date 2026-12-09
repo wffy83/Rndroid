@@ -1,0 +1,51 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_static_property_abi",
+    crate_name: "native_static_property_abi",
+    srcs: ["src/abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    visibility: [
+        "//frameworks/base/core/native/framework:__pkg__",
+        ":__pkg__",
+        "//libcore/ojluni/native/unix_file_system:__pkg__",
+        "//libcore:__subpackages__",
+    ],
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art", "com.android.art.debug",
+    ],
+    min_sdk_version: "34",
+}
+
+// The original Host-only provider; no device class DSO is emitted.
+rust_ffi_shared {
+    name: "libnative_static_property_host",
+    crate_name: "native_static_property",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libonce_cell",
+        "libnative_static_property_abi",
+        "libnative_properties_abi",
+        "libnative_system_property_object_abi",
+    ],
+    shared_libs: [
+        "libnative_properties_host",
+        "libnative_system_property_object_host",
+    ],
+    visibility: [
+        "//visibility:public",
+    ],
+    device_supported: false,
+}

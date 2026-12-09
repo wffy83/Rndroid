@@ -1,0 +1,210 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_log_stack_trace",
+    crate_name: "native_log_stack_trace",
+    srcs: ["src/stack_trace.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_throwable_print_abi",
+        "libnative_fast_print_writer",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Pure Log.e(String,String) API transport; all record/error behavior stays in Framework.
+rust_library_rlib {
+    name: "libnative_log_sdk",
+    crate_name: "native_log_sdk",
+    srcs: ["src/sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "//apex_available:anyapex",
+    ],
+    rustlibs: [
+        "libnative_utf16","libnative_handler_runtime"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// Stateless access to the existing liblog owner; no second logger or global registry.
+rust_library {
+    name: "libnative_log_println",
+    target: {
+        android: {
+            dylib: {
+                enabled: false,
+            },
+            rustlibs: [
+                "libnative_throwable_sdk",
+                "libnative_handler_runtime",
+                "libnative_thread_abi",
+                "libnative_throwable_print_abi",
+                "libnative_throwable_text_abi",
+            ],
+            shared_libs: [
+                "libnative_stack_capture",
+                "libnative_framework_sdk",
+            ],
+        },
+    },
+    crate_name: "native_log_println",
+    srcs: ["src/println.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    whole_static_libs: ["libnative_log_cpp_bridge"],
+    shared_libs: [
+        "liblog",
+        "libnative_platform_string",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//packages/modules/StatsD/framework/native/stats_manager:__pkg__",
+        "//packages/modules/StatsD/service/native:__pkg__",
+        "//frameworks/base:__subpackages__",
+        "//packages/modules/StatsD:__subpackages__",
+    ],
+}
+
+// Log's original printlns/ImmediateLogWriter layer; cuts the FastPrintWriter stacktrace cycle.
+rust_library_rlib {
+    name: "libnative_log_lines",
+    crate_name: "native_log_lines",
+    srcs: ["src/lines.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    target: { android: {
+            dylibs: ["libnative_framework"],
+        rustlibs: ["libnative_throwable_sdk", "libnative_handler_runtime"],
+    } },
+    rustlibs: ["libnative_utf16", "libnative_log_println", "libnative_line_break_buffered_writer",
+        "libnative_throwable_print_abi", "libnative_throwable_text_abi"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_log_output",
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+            rustlibs: [
+                "libnative_throwable_sdk",
+                "libnative_handler_runtime",
+                "libnative_thread_abi",
+            ],
+        },
+    },
+    host_supported: true,
+    crate_name: "native_log_output",
+    srcs: ["src/output.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_log_lines",
+        "libnative_log_println",
+        "libnative_log_stack_trace",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+    ],
+    shared_libs: ["liblog"],
+
+    visibility: ["//visibility:public"],
+}
+
+rust_library_rlib {
+    name: "libnative_log_wtf",
+    target: {
+        android: {
+            rustlibs: ["libnative_handler_runtime", "libnative_throwable_sdk"],
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_throwable_text_host",
+            ],
+        },
+    },
+    host_supported: true,
+    crate_name: "native_log_wtf",
+    srcs: ["src/wtf.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_log_output",
+        "libnative_log_println",
+        "libnative_runtimeinit_wtf_client",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+    ],
+    shared_libs: [
+        "libnative_stack_capture",
+    ],
+
+    visibility: ["//visibility:public"],
+}
+
+// Pure Android API clients; business/logging/error state stays in Framework.
+rust_library_rlib {
+    name: "libnative_log_output_sdk",
+    crate_name: "native_log_output",
+    srcs: ["src/sdk_output.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.tethering",
+    ],
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_handler_failure_client",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_sdk",
+    ],
+    shared_libs: [
+        "liblog",
+        "libnative_platform_string",
+        "libnative_framework_sdk",
+    ],
+    visibility: ["//visibility:public"],
+}
+
+rust_library_rlib {
+    name: "libnative_log_wtf_sdk",
+    crate_name: "native_log_wtf",
+    srcs: ["src/sdk_wtf.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.tethering",
+    ],
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_handler_runtime",
+        "libnative_throwable_print_abi",
+        "libnative_log_output_sdk",
+    ],
+    shared_libs: [
+        "libnative_framework_sdk",
+    ],
+    visibility: ["//visibility:public"],
+}

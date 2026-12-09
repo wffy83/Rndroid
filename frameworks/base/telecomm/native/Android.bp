@@ -1,0 +1,102 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+aidl_interface {
+    name: "native_telecom_loader_aidl",
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: ["aidl/com/android/internal/telecom/ITelecomLoader.aidl"],
+    backend: {
+        java: {
+            enabled: false,
+        },
+        cpp: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+cc_library_static {
+    name: "libnative_telecom_sim_query_transport",
+    srcs: ["src/sim_query.cpp"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    cpp_std: "c++17",
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libutils",
+        "libc++",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_telecom_manager",
+    crate_name: "native_telecom_manager",
+    srcs: ["src/manager_owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    features: ["owner"],
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_throwable_sdk",
+        "libbinder_rs",
+        "libnative_binder_death",
+        "libnative_log_output",
+        "libnative_framework_service_manager_client",
+        "libonce_cell",
+        "libnative_handler_runtime",
+        "libnative_intent",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_log_wtf",
+        "libnative_application_client",
+        "libnative_application_abi",
+    ],
+    static_libs: ["libnative_telecom_sim_query_transport"],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libutils",
+        "libc++",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_telecom_manager_client",
+    crate_name: "native_telecom_manager_client",
+    srcs: ["src/manager_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_binder_death",
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_intent",
+    ],
+    shared_libs: [],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_telecom_manager"],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}

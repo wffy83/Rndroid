@@ -1,0 +1,11 @@
+NATIVE_MONITOR {
+  global:
+    native_monitor_create; # systemapi
+    native_monitor_destroy; # systemapi
+    native_monitor_enter; # systemapi
+    native_monitor_exit; # systemapi
+    native_monitor_is_held_by_current_thread; # systemapi
+    native_monitor_wait; # systemapi
+    native_monitor_notify; # systemapi
+  local: *;
+};

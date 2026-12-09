@@ -1,0 +1,99 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// Java-only callback AIDL's reached Network Parcelable wire; Binder ownership remains
+// with the original libbinder/Framework callback service path.
+cc_library_static {
+    name: "libnative_tethering_event_callback_bridge",
+    srcs: ["bridge.cpp"],
+    header_libs: ["libnative_parcel_string_sdk_headers"],
+    shared_libs: [
+        "libnative_framework_sdk",
+        "libbinder_ndk",
+        "liblog",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fexceptions",
+    ],
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.tethering"],
+    visibility: [":__pkg__"],
+
+    target: {
+        android: {
+            shared_libs: ["libnative_framework_binder_dispatch#1"],
+        },
+
+        host: {
+            shared_libs: ["libnative_framework_binder_dispatch"],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_tethering_manager",
+    target: {
+        host: {
+            shared_libs: [
+                "libnative_framework_binder_dispatch",
+                "libnative_core_oj_legacy_link_host",
+            ],
+        },
+    },
+    crate_name: "native_tethering_manager",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_binder_failure_sdk",
+        "libnative_framework_exception_sdk",
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_framework_service_manager_client",
+        "libnative_handler_runtime",
+        "libnative_monitor_client",
+        "libnative_thread_client",
+        "libnative_log_output_sdk",
+        "libnative_log_wtf_sdk",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_throwable_sdk",
+    ],
+    shared_libs: [
+        "libbinder_ndk",
+    ],
+    static_libs: ["libnative_tethering_event_callback_bridge"],
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.tethering"],
+    visibility: [
+        "//frameworks/base/core/native/framework",
+        "//packages/modules/Connectivity:__subpackages__",
+    ],
+}
+
+// The public SDK retains the APEX-owned Manager; it contains no connector/map/thread state.
+rust_library_rlib {
+    name: "libnative_tethering_manager_client",
+    crate_name: "native_tethering_manager_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.tethering"],
+    shared_libs: ["libnative_framework_sdk"],
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_framework_service_manager_client",
+    ],
+    visibility: ["//visibility:public"],
+}

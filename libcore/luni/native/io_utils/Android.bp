@@ -1,0 +1,159 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_io_utils_input_abi",
+    crate_name: "native_io_utils_input_abi",
+    srcs: ["src/input_abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_block_guard_abi",
+        "libnative_throwable_text_abi",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//libcore/ojluni/native/file_input_stream:__pkg__",
+        "//libcore:__subpackages__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art", "com.android.art.debug",
+    ],
+    min_sdk_version: "34",
+}
+
+rust_library_rlib {
+    name: "libnative_io_utils_output_abi",
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.configinfrastructure",
+        "com.android.tethering",
+        "com.android.art", "com.android.art.debug",
+        "com.android.i18n",
+    ],
+    crate_name: "native_io_utils_output_abi",
+    srcs: ["src/output_abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_block_guard_abi",
+        "libnative_throwable_text_abi",
+    ],
+    visibility: [
+        "//visibility:public",
+    ],
+}
+
+// Independent descriptor surface: existing FileReader result consumers do not acquire a new
+// Rust metadata dependency merely because FileInputStream needs its original ownership calls.
+rust_library_rlib {
+    name: "libnative_io_utils_descriptor_abi",
+    crate_name: "native_io_utils_descriptor_abi",
+    srcs: ["src/descriptor_abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_thread_abi",
+        "libnative_throwable_text_abi",
+        "libnative_block_guard_os_abi",
+    ],
+    shared_libs: [],
+    visibility: [
+        "//libcore/luni/native/block_guard_os:__pkg__",
+        "//libcore/ojluni/native/file_channel:__pkg__",
+        "//libcore/ojluni/native/file_input_stream:__pkg__",
+        "//libcore/ojluni/native/file_output_stream:__pkg__",
+        "//libcore:__subpackages__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_io_utils_host",
+            ],
+        },
+    },
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art", "com.android.art.debug",
+    ],
+    min_sdk_version: "34",
+}
+
+// Stateless result/ownership declarations; all I/O and policy state stay in shared owners.
+rust_library_rlib {
+    name: "libnative_io_utils_abi",
+    crate_name: "native_io_utils_abi",
+    srcs: ["src/abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: ["libnative_block_guard_abi"],
+    visibility: [
+        "//libcore/ojluni/native/file_output_stream:__pkg__",
+        ":__pkg__",
+        "//libcore/ojluni/native/timezone:__pkg__",
+        "//libcore/ojluni/native/file_channel:__pkg__",
+        "//libcore/ojluni/native/file_input_stream:__pkg__",
+        "//external/icu/android_icu4j/src/main/rust:__subpackages__",
+        "//frameworks/base:__subpackages__",
+        "//libcore:__subpackages__",
+    ],
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art", "com.android.art.debug",
+    ],
+    min_sdk_version: "34",
+}
+
+
+// The original Host-only provider; no device class DSO is emitted.
+rust_ffi_shared {
+    name: "libnative_io_utils_host",
+    crate_name: "native_io_utils",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_block_guard_abi",
+        "libnative_block_guard_os_abi",
+        "libnative_io_utils_abi",
+        "libnative_io_utils_output_abi",
+        "libnative_io_utils_input_abi",
+        "libnative_file_descriptor_abi",
+        "liblibc",
+        "libnative_errno_exception_message",
+        "libnative_thread_abi",
+        "libnative_throwable_text_abi",
+        "libnative_throwable_print_abi",
+    ],
+    shared_libs: [
+        "libnative_block_guard_os_host",
+        "libnative_file_descriptor_host",
+        "libandroidio",
+        "libnative_string_utf8",
+        "libnative_throwable_text_host",
+        "libnative_stack_capture",
+    ],
+    visibility: [
+        "//visibility:public",
+    ],
+    device_supported: false,
+}

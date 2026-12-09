@@ -1,0 +1,48 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+soong_config_module_type_import {
+    from: "external/icu/android_icu4j/src/main/rust/ulocale/Android.bp",
+    module_types: ["native_icu_ulocale_rust_defaults"],
+}
+
+package { default_applicable_licenses: ["external_icu_license"], }
+rust_library_rlib {
+    name: "libnative_icu_grego_abi",
+    defaults: ["native-icu-shared-std-defaults"],
+    crate_name: "native_icu_grego_abi",
+    srcs: ["src/abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    visibility: ["//external/icu/android_icu4j/src/main/rust:__subpackages__"],
+}
+rust_ffi_static {
+    name: "libnative_icu_grego_owner",
+    crate_name: "native_icu_grego_owner",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    host_supported: true,
+    compile_multilib: "both",
+    flags: ["-C lto=off"],
+    prefer_rlib: true,
+    rustlibs: ["libnative_icu_grego_abi"],
+    visibility: ["//external/icu/android_icu4j:__pkg__"],
+}
+
+// The same stateless owner is folded once into the Native I18n Rust product.
+// Host/reference keep the original C-staticlib consumer above.
+rust_library_rlib {
+    name: "libnative_icu_grego_owner_native",
+    crate_name: "native_icu_grego_owner",
+    defaults: ["native-icu-date-owner-rlib-defaults", "native-icu-shared-std-defaults"],
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    compile_multilib: "both",
+    flags: ["-C lto=off"],
+    prefer_rlib: true,
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.i18n"],
+    rustlibs: ["libnative_icu_grego_abi"],
+    visibility: ["//external/icu/android_icu4j:__subpackages__"],
+}

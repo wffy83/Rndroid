@@ -1,0 +1,29 @@
+Native ToDo MVP
+Copyright (c) 2026 wffy@hotmail.com for the original Native Android contributions.
+
+This application ports the Apache-2.0 ToDo MVP app from Android Architecture
+Samples. The Java and resource baseline is available at
+https://github.com/android/architecture-samples/tree/30f7c5a16bb0854e003530e81403e922e745d311/todoapp/app/src/main.
+The upstream copyright and license statements are retained in LICENSE and in
+the affected source files.
+
+The following resources are reproduced from that baseline under Apache-2.0:
+
+  res/drawable/ic_add.xml
+  res/drawable/ic_done.xml
+  res/drawable/ic_edit.xml
+  res/drawable/ic_filter_list.xml
+  res/drawable/ic_menu.xml
+  res/mipmap-hdpi/ic_launcher_mark.png
+  res/mipmap-mdpi/ic_launcher_mark.png
+  res/mipmap-xhdpi/ic_launcher_mark.png
+  res/mipmap-xxhdpi/ic_launcher_mark.png
+  res/mipmap-xxxhdpi/ic_launcher_mark.png
+  res/values/strings.xml
+
+The five launcher-mark PNG files were renamed from ic_launcher.png for use
+with the adaptive icon. Their image contents are unchanged.
+
+The arrow-back and more-vertical vector resources adapt Material Design icons
+by Google under Apache-2.0.
+https://github.com/google/material-design-icons

@@ -1,0 +1,108 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+genrule {
+    name: "native_input_configuration_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["input_configuration_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "config_virtualKeyQuietTimeMillis config_useDevInputEventForAudioJack " +
+        "config_doubleTouchGestureEnableFile config_enableStylusPointerIcon " +
+        "select_keyboard_layout_notification_message select_keyboard_layout_notification_title " +
+        "select_multiple_keyboards_layout_notification_title keyboard_layout_notification_multiple_selected_title " +
+        "keyboard_layout_notification_multiple_selected_message keyboard_layout_notification_selected_title " +
+        "keyboard_layout_notification_one_selected_message keyboard_layout_notification_two_selected_message " +
+        "keyboard_layout_notification_three_selected_message keyboard_layout_notification_more_than_three_selected_message " +
+        "ic_settings_language system_notification_accent_color config_tintNotificationActionButtons config_enableNightMode",
+}
+
+// Narrow, synchronous representation transfer from the translated InputManagerService
+// callback to AOSP's existing InputReaderConfiguration. No second reader or policy cache.
+cc_library_static {
+    name: "libnative_input_reader_configuration_bridge",
+    srcs: [
+        "src/reader_configuration.cpp",
+        "src/policy_state.cpp",
+    ],
+    export_include_dirs: ["include"],
+    header_libs: [
+        "libinputflinger_headers",
+        "libinputdispatcher_headers",
+    ],
+    shared_libs: [
+        "libbase",
+        "libinput",
+        "libinputflinger_base",
+        "liblog",
+        "libutils",
+        "libui",
+        "libbinder",
+    ],
+    cpp_std: "c++20",
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    visibility: [":__pkg__", "//frameworks/base/services/core/native/system_server:__pkg__"],
+}
+
+// Mechanical C++ NativeInputManager constructor over the original inputflinger.
+// Most callback methods reached only after Input.start remain explicit diagnostics;
+// the normal product currently constructs this owner but cannot start input yet.
+cc_library_static {
+    name: "libnative_input_manager_owner",
+    srcs: ["src/native_manager.cpp"],
+    export_include_dirs: ["include"],
+    include_dirs: [
+        "frameworks/base/core/native/handler/include",
+        "frameworks/base/libs",
+    ],
+    header_libs: [
+        "libnative_input_application_handle_headers",
+        "libinputflinger_headers",
+        "libinputdispatcher_headers",
+    ],
+    static_libs: ["libnative_power_manager_backend"],
+    shared_libs: [
+        "android.hardware.input.processor-V1-ndk",
+        "libbase",
+        "libbinder",
+        "libbinder_ndk",
+        "libcutils",
+        "libgui",
+        "libhwui",
+        "libinput",
+        "libinputflinger",
+        "libinputservice",
+        "liblog",
+        "libui",
+        "libutils",
+    ],
+    cpp_std: "c++20",
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+    ],
+    visibility: [":__pkg__", "//frameworks/base/services/core/native/system_server:__pkg__"],
+
+    target: {
+        android: {
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            shared_libs: ["libnative_handler_runtime_owner_host"],
+        },
+    },
+}
+
+// InputManagerService's ConfigurationProcessor and association owner. This is linked only
+// into system_server with the Input owner; it is not a second inputflinger or a client cache.

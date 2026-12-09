@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["Android-Apache-2.0"], }
+
+// Handle-only client: no capability algorithm or mutable owner state is linked into consumers.
+rust_library_rlib {
+    name: "libnative_network_request_client",
+    crate_name: "native_network_request_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libbinder_rs", "libnative_bundle_object_client", "libnative_bundle_object_abi"],
+    shared_libs: ["libnative_framework_sdk"],
+
+    visibility: ["//visibility:public"],
+
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "//apex_available:anyapex"],
+}

@@ -1,0 +1,8 @@
+NATIVE_ICU_DATE_SYMBOLS_ENGINE {
+  global:
+    native_icu_date_symbols_engine_create; # apex
+    native_icu_date_symbols_engine_strings; # apex
+    native_icu_date_symbols_engine_release; # apex
+  local:
+    *;
+};

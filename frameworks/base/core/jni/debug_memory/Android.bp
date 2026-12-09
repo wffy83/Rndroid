@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_core_jni_license"], }
+
+// android.os.Debug's original smaps/memtrack implementation.
+cc_library {
+    name: "libnative_debug_memory",
+    srcs: ["DebugMemory.cpp", "get_pss.cpp", "ProcessMemory.cpp"],
+    cflags: ["-Wall", "-Werror"],
+    whole_static_libs: ["libnative_debug_cpp_bridge"],
+    required: ["libmemtrack"],
+    shared_libs: ["libbase", "libdl", "liblog", "libmeminfo", "libvintf",
+        "libmemunreachable", "libdebuggerd_client", "libnative_platform_string"],
+    include_dirs: ["system/memory/libmemtrack/include"],
+    export_include_dirs: ["."],
+}

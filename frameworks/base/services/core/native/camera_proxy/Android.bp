@@ -1,0 +1,31 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+genrule {
+    name: "native_camera_proxy_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["camera_proxy_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) config_foldedDeviceStates",
+}
+
+cc_library_static {
+    name: "libnative_camera_proxy_binder_bridge",
+    srcs: ["src/binder_bridge.cpp"],
+    shared_libs: [
+        "libbinder",
+        "libcamera_client",
+        "liblog",
+        "libutils",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    visibility: [":__pkg__", "//frameworks/base/services/core/native/system_server"],
+}

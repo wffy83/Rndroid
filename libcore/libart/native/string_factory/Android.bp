@@ -1,0 +1,39 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+// Rust SDK representation utility only: no Java String state, ABI or installed
+// library. Each final Rust artifact shares one non-generic str conversion body.
+rust_library_rlib {
+    name: "libnative_utf16",
+    crate_name: "native_utf16",
+    srcs: ["src/utf16.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    min_sdk_version: "30",
+    apex_available: ["//apex_available:platform", "//apex_available:anyapex"],
+    visibility: ["//visibility:public"],
+}
+
+// Original StringFactory fragment. The decoder stays with shared core-libart.
+
+// Only original String API representations are linked into APP clients.
+rust_library_rlib {
+    name: "libnative_string_factory_sdk",
+    crate_name: "native_string_factory_sdk",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: ["libnative_handler_runtime",
+        "libnative_throwable_sdk",
+    ],
+    shared_libs: [
+        "libnative_framework_sdk",
+    ],
+    visibility: ["//visibility:public"],
+}

@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_factory_test",
+    crate_name: "native_factory_test",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+
+    prefer_rlib: false,
+    host_supported: true,
+    target: {android: {rustlibs: ["libnative_ro_system_properties", "libnative_system_properties_values_owner", "libnative_handler_runtime"]}},
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}

@@ -1,0 +1,107 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_file_channel_abi",
+    crate_name: "native_file_channel_abi",
+    srcs: ["src/abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_thread_abi",
+        "libnative_throwable_text_abi",
+    ],
+    visibility: ["//libcore:__subpackages__", "//frameworks/base:__subpackages__", "//external/icu/android_icu4j/src/main/rust:__subpackages__"],
+}
+
+rust_ffi_shared {
+    dylibs: ["libnative_core_libart"],
+    name: "libnative_file_channel",
+    crate_name: "native_file_channel",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    device_supported: false,
+    rustlibs: [
+        "libnative_sun_misc_cleaner",
+        "libnative_file_channel_abi",
+        "libnative_file_channel_threads",
+        "libnative_thread_abi",
+        "libnative_file_descriptor_abi",
+        "libnative_monitor_client",
+        "libnative_direct_buffer_abi",
+        "libnative_thread_client",
+        "libnative_throwable_text_abi",
+        "libnative_throwable_print_abi",
+        "libnative_block_guard_abi",
+    ],
+    shared_libs: [
+        "libnative_direct_buffer",
+        "liblog",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//libcore/ojluni/native/file_input_stream:__pkg__",
+        "//external/icu/android_icu4j/src/main/rust:__subpackages__",
+    ],
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_file_descriptor_host",
+                "libnative_throwable_text_host",
+                "libnative_stack_capture",
+            ],
+        },
+    },
+}
+
+// Same sun.nio.ch channel and per-instance locks, folded once into CoreOj on device.
+
+// NativeThreadSet belongs to the original sun.nio.ch FileChannel implementation. Each channel
+// has its own operation set; thread identity, monitor state and signals stay in shared owners.
+rust_library_rlib {
+    name: "libnative_file_channel_threads",
+    crate_name: "native_file_channel_threads",
+    srcs: ["src/native_thread_set.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_monitor_client",
+        "libnative_thread_client",
+        "libnative_thread_abi",
+        "libnative_block_guard_abi",
+    ],
+    shared_libs: [
+        "libnative_nio_thread",
+        "libnative_nio_file",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base/core/native/framework:__pkg__",
+        "//libcore/native/artifact/core_oj:__pkg__",
+    ],
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_block_guard_host",
+            ],
+        },
+    },
+}

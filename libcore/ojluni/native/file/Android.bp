@@ -1,0 +1,139 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+// File values may be held by consumers; normalization runs in the one UnixFileSystem DSO.
+rust_library_rlib {
+    target: {
+        android: {
+            shared_libs: ["libnative_framework_sdk"],
+        },
+        host: { shared_libs: ["libnative_core_oj_sdk"] },
+    },
+    name: "libnative_file_path_client",
+    crate_name: "native_file_path_client",
+    srcs: [
+        "src/sdk.rs",
+    ],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_throwable_reference_sdk",
+        "libnative_handler_runtime",
+        "libnative_thread_abi",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+    ],
+    visibility: [
+        "//visibility:public",
+    ],
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.tethering",
+        "com.android.art", "com.android.art.debug",
+    ],
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_file_system_client",
+    crate_name: "native_file_system_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    shared_libs: [],
+    visibility: ["//frameworks/base:__subpackages__"],
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_core_oj_legacy_link_host",
+            ],
+        },
+    },
+}
+
+// The original Host-only provider; no device class DSO is emitted.
+rust_ffi_shared {
+    name: "libnative_file_system_host",
+    crate_name: "native_file_system",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_file_path_owner",
+        "libnative_unix_file_system_abi",
+    ],
+    dylibs: [
+        "libnative_unix_file_system_host",
+    ],
+    visibility: [
+        "//visibility:public",
+    ],
+    device_supported: false,
+}
+
+// Canonical original path owner; SDK clients never contain normalization/state.
+rust_library_rlib {
+    name: "libnative_file_path_owner",
+    crate_name: "native_file_path_owner",
+    srcs: ["src/path.rs"],
+    edition: "2021",
+    host_supported: true,
+    device_supported: false,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_unix_file_system_abi",
+        "libnative_thread_abi",
+        "libnative_throwable_print_abi",
+    ],
+    visibility: [
+        "//frameworks/base/core/native/framework:__pkg__",
+        "//libcore:__subpackages__",
+    ],
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art", "com.android.art.debug",
+    ],
+    target: {
+        host: {
+            dylibs: ["libnative_unix_file_system_host"],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_file_sdk_owner",
+    crate_name: "native_file_sdk_owner",
+    srcs: ["src/sdk_owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.art", "com.android.art.debug"],
+    rustlibs: [
+        "libnative_file_path_owner",
+        "libnative_file_path_client",
+        "libnative_handler_runtime",
+        "libnative_thread_abi",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_unix_file_system_abi",
+        "libnative_throwable_sdk",
+    ],
+    host_supported: true,
+    device_supported: false,
+    visibility: ["//libcore:__subpackages__"],
+}

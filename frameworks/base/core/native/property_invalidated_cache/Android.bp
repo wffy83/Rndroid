@@ -1,0 +1,99 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_property_invalidated_cache_client",
+    crate_name: "native_property_invalidated_cache_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    rustlibs: ["libnative_system_properties_write"],
+    shared_libs: [],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_property_invalidated_cache_host"],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Stateless access to the existing libc property area and libbase parsing/writing.
+cc_library_static {
+    name: "libnative_property_cache_properties",
+    host_supported: true,
+    srcs: ["properties.cpp"],
+    shared_libs: ["libbase"],
+}
+
+// A single Framework owner holds cache instances, name disabling and cork state. Consumers
+// must use its C boundary rather than statically linking an independent copy of the globals.
+rust_library_rlib {
+    name: "libnative_property_invalidated_cache",
+    crate_name: "native_property_invalidated_cache",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    rustlibs: [
+        "libhashlink",
+        "libonce_cell",
+        "librand",
+        "libnative_log_output",
+        "libnative_handler_runtime",
+        "libnative_system_properties_write",
+        "libnative_thread_client",
+        "libnative_thread_abi",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+    ],
+    static_libs: ["libnative_property_cache_properties"],
+    shared_libs: [
+        "libbase",
+        "libc++",
+        "liblog",
+    ],
+
+    target: {
+        android: {
+            rustlibs: ["libnative_system_properties_values_owner"],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_ffi_shared {
+    name: "libnative_property_invalidated_cache_host",
+    crate_name: "native_property_invalidated_cache",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    host_supported: true,
+    rustlibs: [
+        "libhashlink",
+        "libonce_cell",
+        "librand",
+        "libnative_log_output",
+        "libnative_handler_runtime",
+        "libnative_system_properties_write",
+        "libnative_thread_client",
+        "libnative_thread_abi",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+    ],
+    static_libs: ["libnative_property_cache_properties"],
+    shared_libs: [
+        "libbase",
+        "libc++",
+        "liblog",
+    ],
+
+    device_supported: false,
+}

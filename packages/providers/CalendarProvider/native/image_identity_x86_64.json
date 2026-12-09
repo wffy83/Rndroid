@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "package_name": "com.android.providers.calendar",
+  "selected_isa": "x86_64",
+  "image_id_hex": "90517f0b313f46f29e642c4898e6ab06c1a01340f85b4bc797d33171d57be949",
+  "install_path": "/system/lib64/libnative_calendar_provider_image.so",
+  "package_code_path": "/system/priv-app/CalendarProvider",
+  "apk_install_path": "/system/priv-app/CalendarProvider/CalendarProvider.apk",
+  "launcher_runtime_path": "/system/lib64/libnative_app_process_image.so"
+}

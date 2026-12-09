@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["Android-Apache-2.0"], }
+
+rust_library_rlib {
+    name: "libnative_connectivity_manager_client",
+    crate_name: "native_connectivity_manager_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libbinder_rs", "libnative_application_abi", "libnative_context_abi",
+        "libnative_handler_runtime", "libnative_network_client", "libnative_network_request_client"],
+    shared_libs: ["libnative_framework_sdk"],
+
+    visibility: ["//visibility:public"],
+
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "//apex_available:anyapex"],
+}

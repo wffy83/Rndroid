@@ -1,0 +1,201 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Framework ActivityManager's service Singleton, not the system-server AMS authority.
+rust_library_rlib {
+    name: "libnative_activity_manager_platform_client",
+    crate_name: "native_activity_manager_platform_client",
+    srcs: ["src/platform_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_activity_manager_framework_client",
+        "libnative_binder_death",
+        "libnative_binder_failure_sdk",
+        "libnative_framework_binder_client",
+        "libnative_handler_runtime",
+        "libnative_parcel_owner",
+        "libnative_throwable_sdk",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Framework ActivityManager's service Singleton, not the system-server AMS authority.
+rust_library_rlib {
+    name: "libnative_activity_manager_framework",
+    crate_name: "native_activity_manager_framework",
+    srcs: ["src/service.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libonce_cell",
+        "librustutils",
+        "libnative_build_time",
+        "libnative_application_abi",
+        "libnative_context_abi",
+        "libparking_lot",
+        "libnative_framework_service_manager_client",
+    ],
+    shared_libs: [
+        "libbinder_ndk",
+    ],
+
+    target: {
+        android: {
+            rustlibs: [
+                "libnative_framework_service_manager",
+                "libnative_ro_system_properties",
+                "libnative_system_properties_read_sdk",
+                "libnative_system_resources_client",
+                "libnative_handler_runtime",
+                "libnative_binder_failure_sdk",
+                "libnative_activity_manager_platform_client",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_framework_service_manager",
+                "libnative_ro_system_properties",
+            ],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_ffi_shared {
+    name: "libnative_activity_manager_framework_host",
+    crate_name: "native_activity_manager_framework",
+    srcs: ["src/service.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+        "libonce_cell",
+        "librustutils",
+        "libnative_build_time",
+        "libnative_application_abi",
+        "libnative_context_abi",
+        "libparking_lot",
+        "libnative_framework_service_manager_client",
+    ],
+    shared_libs: [
+        "libbinder_ndk",
+        "libnative_framework_service_manager",
+        "libnative_ro_system_properties",
+    ],
+
+    device_supported: false,
+}
+
+rust_library_rlib {
+    name: "libnative_activity_manager_framework_client",
+    crate_name: "native_activity_manager_framework_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_ro_system_properties",
+        "libbinder_rs",
+        "native_activity_manager_component_aidl-rust",
+        "native_application_thread_aidl-rust",
+        "native_strictmode_callback_aidl-rust",
+        "native_content_aidl-rust",
+        "libnative_uri",
+        "libnative_uri_abi",
+        "libnative_framework_binder_client",
+        "native_activity_manager_compat_aidl-rust",
+        "libnative_binder_death",
+        "libnative_binder_failure_sdk",
+        "libnative_throwable_sdk",
+        "libnative_application_abi",
+        "libnative_context_abi",
+        "libnative_handler_runtime",
+        "libnative_progress_reporter",
+    ],
+    shared_libs: [],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_activity_manager_framework_host"],
+        },
+    },
+
+    visibility: ["//visibility:public"],
+}
+
+// Actual SystemUI UserTracker API reader; AMS/user state and Singleton remain
+// in the shared Framework. This rlib is only the APP SDK/Binder representation.
+rust_library_rlib {
+    name: "libnative_activity_manager_user_sdk",
+    crate_name: "native_activity_manager_user_sdk",
+    srcs: ["src/user_sdk_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_binder_constructor_sdk",
+        "libnative_binder_failure_sdk",
+        "libnative_handler_runtime",
+        "libnative_context_abi",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// ActivityManager.TaskDescription and RecentTaskInfo.PersistedTaskSnapshotData value
+// objects allocated by Task.Builder. No service state or separate Binder authority.
+rust_library_rlib {
+    name: "libnative_activity_manager_task_values",
+    crate_name: "native_activity_manager_task_values",
+    srcs: ["src/task_values.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_binder_death",
+        "libnative_handler_runtime",
+        "libnative_binder_failure_sdk",
+        "libnative_throwable_sdk",
+    ],
+    target: {
+        android: {
+            rustlibs: [
+                "libnative_application_abi",
+                "libnative_bitmap",
+                "libnative_configuration",
+                "libnative_graphics_point_client",
+                "libnative_icon_owner",
+                "libnative_intent",
+                "libnative_rect",
+                "libnative_picture_in_picture_params",
+                "libnative_system_resources_client",
+                "libnative_window_container_token_client",
+                "libnative_xml",
+            ],
+        },
+    },
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_activity_manager_graphics_sdk",
+    crate_name: "native_activity_manager_graphics_sdk",
+    srcs: ["src/graphics_sdk_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: ["libnative_handler_runtime"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

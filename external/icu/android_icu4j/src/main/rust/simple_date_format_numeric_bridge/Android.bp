@@ -1,0 +1,10 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["external_icu_license"], }
+
+filegroup {
+    name: "native_icu_simple_date_engine_src",
+    srcs: ["src/engine.cpp"],
+    visibility: ["//external/icu/android_icu4j/libcore_bridge/src/native:__pkg__"],
+}

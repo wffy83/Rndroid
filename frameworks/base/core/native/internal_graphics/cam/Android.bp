@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original com.android.internal.graphics.cam classes inside framework.jar.
+// This mathematical owner is not linked statically into an application artifact.
+rust_library_rlib {
+    name: "libnative_internal_graphics_cam",
+    crate_name: "native_internal_graphics_cam",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libonce_cell"],
+    visibility: ["//frameworks/base:__subpackages__"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}

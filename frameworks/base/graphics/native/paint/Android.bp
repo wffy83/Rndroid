@@ -1,0 +1,65 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_graphics_paint",
+    crate_name: "native_graphics_paint",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_java_math_sdk",
+        "libnative_locale_list_client",
+        "libnative_locale_list",
+        "libnative_application_abi",
+        "libnative_graphics_path_effect",
+        "libnative_typeface_client",
+        "libnative_graphics_temporary_buffer",
+        "libnative_graphics_typeface",
+        "libnative_graphics_color_filter",
+        "libnative_graphics_shader",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_color_space",
+        "libnative_character_client",
+        "libnative_float_parse_client",
+        "libnative_rect",
+    ],
+    shared_libs: ["libhwui"],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_graphics_paint_client",
+    crate_name: "native_graphics_paint_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_typeface_client",
+        "libnative_graphics_shader_client",
+    
+        "libnative_graphics_color_filter_client",
+    ],
+    shared_libs: [],
+
+    target: {
+        android: {
+            shared_libs: ["libnative_framework_sdk"],
+        },
+        host: {
+            shared_libs: ["libnative_graphics_paint"],
+        },
+    },
+
+    visibility: ["//visibility:public"],
+}

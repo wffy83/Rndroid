@@ -1,0 +1,35 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original class owner folds into the one Framework artifact.
+
+// Pure Fragment SDK; shares the owner's finite ABI header, not its state.
+rust_library_rlib {
+    name: "libnative_fragment_client",
+    crate_name: "native_fragment_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_layout_inflater_client",
+        "libnative_view_client",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// Original Fragment XML/style fields from framework R.
+genrule {
+    name: "native_fragment_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["fragment_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) --array=Fragment --index=Fragment_name --index=Fragment_id --index=Fragment_tag --index=Fragment_fragmentEnterTransition --index=Fragment_fragmentExitTransition --index=Fragment_fragmentSharedElementEnterTransition --index=Fragment_fragmentAllowEnterTransitionOverlap --index=Fragment_fragmentAllowReturnTransitionOverlap --transition=no_transition=TRANSITION_NO_TRANSITION",
+}

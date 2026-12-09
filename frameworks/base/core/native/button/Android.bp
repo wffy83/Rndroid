@@ -1,0 +1,47 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+genrule {
+    name: "native_button_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["button_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "buttonStyle switchStyle radioButtonStyle checkboxStyle checkedTextViewStyle state_checked " +
+        "--resource=string/checked=CHECKED_LABEL --resource=string/not_checked=NOT_CHECKED_LABEL " +
+        "--resource=string/capital_on=CAPITAL_ON --resource=string/capital_off=CAPITAL_OFF " +
+        "--array=CompoundButton --index=CompoundButton_checked " +
+        "--index=CompoundButton_button --index=CompoundButton_buttonTint --index=CompoundButton_buttonTintMode " +
+        "--array=CheckedTextView --index=CheckedTextView_checked --index=CheckedTextView_checkMark " +
+        "--index=CheckedTextView_checkMarkTint --index=CheckedTextView_checkMarkTintMode --index=CheckedTextView_checkMarkGravity " +
+        "--array=Switch --index=Switch_thumb --index=Switch_track " +
+        "--index=Switch_textOn --index=Switch_textOff " +
+        "--index=Switch_switchMinWidth --index=Switch_switchPadding " +
+        "--index=Switch_splitTrack --index=Switch_showText " +
+        "--index=Switch_thumbTextPadding --index=Switch_thumbTint --index=Switch_trackTint",
+}
+
+// Original owner or stateless API client; no separate installed artifact.
+
+// Original owner or stateless API client; no separate installed artifact.
+rust_library_rlib {
+    name: "libnative_button_client",
+    crate_name: "native_button_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_color_state_list_client",
+        "libnative_drawable_client",
+        "libnative_icon_sdk",
+        "libnative_system_resources_client",
+        "libnative_view_client",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["libcore_license"], }
+
+// Original CoreOj owner fragment; no separate installed product.
+rust_library_rlib {
+    name: "libnative_arrays_support",
+    crate_name: "native_arrays_support",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16","libnative_handler_runtime", "libnative_throwable_sdk"],
+    visibility: [
+        "//libcore:__subpackages__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+}

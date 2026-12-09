@@ -1,0 +1,56 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// This wrapper has no process-global state. SkPath and its shared empty PathRef
+// remain in the original Skia implementation in the one Native HWUI image.
+rust_library_rlib {
+    name: "libnative_graphics_path",
+    crate_name: "native_graphics_path",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    shared_libs: ["libhwui"],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Selected original Path API operations over the same HWUI geometry.
+rust_library_rlib {
+    name: "libnative_graphics_path_sdk_owner",
+    crate_name: "native_graphics_path_sdk_owner",
+    srcs: ["src/sdk_owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_graphics_path",
+        "libnative_graphics_matrix_client",
+        "libnative_path_parser",
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Stateless APP Path SDK; no Path geometry or parser is statically copied.
+rust_library_rlib {
+    name: "libnative_graphics_path_sdk",
+    crate_name: "native_graphics_path_sdk",
+    srcs: ["src/sdk_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_graphics_matrix_sdk",
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

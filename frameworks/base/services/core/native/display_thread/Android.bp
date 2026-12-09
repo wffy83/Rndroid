@@ -1,0 +1,39 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_display_thread",
+    crate_name: "native_display_thread",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+
+        "libnative_service_thread",
+    ],
+    shared_libs: [],
+
+    target: {
+        android: {
+            shared_libs: [
+                "libbinder",
+                "libc++",
+                "libprocessgroup",
+                "libutils",
+                "libnative_framework_sdk",
+            ],
+
+            dylibs: ["libnative_framework"],
+        },
+
+        host: {
+            rustlibs: ["libnative_handler_runtime"],
+
+            shared_libs: ["libnative_handler_runtime_owner_host"],
+        },
+    },
+}

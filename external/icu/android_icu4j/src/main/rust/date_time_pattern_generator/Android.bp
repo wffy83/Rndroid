@@ -1,0 +1,76 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["external_icu_license"], }
+
+// ICU4J's reached pattern request uses the device's one shared ICU4C engine and data.
+cc_library_shared {
+    name: "libnative_icu_date_pattern_engine",
+    srcs: ["src/engine.cpp"], host_supported: true, compile_multilib: "both",
+    cpp_std: "c++17", cflags: ["-Wall", "-Wextra", "-Werror"],
+    shared_libs: ["libicuuc", "libicui18n"], apex_available: ["com.android.i18n"],
+    stubs: { symbol_file: "src/engine.map.txt", versions: ["1"] },
+    target: { android: { cflags: ["-DANDROID_LINK_SHARED_ICU4C"],
+        version_script: "src/engine.map.txt" } },
+    visibility: ["//external/icu/android_icu4j:__pkg__", "//packages/modules/RuntimeI18n/apex"],
+}
+
+rust_library_rlib {
+    name: "libnative_icu_date_pattern_abi", crate_name: "native_icu_date_pattern_abi",
+    srcs: ["src/abi.rs"], edition: "2021", host_supported: true, prefer_rlib: false,
+    rustlibs: ["libnative_icu_ulocale_abi"],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base/core/native/date_format:__pkg__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+}
+
+rust_ffi_static {
+    name: "libnative_icu_date_pattern_owner", crate_name: "native_icu_date_pattern_owner",
+    srcs: ["src/owner.rs"], edition: "2021", host_supported: true,
+    compile_multilib: "both", prefer_rlib: true, flags: ["-C lto=off"],
+    rustlibs: ["libnative_icu_ulocale_abi", "libnative_icu_resource_bundle_client",
+        "libnative_icu_date_pattern_abi"],
+    visibility: ["//external/icu/android_icu4j:__pkg__"],
+}
+
+soong_config_module_type_import {
+    from: "external/icu/android_icu4j/src/main/rust/ulocale/Android.bp",
+    module_types: ["native_icu_ulocale_rust_defaults"],
+}
+
+// The selected Native compilation of the same original owner lives only in I18n.
+rust_library_rlib {
+    name: "libnative_icu_date_pattern_owner_native",
+    crate_name: "native_icu_date_pattern_owner",
+    defaults: [
+        "native-icu-date-core-defaults",
+        "native-icu-date-owner-rlib-defaults",
+        "native-icu-shared-std-defaults",
+    ],
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    compile_multilib: "both",
+    prefer_rlib: true,
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.i18n"],
+    flags: ["-C lto=off"],
+    rustlibs: [
+        "libnative_locale_client",
+        "libnative_icu_ulocale_owner_native",
+        "libnative_icu_locale_id",
+    ],
+    visibility: ["//external/icu/android_icu4j:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_icu_date_pattern_client",
+    crate_name: "native_icu_date_pattern_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_locale_client", "libnative_handler_failure_client"],
+    dylibs: ["libnative_core_icu4j_native"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

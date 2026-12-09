@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_alarm_manager_internal_client",
+    crate_name: "native_alarm_manager_internal_client",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_context_abi",
+                "libnative_local_services_client",
+                "libnative_pending_intent_client",
+            ],
+        },
+    },
+}

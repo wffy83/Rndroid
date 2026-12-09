@@ -1,0 +1,92 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+soong_config_module_type_import {
+    from: "external/icu/android_icu4j/src/main/rust/ulocale/Android.bp",
+    module_types: ["native_icu_ulocale_rust_defaults"],
+}
+
+package {
+    default_applicable_licenses: ["external_icu_license"],
+}
+
+// Original I18n DATA/cache owner, folded only into the original device I18n artifact.
+rust_library_rlib {
+    name: "libnative_zone_info_db",
+    defaults: ["native-icu-shared-std-defaults"],
+    crate_name: "native_zone_info_db",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    target: { android: { rlib: { } } },
+    host_supported: false,
+    compile_multilib: "both",
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.i18n"],
+    visibility: [
+        "//external/icu/android_icu4j:__pkg__",
+    ],
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_block_guard_abi",
+        "libnative_os_sdk",
+        "libnative_throwable_print_abi",
+        "libparking_lot",
+        "libnative_icu_time_zone_owner_native",
+        "libnative_throwable_reference_sdk",
+    ],
+}
+
+// Preserve the original Host provider and SONAME; it is never folded into device I18n.
+rust_ffi_shared {
+    name: "libnative_zone_info_db_host",
+    stem: "libnative_zone_info_db",
+    crate_name: "native_zone_info_db",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    host_supported: true,
+    device_supported: false,
+    visibility: [":__pkg__"],
+    rustlibs: [
+        "libnative_block_guard_abi",
+        "libnative_block_guard_os_abi",
+    ],
+    shared_libs: [
+        "libnative_libcore_io",
+        "libnative_block_guard_os_host",
+    ],
+}
+
+// Stateless client; DATA and immutable records remain in the shared ICU owner.
+rust_library_rlib {
+    name: "libnative_zone_info_data_client",
+    defaults: ["native-core-sdk-floor-defaults"],
+    crate_name: "native_zone_info_data_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art",
+        "com.android.art.debug",
+    ],
+    visibility: [
+        "//libcore/luni/native/zone_info",
+        "//frameworks/base/services/core/native/system_server:__pkg__",
+        "//libcore/ojluni/native/timezone:__pkg__",
+        "//libcore/native/artifact/core_libart:__pkg__",
+        "//libcore/native/artifact/core_oj:__pkg__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+    rustlibs: ["libnative_block_guard_abi"],
+    target: {
+        android: {
+            shared_libs: ["libnative_core_icu4j_legacy_link"],
+        },
+        host: {
+            shared_libs: ["libnative_zone_info_db_host"],
+        },
+    },
+}

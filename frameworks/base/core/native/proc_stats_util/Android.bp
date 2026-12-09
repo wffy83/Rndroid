@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"] }
+
+// Original com.android.internal.os owner, linked once in the Framework artifact.
+rust_library_rlib {
+    name: "libnative_proc_stats_util",
+    crate_name: "native_proc_stats_util",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_handler_runtime", "libnative_strictmode_runtime", "libnative_throwable_sdk"],
+    visibility: ["//frameworks/base:__subpackages__"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}

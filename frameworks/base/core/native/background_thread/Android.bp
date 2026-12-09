@@ -1,0 +1,62 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_defaults {
+    name: "native_background_thread_defaults",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: ["libnative_handler_runtime"],
+    shared_libs: [],
+
+    target: {
+        android: {
+            shared_libs: [
+                "libbinder",
+                "libc++",
+                "libprocessgroup",
+                "libutils",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libc++",
+                "libutils",
+                "libnative_handler_runtime_owner_host",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_background_thread",
+    prefer_rlib: false,
+    crate_name: "native_background_thread",
+    defaults: ["native_background_thread_defaults"],
+    host_supported: true,
+    device_supported: false,
+    shared_libs: [],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_background_thread_owner_host"],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__","//packages/modules/Connectivity:__subpackages__", "//packages/modules/Permission:__subpackages__",],
+}
+
+rust_ffi_shared {
+    name: "libnative_background_thread_owner_host",
+    defaults: ["native_background_thread_defaults"],
+    crate_name: "native_background_thread_owner",
+    host_supported: true,
+    flags: ["--cfg native_background_thread_owner"],
+    rustlibs: ["libnative_handler_runtime_platform"],
+
+    device_supported: false,
+}

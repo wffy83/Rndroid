@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original com.android.server.utils wrapper, in the services image; no global state.
+rust_library_rlib {
+    name: "libnative_timings_trace_and_slog",
+    crate_name: "native_timings_trace_and_slog",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+    visibility: ["//frameworks/base:__subpackages__"],
+}

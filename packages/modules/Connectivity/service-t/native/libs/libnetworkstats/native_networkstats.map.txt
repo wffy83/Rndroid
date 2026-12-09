@@ -1,0 +1,9 @@
+NATIVE_NETWORKSTATS {
+  global:
+    native_network_stats_init_network_tracing; # apex
+    native_network_stats_read; # apex
+    native_network_stats_row_count; # apex
+    native_network_stats_get_row; # apex
+    native_network_stats_release; # apex
+  local: *;
+};

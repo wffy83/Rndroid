@@ -1,0 +1,60 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// RenderNode Java value fields fold once into framework.jar; HWUI retains all native state.
+rust_library_rlib {
+    name: "libnative_render_node",
+    crate_name: "native_render_node",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_canvas",
+        "libnative_canvas_sdk_abi",
+        "libnative_rect",
+        "libnative_thread_client",
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_graphics_outline",
+        "libnative_graphics_matrix_client",
+        "libnative_throwable_sdk",
+        "libonce_cell",
+        "libnative_system_properties",
+        "libnative_bitmap_density",
+        "libnative_canvas_property",
+        "libnative_graphics_path",
+        "libnative_graphics_paint",
+    ],
+    shared_libs: ["libhwui"],
+    visibility: ["//frameworks/base:__subpackages__"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}
+
+// Same original owner/API transport; no separately installed artifact.
+rust_library_rlib {
+    name: "libnative_render_node_client",
+    crate_name: "native_render_node_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    min_sdk_version: "34",
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_canvas_sdk",
+        "libnative_canvas_sdk_abi",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

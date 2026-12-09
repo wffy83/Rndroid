@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["Android-Apache-2.0"] }
+
+// Original Framework owner; this rlib is not a new installed artifact.
+rust_library_rlib {
+    name: "libnative_network_permission_utils",
+    crate_name: "native_network_permission_utils",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+    ],
+    visibility: ["//visibility:public"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}

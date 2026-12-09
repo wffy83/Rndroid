@@ -1,0 +1,77 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["external_icu_license"], }
+cc_library_shared {
+    name: "libnative_icu_number_format_engine",
+    srcs: ["src/engine.cpp"],
+    host_supported: true,
+    compile_multilib: "both",
+    cpp_std: "c++17",
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+    shared_libs: ["libicuuc", "libicui18n"],
+    apex_available: ["com.android.i18n"],
+    stubs: { symbol_file: "engine.map.txt", versions: ["1"] },
+    target: { android: { cflags: ["-DANDROID_LINK_SHARED_ICU4C"],
+        version_script: "engine.map.txt", } },
+    visibility: ["//external/icu/android_icu4j:__pkg__", "//packages/modules/RuntimeI18n/apex"],
+}
+rust_library_rlib {
+    name: "libnative_icu_number_format_abi",
+    defaults: ["native-icu-shared-std-defaults"],
+    crate_name: "native_icu_number_format_abi",
+    srcs: ["src/abi.rs"], edition: "2021", host_supported: true, prefer_rlib: true,
+    rustlibs: ["libnative_icu_resource_bundle_abi"],
+    visibility: [
+        "//external/icu/android_icu4j/src/main/rust:__subpackages__",
+        "//libcore/luni/native/decimal_format_data:__pkg__",
+        "//libcore/native/artifact/core_libart:__pkg__",
+        "//libcore/native/artifact/core_oj:__pkg__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+}
+rust_ffi_static {
+    name: "libnative_icu_number_format_owner",
+    crate_name: "native_icu_number_format_owner",
+    srcs: ["src/owner.rs"], edition: "2021", host_supported: true,
+    compile_multilib: "both", flags: ["-C lto=off"], prefer_rlib: true,
+    rustlibs: ["libnative_icu_number_format_abi", "libnative_icu_numbering_system_abi",
+        "libnative_icu_currency_abi",
+        "libnative_icu_resource_bundle_abi",
+        "libnative_icu_ulocale_abi", "libnative_icu_service_abi", "libnative_icu_locale_service_abi",
+        "libonce_cell", "libparking_lot"],
+    visibility: ["//external/icu/android_icu4j:__pkg__"],
+}
+
+soong_config_module_type_import {
+    from: "external/icu/android_icu4j/src/main/rust/ulocale/Android.bp",
+    module_types: ["native_icu_ulocale_rust_defaults"],
+}
+
+// Same original owner, compiled only into the Native I18n archive once.
+rust_library_rlib {
+    name: "libnative_icu_number_format_owner_native",
+    crate_name: "native_icu_number_format_owner",
+    defaults: ["native-icu-date-core-defaults", "native-icu-date-owner-rlib-defaults", "native-icu-shared-std-defaults"],
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    flags: ["-C lto=off"],
+    compile_multilib: "both",
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.i18n"],
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_icu_decimal_format_symbols_owner_native",
+        "libnative_icu_numbering_system_owner_native",
+        "libnative_icu_ulocale_owner_native",
+        "libnative_icu_locale_id",
+        "libnative_icu_number_format_abi",
+        "libnative_icu_ulocale_abi",
+        "libnative_block_guard_abi",
+        "libnative_throwable_reference_sdk",
+        "libonce_cell",
+        "libparking_lot",
+    ],
+    visibility: ["//external/icu/android_icu4j:__subpackages__"],
+}

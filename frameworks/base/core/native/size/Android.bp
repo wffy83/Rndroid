@@ -1,0 +1,35 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original immutable class implementation, included only by framework.jar.
+rust_library_rlib {
+    name: "libnative_size_owner",
+    crate_name: "native_size_owner",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16","libnative_size_sdk", "libnative_application_abi", "libnative_handler_runtime",
+        "libnative_integer_client", "libnative_throwable_sdk", "libnative_float_parse_client"],
+    visibility: ["//frameworks/base:__subpackages__"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}
+// Pure public API projection; no second Size parser/state or installed artifact.
+rust_library_rlib {
+    name: "libnative_size_sdk",
+    crate_name: "native_size_sdk",
+    srcs: ["src/sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_application_abi", "libnative_handler_runtime", "libnative_throwable_sdk"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

@@ -1,0 +1,65 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Internal Framework class owner. No APP copy, separate DSO or second IME service.
+
+// APP SDK object fields retain the unique Framework Insets/Region allocations.
+rust_library_rlib {
+    name: "libnative_input_method_service_insets_client",
+    crate_name: "native_input_method_service_insets_client",
+    srcs: ["src/insets_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_application_abi"],
+    shared_libs: ["libhwui"],
+    visibility: ["//visibility:public"],
+}
+
+// Original APP subclass SDK: only shared capabilities and existing public Binder/CF.
+rust_library_rlib {
+    name: "libnative_input_method_service_client",
+    crate_name: "native_input_method_service_client",
+    srcs: ["src/service_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_input_method_service_insets_client",
+        "libnative_view_client",
+        "libnative_system_resources_client",
+        "libnative_shared_preferences_client",
+        "libnative_audio_manager_client",
+        "libnative_accessibility_manager_client",
+        "libnative_vibrator_reference",
+        "libnative_editor_info_client",
+        "libnative_spannable_client",
+        "libnative_input_method_manager_client",
+        "libnative_content_resolver_abi",
+        "libnative_content_resolver_sdk",
+        "libnative_context_sdk",
+        "libnative_context_sdk_abi",
+        "libnative_context_theme_wrapper_sdk",
+        "libnative_binder_failure_sdk",
+    ],
+    // Shared capabilities only; the resolver owner remains in Framework.
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+rust_library_rlib {
+    name: "libnative_input_method_service_navigation_sdk",
+    crate_name: "native_input_method_service_navigation_sdk",
+    srcs: ["src/navigation_api_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: ["libnative_handler_runtime"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

@@ -1,0 +1,113 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+cc_library_headers {
+    name: "libnative_stats_companion_image_headers",
+    export_include_dirs: ["include"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_bindgen {
+    name: "libnative_stats_companion_image_bindgen",
+    crate_name: "native_stats_companion_image_bindgen",
+    wrapper_src: "include/native_statsd/stats_companion_image.h",
+    source_stem: "bindings",
+    edition: "2021",
+    bindgen_flags: [
+        "--size_t-is-usize",
+        "--default-enum-style=rust",
+        "--allowlist-type=NativeStatsCompanion.*V1",
+        "--allowlist-var=NATIVE_STATS_COMPANION.*V1",
+        "--allowlist-function=native_stats_companion_service_image_get_v1",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Current StatsManager consumer methods, at their original descriptor/transaction numbers.
+// Does not change the Java baseline or include its PendingIntent implementation machinery.
+aidl_interface {
+    name: "native_stats_manager_aidl",
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: ["aidl/android/os/IStatsManagerService.aidl"],
+    imports: ["statsd-aidl"],
+    backend: {
+        java: {
+            enabled: false,
+        },
+        cpp: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+            min_sdk_version: "34",
+            rustlibs: ["libnative_framework_binder_dispatch_client"],
+            apex_available: [
+                "//apex_available:platform",
+                "com.android.os.statsd",
+                "test_com.android.os.statsd",
+            ],
+        },
+    },
+}
+
+// Original StatsManagerService state, linked only into its system_server service image.
+// Same-platform artifact: share the platform Rust runtime and Binder owners.
+// No statsd replacement, client-side puller cache or independent service host.
+rust_ffi_shared {
+    name: "libnative_stats_companion_service",
+    crate_name: "native_stats_companion_service",
+    srcs: ["src/manager.rs"],
+    edition: "2021",
+    compile_multilib: "64",
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_stats_manager_local_abi",
+        "libnative_package_broadcast_codec",
+        "liblibc",
+    ],
+    // Generated wire code and the stateless dispatch client belong inside this
+    // original service artifact, not in additional installed Rust DSOs.
+    rlibs: [
+        "statsd-aidl-rust",
+        "native_stats_manager_aidl-rust",
+        "libnative_framework_binder_dispatch_client",
+    ],
+    static_libs: [
+        "libnative_stats_companion_wire",
+    ],
+    shared_libs: [
+        "libnative_framework_binder_dispatch#1",
+        "libbinder_ndk",
+        "libc++",
+        "liblog",
+    ],
+    apex_available: ["//apex_available:platform"],
+    min_sdk_version: "34",
+    visibility: [
+        ":__subpackages__",
+        "//packages/modules/StatsD/apex:__pkg__",
+        "//packages/modules/StatsD/apex/testing:__pkg__",
+    ],
+}
+
+cc_library_static {
+    name: "libnative_stats_companion_wire",
+    srcs: ["src/companion_bridge.cpp"],
+    shared_libs: ["libbinder_ndk"],
+    cpp_std: "c++17",
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+    visibility: [":__pkg__"],
+    apex_available: ["//apex_available:platform"],
+    min_sdk_version: "34",
+}

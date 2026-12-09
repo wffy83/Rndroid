@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "package_name": "android.ext.services",
+  "selected_isa": "x86_64",
+  "image_id_hex": "4590de19f086d93724c9ed561017f15b64d96d7e9d4825af1512bc1b05d2aa21",
+  "install_path": "/system_ext/lib64/extservices/images/libnative_extservices_image.so"
+}

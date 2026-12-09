@@ -1,0 +1,42 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// android.view.animation interpolator instances retain their original shared
+// implementation and SkPath sampling in the one libhwui image.
+rust_library_rlib {
+    name: "libnative_interpolator_owner",
+    crate_name: "native_interpolator_owner",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_application_abi", "libnative_graphics_path"],
+    shared_libs: ["libhwui"],
+    target: {
+        android: {
+            rustlibs: ["libnative_interpolator_client"],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_interpolator_client",
+    crate_name: "native_interpolator_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_application_abi"],
+    shared_libs: [],
+    visibility: ["//visibility:public"],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_interpolator_owner"],
+        },
+    },
+}

@@ -1,0 +1,83 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Owner-specific Native OBB Binder wire.  This replaces only the SharedStorageBackup service
+// boundary; it is not a generic Backup or storage interface.
+aidl_interface {
+    name: "native_shared_storage_backup_aidl",
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//system/tools/aidl/build",
+    ],
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: ["aidl/com/android/sharedstoragebackup/nativeobb/*.aidl"],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: true,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+// Descriptor-relative archive I/O remains a small C++ owner-local C ABI.  It does not own
+// package, permission, storage-volume, or Backup lifecycle state.
+cc_library_static {
+    name: "libnative_shared_storage_backup_obb_io",
+    host_supported: true,
+    srcs: ["obb_io_adapter.cpp"],
+    export_include_dirs: ["include"],
+    cflags: ["-D_GNU_SOURCE"],
+}
+
+// Existing owner-local descriptor/tar regression executable.  It is host-only and has no
+// system_server, Package, Storage, or Binder service dependency.
+cc_test_host {
+    name: "native_shared_storage_backup_obb_io_adapter_host_tests",
+    srcs: ["tests/obb_io_adapter_test.cpp"],
+    static_libs: ["libnative_shared_storage_backup_obb_io"],
+    cflags: [
+        "-D_GNU_SOURCE",
+        "-UNDEBUG",
+    ],
+    test_suites: ["general-tests"],
+}
+
+// The Rust authority includes both the generated OBB Binder facade and Backup's narrow client
+// adapter.  All cross-owner facts are mandatory constructor inputs supplied later by the real
+// composition root; this library neither publishes a service nor supplies fallback authority.
+rust_defaults {
+    name: "native_shared_storage_backup_defaults",
+    crate_name: "native_shared_storage_backup",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_backup",
+        "native_shared_storage_backup_aidl-rust",
+    ],
+    static_libs: ["libnative_shared_storage_backup_obb_io"],
+    shared_libs: [
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_shared_storage_backup",
+    defaults: ["native_shared_storage_backup_defaults"],
+}

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+     SPDX-License-Identifier: Apache-2.0 -->
+<config><compat-change description="The SQLiteQueryBuilder will now verify all CalendarProvider2 query selections against malicious arguments." disabled="true" id="143231523" name="ENFORCE_STRICT_QUERY_BUILDER"><meta-data definedIn="com.android.providers.calendar.CalendarProvider2" sourcePosition="packages/providers/CalendarProvider/src/com/android/providers/calendar/CalendarProvider2.java:465"/></compat-change></config>

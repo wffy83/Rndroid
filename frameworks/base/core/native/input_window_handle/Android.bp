@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original Framework value owner; folded into framework.jar's existing Native artifact.
+rust_library_rlib {
+    name: "libnative_input_window_handle",
+    crate_name: "native_input_window_handle",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libbinder_rs", "libnative_binder_process",
+               "libnative_graphics_region_client", "libnative_graphics_region_iterator",
+               "libnative_input_application_handle", "libnative_rect"],
+    shared_libs: ["libnative_platform_string"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

@@ -1,0 +1,134 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+genrule {
+    name: "native_app_hibernation_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["app_hibernation_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) config_hibernationDeletesOatArtifactsEnabled",
+}
+
+// FrameworkStatsLog.write(USER_LEVEL_HIBERNATION_STATE_CHANGED) from the queued user-state
+// Runnable. This is the original shared statslog transport, not a service-local event sink.
+cc_library_static {
+    name: "libnative_app_hibernation_stats_bridge",
+    srcs: ["src/stats_bridge.cpp"],
+    generated_headers: ["statslog.h"],
+    shared_libs: ["libstatslog"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base/services/core/native/system_server:__pkg__",
+    ],
+}
+
+// AppHibernationManagerInternal is the process-local LocalServices edge; the service owner,
+// Package's Handler consumer and SystemServer retain references to one published instance.
+rust_library_rlib {
+    name: "libnative_app_hibernation_internal_client",
+    crate_name: "native_app_hibernation_internal_client",
+    srcs: ["src/internal_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libbinder_rs"],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_context_abi",
+                "libnative_local_services_client",
+            ],
+        },
+    },
+}
+
+// The AppHibernationService owner is linked exactly once into SystemServer. Its LocalService
+// publication and Binder start remain gated until constructor/phase effects are connected;
+// compiling persisted state alone is not a readiness or running-service claim.
+rust_library_rlib {
+    name: "libnative_app_hibernation_service",
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            rustlibs: [
+                "libnative_activity_manager_framework_client",
+                "libnative_atomic_file",
+                "libnative_binder_process",
+                "libnative_context_abi",
+                "libnative_framework_service_manager_client",
+                "libnative_handler_runtime",
+                "libnative_log_output",
+                "libnative_local_services_client",
+                "libnative_proto_input",
+                "libnative_proto_output",
+                "libnative_trace_client",
+                "libnative_system_resources_client",
+                "libnative_intent",
+            ],
+            shared_libs: [
+                "libnative_core_oj_legacy_link_host",
+            ],
+        },
+    },
+    crate_name: "native_app_hibernation_service",
+    srcs: [
+        "src/lib.rs",
+        ":native_app_hibernation_resource_ids",
+    ],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_app_hibernation_internal_client",
+
+        "libnative_device_config_read",
+        "libnative_device_config_system_server",
+
+        "libnative_future_task_abi",
+
+        "libnative_monitor_client",
+        "libnative_package_service",
+        "libnative_package_manager_internal_client",
+        "libnative_package_state",
+
+
+        "libnative_system_time_client",
+
+        "libnative_thread_pool_executor_client",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_usage_stats_internal_client",
+
+    ],
+    static_libs: ["libnative_app_hibernation_stats_bridge"],
+    shared_libs: [
+        "libnative_stack_capture",
+        "libstatslog",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+}

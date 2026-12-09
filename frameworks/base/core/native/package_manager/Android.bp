@@ -1,0 +1,119 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// The read-only Signature byte facet is part of the same framework.jar product.
+
+rust_library_rlib {
+    name: "libnative_package_uid_abi",
+    crate_name: "native_package_uid_abi",
+    srcs: ["src/uid_abi.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_context_abi",
+        "libnative_package_manager_reference",
+        "libbinder_rs",
+        "libnative_framework_binder_client",
+        "native_package_permission_controller_aidl-rust",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// ProcessList's original ActivityManager.checkUidPermission entry. The actual AppGlobals
+// PackageManager lookup and local/remote dispatch remain in the one Framework cache DSO.
+
+// PackageItemInfo owns its own original process field; do not merge it into Package's service
+// or cache, or statically duplicate it in app images.
+
+rust_library_rlib {
+    name: "libnative_package_item_info_client",
+    crate_name: "native_package_item_info_client",
+    srcs: ["src/package_item_info_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    shared_libs: [],
+    visibility: [
+        "//packages/modules/Permission/PermissionController/native/host:__pkg__",
+        "//frameworks/base:__subpackages__",
+        "//packages/modules/Permission:__subpackages__",
+    ],
+
+    target: {
+        host: {
+        },
+    },
+}
+
+// PackageManager's Framework cache, not PackageManagerService's metadata authority.
+
+// One original Framework exception producer, retained only inside framework.jar.
+rust_library_rlib {
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+    name: "libnative_package_manager_name_not_found_exception_sdk_owner",
+    crate_name: "native_package_manager_name_not_found_exception_sdk_owner",
+    srcs: ["src/name_not_found_exception_sdk_owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    rustlibs: [
+        "libnative_throwable_sdk",
+        "libnative_handler_runtime",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+    ],
+    shared_libs: [
+        "libnative_stack_capture",
+        "libnative_framework_sdk",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Reference-only internal crate; the original Context/APM retains all fields and authority.
+rust_library_rlib {
+    name: "libnative_package_manager_reference",
+    crate_name: "native_package_manager_reference",
+    srcs: ["src/context_reference.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Pure public Property value SDK, whose allocation remains in the original Frame owner.
+rust_library_rlib {
+    name: "libnative_package_manager_property_sdk",
+    crate_name: "native_package_manager_property_sdk",
+    srcs: ["src/property_sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_application_abi"],
+    visibility: ["//visibility:public"],
+}
+
+// PackageManager.Property is one Framework value owner, not a new shared artifact.
+
+// Same ContextImpl-cached ApplicationPackageManager instance; no View/Context dependency.
+
+rust_library_rlib {
+    name: "libnative_package_manager_home_sdk",
+    crate_name: "native_package_manager_home_sdk",
+    srcs: ["src/home_api_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_component_name_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

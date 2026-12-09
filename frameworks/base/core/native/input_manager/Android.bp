@@ -1,0 +1,42 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original IInputManager AIDL contract shared by the Framework client and InputService Binder.
+// No InputManagerGlobal process state is placed in this stateless rlib.
+
+// The original InputManagerGlobal static instance and its device/listener cache must have one
+// process-wide artifact; linking this owner as an rlib into each image would duplicate state.
+
+// Stateless handles only. Context caches its own InputManager identity independently.
+rust_library_rlib {
+    name: "libnative_input_manager_global_client",
+    crate_name: "native_input_manager_global_client",
+    srcs: ["src/global_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_binder_death",
+        "libnative_context_abi",
+        "libnative_handler_runtime",
+        "libnative_system_properties",
+        "libnative_lights_manager_client",
+        "libnative_input_monitor_sdk",
+    ],
+    shared_libs: [],
+    visibility: ["//visibility:public"],
+
+    target: {
+        android: {
+            rustlibs: ["libnative_key_event_client"],
+            shared_libs: ["libnative_framework_sdk"],
+        },
+        host: {
+        },
+    },
+}

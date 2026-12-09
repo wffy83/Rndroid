@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["external_icu_license"], }
+// Language edge only. The mature C++ AlphabeticIndex, collators and ICU data stay shared.
+cc_library_static {
+    name: "libnative_icu_alphabetic_index_cpp",
+    srcs: ["src/engine.cpp"], cpp_std: "c++17",
+    cflags: ["-Wall", "-Wextra", "-Werror", "-fvisibility=hidden", "-DANDROID_LINK_SHARED_ICU4C"],
+    shared_libs: ["libicuuc", "libicui18n"], compile_multilib: "both",
+    apex_available: ["//apex_available:platform", "com.android.i18n"],
+    visibility: ["//external/icu/android_icu4j:__subpackages__"],
+}
+rust_library_rlib {
+    name: "libnative_icu_alphabetic_index_owner", crate_name: "native_icu_alphabetic_index_owner",
+    srcs: ["src/lib.rs"], edition: "2021", prefer_rlib: false, compile_multilib: "both",
+    min_sdk_version: "34", apex_available: ["//apex_available:platform", "com.android.i18n"],
+    rustlibs: [
+        "libnative_utf16","libnative_icu_ulocale_owner_native", "libnative_locale_client",
+        "libnative_application_abi", "libnative_handler_failure_client", "libnative_throwable_sdk",
+        "libnative_thread_abi", "libnative_throwable_print_abi"],
+    static_libs: ["libnative_icu_alphabetic_index_cpp"],
+    shared_libs: ["libicuuc", "libicui18n", "libc++"],
+    visibility: ["//external/icu/android_icu4j:__subpackages__"],
+}
+rust_library_rlib {
+    name: "libnative_alphabetic_index_client", crate_name: "native_alphabetic_index_client",
+    srcs: ["src/client.rs"], edition: "2021", prefer_rlib: false,
+    rustlibs: ["libnative_locale_client", "libnative_application_abi", "libnative_handler_failure_client",
+        "libnative_throwable_sdk"],
+    shared_libs: ["libnative_core_icu4j_legacy_link"],
+    visibility: ["//visibility:public"],
+}

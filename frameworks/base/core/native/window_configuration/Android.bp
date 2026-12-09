@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_window_configuration",
+    crate_name: "native_window_configuration",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_rect",
+        "libnative_proto_input",
+        "libnative_proto_output",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_binder_death",
+        "libnative_binder_failure_sdk",
+    ],
+    host_supported: true,
+
+    prefer_rlib: false,
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}

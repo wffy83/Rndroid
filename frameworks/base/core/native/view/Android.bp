@@ -1,0 +1,64 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original View and ViewGroup allocations fold only into Framework.
+
+// Same View.BaseSavedState entity, separate only to avoid View/data cycles.
+
+// APPs use these public operations, never the Rust View owner or its state.
+rust_library_rlib {
+    name: "libnative_view_client",
+    crate_name: "native_view_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "//apex_available:anyapex",
+    ],
+    rustlibs: [
+        "libnative_boolean_client",
+        "libnative_java_lang_string_sdk",
+        "libnative_graphics_paint_client",
+        "libbinder_rs",
+        "libnative_view_root_impl_client",
+        "libnative_window_layout_params_sdk",
+        "libnative_window_insets_controller_client",
+        "libnative_spannable_client",
+        "libnative_sparse_boolean_array_client",
+        "libnative_content_resolver_sdk",
+        "libnative_configuration_client",
+        "libnative_color_state_list_client",
+        "libnative_accessibility_manager_client",
+        "libnative_bundle_object_client",
+        "libnative_application_abi",
+        "libnative_object_sdk",
+        "libnative_canvas_sdk_abi",
+        "libnative_canvas_sdk",
+        "libnative_display_client",
+        "libnative_motion_event_client",
+        "libnative_outline_client",
+        "libnative_key_event_client",
+        "libnative_intent_sdk",
+        "libnative_component_name_sdk",
+        "libnative_drawable_client",
+        "libnative_graphics_matrix_sdk",
+        "libnative_handler_runtime",
+        "libnative_interpolator_client",
+        "libnative_rect_client",
+        "libnative_system_resources_client",
+        "libnative_throwable_sdk",
+        "libnative_wallpaper_manager_client",
+        "libnative_input_method_manager_client",
+        "libnative_search_manager_client",
+        "libnative_context_sdk_abi",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

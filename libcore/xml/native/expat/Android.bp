@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["libcore_license"] }
+
+// Original core-libart XML owner, linked into its one original artifact.
+cc_library_static {
+    name: "libnative_expat_interop",
+    srcs: ["expat.cpp"],
+    shared_libs: ["libexpat"],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+    visibility: ["//frameworks/base/core/native/framework"],
+    compile_multilib: "both",
+}

@@ -1,0 +1,54 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_defaults {
+    name: "native_critical_event_log_defaults",
+    crate_name: "native_critical_event_log",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_critical_event_log_proto",
+
+        "libprotobuf_deprecated",
+    ],
+    shared_libs: ["liblog"],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_handler_runtime",
+                "libnative_log_output",
+            ],
+
+            shared_libs: ["libnative_handler_runtime_owner_host"],
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_critical_event_log",
+    prefer_rlib: false,
+    defaults: ["native_critical_event_log_defaults"],
+    host_supported: true,
+}
+
+// Current persistence P0 only, ported from the original CriticalEventLogTest.
+rust_test_host {
+    name: "native_critical_event_log_host_tests",
+    defaults: ["native_critical_event_log_defaults"],
+    rustlibs: ["libtempfile"],
+    test_suites: ["general-tests"],
+}

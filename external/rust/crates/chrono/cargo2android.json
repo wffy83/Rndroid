@@ -1,0 +1,13 @@
+{
+  "apex-available": [
+    "//apex_available:platform",
+    "com.android.virt",
+    "com.android.art",
+    "com.android.art.debug",
+    "com.android.tethering"
+  ],
+  "device": true,
+  "features": "std,clock,serde",
+  "run": true,
+  "global_defaults": "native-core-sdk-floor-defaults"
+}

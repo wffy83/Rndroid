@@ -1,0 +1,64 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+genrule {
+    name: "native_system_bar_utils_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["system_bar_utils_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) status_bar_height_default",
+}
+
+// The original shared SystemBarUtils calculation stays in framework.jar's owner.
+
+rust_library_rlib {
+    name: "libnative_system_bar_utils_sdk",
+    crate_name: "native_system_bar_utils_sdk",
+    srcs: ["src/system_bar_utils_sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_system_resources_client",
+        "libnative_display_info_sdk",
+        "libnative_handler_runtime",
+        "libnative_context_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// com.android.internal.policy.LogDecelerateInterpolator, consumed by the
+// original PhoneWindowManager field initializer.
+
+genrule {
+    name: "native_transition_animation_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["transition_animation_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "decelerate_cubic fast_out_linear_in linear_out_slow_in config_shortAnimTime " +
+        "activity_open_enter activity_close_exit " +
+        "activity_translucent_open_enter activity_translucent_close_exit",
+}
+
+// com.android.internal.policy.TransitionAnimation stays a separate Framework
+// owner, with the original Context/Resources and shared interpolator objects.
+
+// Original constructor API lease, not an APP copy of policy/interpolator state.
+rust_library_rlib {
+    name: "libnative_transition_animation_sdk",
+    crate_name: "native_transition_animation_sdk",
+    srcs: ["src/transition_animation_sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+// Original android.view.InputApplicationHandle, folded only into the Framework image.
+rust_library_rlib {
+    name: "libnative_input_application_handle",
+    crate_name: "native_input_application_handle",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libbinder_rs"],
+    shared_libs: ["libnative_platform_string"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Original InputApplicationHandle native cache and weak-class implementation,
+// collected only into Framework; no separate installed library or cache owner.
+cc_library_headers {
+    name: "libnative_input_application_handle_headers",
+    export_include_dirs: ["include"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+cc_library_static {
+    name: "libnative_input_application_handle_bridge",
+    srcs: ["native_handle.cpp"],
+    header_libs: ["libnative_input_application_handle_headers"],
+    shared_libs: ["libgui", "libbinder", "libbinder_ndk", "libutils"],
+    cpp_std: "c++20",
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

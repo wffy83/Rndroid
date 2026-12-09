@@ -1,0 +1,185 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original WMS sysprop/ConfigStore queries; mature C++ owners remain in place.
+cc_library_static {
+    name: "libnative_wm_surface_flinger_config_queries",
+    srcs: ["src/surface_flinger_config_queries.cpp"],
+    // Keep the mature generated sysprop definitions in this C++ language unit's
+    // archive; the final Rust services artifact does not forward CC static_libs.
+    whole_static_libs: ["libSurfaceFlingerProperties"],
+    shared_libs: [
+        "android.hardware.configstore@1.0",
+        "libhidlbase",
+        "libutils",
+        "libbase",
+    ],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+    ],
+    visibility: ["//frameworks/base/services:__subpackages__"],
+}
+
+genrule {
+    name: "native_wm_high_refresh_rate_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["wm_high_refresh_rate_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "config_highRefreshRateBlacklist",
+}
+
+genrule {
+    name: "native_wm_letterbox_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["wm_letterbox_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "config_fixedOrientationLetterboxAspectRatio " +
+        "config_letterboxActivityCornersRadius config_letterboxBackgroundType " +
+        "config_letterboxBackgroundColor " +
+        "config_letterboxBackgroundWallpaperBlurRadius " +
+        "config_letterboxBackgroundWallaperDarkScrimAlpha " +
+        "config_letterboxHorizontalPositionMultiplier " +
+        "config_letterboxVerticalPositionMultiplier " +
+        "config_letterboxBookModePositionMultiplier " +
+        "config_letterboxTabletopModePositionMultiplier " +
+        "config_letterboxIsHorizontalReachabilityEnabled " +
+        "config_letterboxIsVerticalReachabilityEnabled " +
+        "config_letterboxIsAutomaticReachabilityInBookModeEnabled " +
+        "config_letterboxDefaultPositionForHorizontalReachability " +
+        "config_letterboxDefaultPositionForVerticalReachability " +
+        "config_letterboxDefaultPositionForBookModeReachability " +
+        "config_letterboxDefaultPositionForTabletopModeReachability " +
+        "config_letterboxIsEducationEnabled " +
+        "config_letterboxDefaultMinAspectRatioForUnresizableApps " +
+        "config_letterboxIsSplitScreenAspectRatioForUnresizableAppsEnabled " +
+        "config_letterboxIsDisplayAspectRatioForFixedOrientationLetterboxEnabled " +
+        "config_letterboxIsEnabledForTranslucentActivities " +
+        "config_isWindowManagerCameraCompatTreatmentEnabled " +
+        "config_isWindowManagerCameraCompatSplitScreenAspectRatioEnabled " +
+        "config_isCompatFakeFocusEnabled " +
+        "config_letterboxIsPolicyForIgnoringRequestedOrientationEnabled " +
+        "config_letterboxIsDisplayRotationImmersiveAppCompatPolicyEnabled",
+}
+
+genrule {
+    name: "native_wm_device_state_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["wm_device_state_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "config_openDeviceStates config_halfFoldedDeviceStates " +
+        "config_foldedDeviceStates config_rearDisplayDeviceStates " +
+        "config_deviceStateConcurrentRearDisplay " +
+        "config_deviceStatesToReverseDefaultDisplayRotationAroundZAxis " +
+        "config_matchSecondaryInternalDisplaysOrientationToReverseDefaultDisplay",
+}
+
+genrule {
+    name: "native_wm_service_constructor_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["wm_service_constructor_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "config_sf_limitedAlpha config_hasPermanentDpad " +
+        "config_drawLockTimeoutMillis config_allowAnimationsInLowPowerMode " +
+        "config_maxUiWidth config_disableTransitionAnimation " +
+        "config_perDisplayFocusEnabled config_assistantOnTopOfDream " +
+        "config_skipActivityRelaunchWhenDocking " +
+        "config_isCameraCompatControlForStretchedIssuesEnabled config_dockBigOverlayWindows " +
+        "config_enableWallpaperService config_checkWallpaperAtBoot " +
+        "config_predictShowStartingSurface " +
+        "config_appTransitionAnimationDurationScaleDefault " +
+        "config_allowTheaterModeWakeFromWindowLayout " +
+        "config_deviceSpecificDisplayAreaPolicyProvider " +
+        "config_wallpaperMaxScale config_offsetWallpaperToCenterOfLargestDisplay " +
+        "config_autoRotationTiltTolerance config_forceOrientationListenerEnabledWhileDreaming " +
+        "config_supportsRoundedCornersOnWindows " +
+        "config_supportAutoRotation config_allowRotationResolver config_allowAllRotations " +
+        "config_lidOpenRotation config_carDockRotation config_deskDockRotation " +
+        "config_undockedHdmiRotation config_windowManagerHalfFoldAutoRotateOverride " +
+        "config_carDockEnablesAccelerometer config_deskDockEnablesAccelerometer " +
+        "config_remoteInsetsControllerControlsSystemBars " +
+        "config_remoteInsetsControllerSystemBarsCanBeShownByUserAction " +
+        "system_gestures_start_threshold display_cutout_touchable_region_size " +
+        "dock_enter_exit_duration config_immersive_mode_confirmation_panic " +
+        "config_showNavigationBar " +
+        "config_closeToSquareDisplayMaxAspectRatio " +
+        "config_hideNavBarForKeyboard default_minimal_size_resizable_task " +
+        "docked_stack_divider_thickness docked_stack_divider_insets " +
+        "config_defaultInTouchMode " +
+        "config_windowEnableCircularEmulatorDisplayOverlay " +
+        "config_navBarOpacityMode config_backGestureInset " +
+        "config_navBarAlwaysShowOnSideEdgeGesture config_navBarCanMove " +
+        "config_allowSeamlessRotationDespiteNavBarMoving " +
+        "config_reverseDefaultRotation " +
+        "config_attachNavBarToAppDuringTransition " +
+        "config_pictureInPictureMinAspectRatio " +
+        "config_pictureInPictureMaxAspectRatio " +
+        "lightY lightZ lightRadius ambientShadowAlpha spotShadowAlpha ic_corp_badge config_chooserActivity " +
+        "--resource=anim/app_starting_exit=APP_STARTING_EXIT " +
+        "--resource=anim/fade_in=FADE_IN --resource=anim/fade_out=FADE_OUT " +
+        "--resource=anim/screen_rotate_0_enter=SCREEN_ROTATE_0_ENTER " +
+        "--resource=anim/window_move_from_decor=WINDOW_MOVE_FROM_DECOR",
+}
+
+genrule {
+    name: "native_wm_snapshot_constructor_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["wm_snapshot_constructor_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "config_highResTaskSnapshotScale config_lowResTaskSnapshotScale " +
+        "config_use16BitTaskSnapshotPixelFormat config_disableTaskSnapshots " +
+        "config_resActivitySnapshotScale config_navBarNeedsScrim system_bar_background_semi_transparent",
+}
+
+// One original WMS PersisterQueue instance and its LazyTaskWriterThread. The queue uses the
+// shared ART Object monitor and plain Thread, not a HandlerThread or private executor.
+rust_library_rlib {
+    name: "libnative_wm_persister_queue",
+    crate_name: "native_wm_persister_queue",
+    srcs: ["src/persister_queue.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+
+
+        "libnative_monitor_client",
+
+        "libnative_thread_client",
+    ],
+    shared_libs: [],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_handler_runtime",
+                "libnative_log_output",
+                "libnative_log_wtf",
+                "libnative_local_services_client",
+                "libnative_process_priority",
+            ],
+
+            shared_libs: ["libnative_handler_runtime_owner_host"],
+        },
+    },
+}

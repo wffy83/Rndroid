@@ -1,0 +1,47 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+genrule {
+    name: "native_phone_window_policy_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["phone_window_policy_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out)" +
+        " config_wakeOnDpadKeyPress config_wakeOnAssistKeyPress" +
+        " config_wakeOnBackKeyPress config_enableBurnInProtection" +
+        " config_volumeHushGestureEnabled config_longPressOnPowerBehavior" +
+        " config_veryLongPressOnPowerBehavior config_longPressOnPowerDurationMs" +
+        " config_keyChordPowerVolumeUp" +
+        " bookmarks global_keys config_safeModeEnabledVibePattern" +
+        " config_keyguardDrawnTimeout config_keyguardComponent" +
+        " config_enableScreenshotChord config_globalActionsKeyTimeout" +
+        " config_veryLongPressTimeout config_sideFpsToastTimeout" +
+        " config_defaultUiModeType config_enableCarDockHomeLaunch" +
+        " config_lidKeyboardAccessibility config_lidNavigationAccessibility" +
+        " config_allowTheaterModeWakeFromKey config_allowTheaterModeWakeFromPowerKey" +
+        " config_allowTheaterModeWakeFromMotion" +
+        " config_allowTheaterModeWakeFromMotionWhenNotDreaming" +
+        " config_allowTheaterModeWakeFromCameraLens config_allowTheaterModeWakeFromLidSwitch" +
+        " config_launchCameraOnCameraLensCoverToggle" +
+        " config_allowTheaterModeWakeFromGesture" +
+        " config_goToSleepOnButtonPressTheaterMode" +
+        " config_supportLongPressPowerWhenNonInteractive" +
+        " config_longPressOnBackBehavior config_shortPressOnPowerBehavior" +
+        " config_doublePressOnPowerBehavior config_doublePressOnPowerTargetActivity" +
+        " config_triplePressOnPowerBehavior config_shortPressOnSleepBehavior" +
+        " config_allowStartActivityForLongPressOnPowerInSetup" +
+        " config_enableHapticTextHandle config_handleVolumeKeysInWindowManager" +
+        " config_wakeUpToLastStateTimeoutMillis config_searchKeyBehavior" +
+        " config_searchKeyTargetActivity config_longPressOnHomeBehavior" +
+        " config_doubleTapOnHomeBehavior config_shortPressOnStemPrimaryBehavior" +
+        " config_longPressOnStemPrimaryBehavior config_doublePressOnStemPrimaryBehavior" +
+        " config_triplePressOnStemPrimaryBehavior" +
+        " config_foldedArea config_foldedDeviceStates",
+}
+
+// PhoneWindowManager remains the policy owner. SystemServer owns only the
+// original `new PhoneWindowManager()` argument and passes this exact object to WMS.

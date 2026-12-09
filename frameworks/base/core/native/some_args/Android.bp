@@ -1,0 +1,42 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+// Original com.android.internal.os.SomeArgs. One shared pool in framework.jar's image.
+rust_library_rlib {
+    name: "libnative_some_args",
+    crate_name: "native_some_args",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_application_abi",
+        "libbinder_rs",
+        "libnative_handler_runtime",
+        "libnative_message",
+        "libnative_monitor_client",
+        "libnative_object_sdk",
+        "libnative_throwable_sdk",
+        "libonce_cell",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_some_args_sdk",
+    crate_name: "native_some_args_sdk",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_application_abi", "libnative_handler_runtime", "libbinder_rs"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

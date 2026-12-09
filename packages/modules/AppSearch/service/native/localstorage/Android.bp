@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["packages_modules_appsearch_license"], }
+
+// Original localstorage classes, folded only into service-appsearch.jar's
+// Native artifact. The shared module owner is not copied into system_server.
+rust_library_rlib {
+    name: "libnative_appsearch_localstorage",
+    crate_name: "native_appsearch_localstorage",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    target: { android: { prefer_rlib: false, }, },
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_icing_search_engine", "libnative_icing_proto", "libprotobuf_deprecated",
+        "libnative_handler_runtime", "libnative_throwable_sdk", "libnative_log_output_sdk",
+        "libnative_thread_abi",
+    ],
+    dylibs: ["libnative_framework"],
+    visibility: ["//packages/modules/AppSearch/service/native:__subpackages__"],
+}

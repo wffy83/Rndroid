@@ -1,0 +1,6 @@
+{
+  "name": "com.android.configinfrastructure",
+  "version": 0,
+  "provideNativeLibs": [],
+  "requireNativeLibs": ["libicu.so"]
+}

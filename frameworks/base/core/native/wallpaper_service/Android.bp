@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+genrule {
+    name: "native_wallpaper_engine_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["wallpaper_engine_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "config_wallpaperDimAmount --style=Animation_Wallpaper=ANIMATION_WALLPAPER",
+}
+// Original Framework package. This rlib is folded into the one framework.jar product;
+// neither the protocol nor WallpaperService is an independently installed carrier.
+
+// Original WallpaperService/Engine APP API object views. No Framework owner
+// state or ServiceContext carrier is linked into the APP.
+rust_library_rlib {
+    name: "libnative_wallpaper_service_sdk",
+    crate_name: "native_wallpaper_service_sdk",
+    srcs: ["src/sdk_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: ["libnative_application_abi", "libnative_bitmap_client", "libnative_handler_runtime", "libbinder_rs"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

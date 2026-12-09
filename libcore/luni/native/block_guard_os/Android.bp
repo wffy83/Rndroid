@@ -1,0 +1,78 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+// Stateless declarations. BlockGuard policies and Linux I/O remain shared owners.
+rust_library_rlib {
+    name: "libnative_block_guard_os_abi",
+    crate_name: "native_block_guard_os_abi",
+    srcs: ["src/abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: ["libnative_block_guard_abi"],
+    visibility: [
+        "//libcore/ojluni/native/runtime:__pkg__",
+        "//libcore/ojluni/native/unix_file_system:__pkg__",
+        ":__pkg__",
+        "//libcore/luni/native/errno_exception:__pkg__",
+        "//libcore/luni/native/io_utils:__pkg__",
+        "//external/icu/android_icu4j/libcore_bridge/src/rust/timezone:__pkg__",
+        "//frameworks/base:__subpackages__",
+        "//libcore:__subpackages__",
+    ],
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art", "com.android.art.debug",
+    ],
+    min_sdk_version: "34",
+}
+
+
+// The original Host-only provider; no device class DSO is emitted.
+rust_ffi_shared {
+    name: "libnative_block_guard_os_host",
+    crate_name: "native_block_guard_os",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_block_guard_abi",
+        "libnative_block_guard_os_abi",
+        "liblibc",
+    ],
+    shared_libs: [
+        "libnative_block_guard_host",
+        "libnative_libcore_io",
+        "libnative_platform_string",
+    ],
+    visibility: [
+        "//visibility:public",
+    ],
+    device_supported: false,
+}
+
+// Pure selected Os API calls and borrowed C fields; BlockGuard/FD/Linux policy
+// and state stay in original ART, never in the I18n consumer.
+rust_library_rlib {
+    name: "libnative_os_sdk",
+    crate_name: "native_os_sdk",
+    srcs: ["src/sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art",
+        "com.android.art.debug",
+        "com.android.i18n",
+    ],
+    rustlibs: ["libnative_block_guard_abi", "libnative_throwable_print_abi", "libnative_throwable_text_abi"],
+    target: { android: { rlib: { } } },
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

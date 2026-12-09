@@ -1,0 +1,46 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["external_icu_license"], }
+
+rust_library_rlib {
+    name: "libnative_icu_resource_bundle_abi",
+    crate_name: "native_icu_resource_bundle_abi",
+    srcs: ["src/abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: ["libnative_icu_resource_reader_abi"],
+    visibility: ["//external/icu/android_icu4j/src/main/rust:__subpackages__"],
+}
+
+// Stateless C client; no cache or owner implementation is copied into consumers.
+rust_library_rlib {
+    name: "libnative_icu_resource_bundle_client",
+    crate_name: "native_icu_resource_bundle_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    rustlibs: ["libnative_icu_resource_bundle_abi"],
+    visibility: ["//external/icu/android_icu4j/src/main/rust:__subpackages__"],
+}
+
+// Owner archive links only into the original ICU module's unique DSO.
+rust_ffi_static {
+    name: "libnative_icu_resource_bundle",
+    crate_name: "native_icu_resource_bundle",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    // Final C link deduplicates complete Rust dependency archive members.
+    // Per-staticlib ThinLTO prunes different subsets and creates overlapping copies.
+    flags: ["-C lto=off"],
+    host_supported: true,
+    prefer_rlib: true,
+    compile_multilib: "both",
+    rustlibs: ["libnative_icu_resource_bundle_abi", "libnative_icu_resource_reader_abi",
+        "libnative_icu_ulocale_abi", "libnative_icu_binary_abi", "libnative_icu_data_abi", "libnative_icu_config_abi",
+        "libnative_decimal_parse", "libonce_cell", "libparking_lot"],
+    shared_libs: ["libnative_icu_resource_reader", "libicu"],
+    visibility: ["//external/icu/android_icu4j:__pkg__"],
+}

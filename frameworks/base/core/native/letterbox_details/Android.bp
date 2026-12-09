@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original Framework value owner, linked into Framework rather than a new DSO.
+rust_library_rlib {
+    name: "libnative_letterbox_details",
+    crate_name: "native_letterbox_details",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: ["libnative_rect", "libnative_handler_runtime", "libnative_throwable_sdk", "libnative_view_debug",
+        "libbinder_rs", "libnative_binder_death", "libnative_binder_failure_sdk"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

@@ -1,0 +1,10 @@
+{
+    global:
+        native_extservices_instantiate_application_v2;
+        native_extservices_instantiate_service_v2;
+        native_extservices_instantiate_receiver_v2;
+        native_extservices_instantiate_provider_v1;
+        native_extservices_instantiate_backup_agent_v1;
+    local:
+        *;
+};

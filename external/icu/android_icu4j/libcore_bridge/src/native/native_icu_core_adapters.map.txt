@@ -1,0 +1,45 @@
+NATIVE_LOCALE_DEFAULT_BRIDGE {
+  global:
+    native_locale_apply_icu_default; # apex
+    native_locale_root_case; # apex
+    native_locale_display_component; # apex
+};
+
+LIBNATIVE_CASE_MAPPER {
+  global:
+    native_case_mapper_upper_english; # apex
+    native_case_mapper_lower; # apex
+    native_case_mapper_upper_locale; # apex
+    native_case_mapper_greek_create; # apex
+    native_case_mapper_greek_upper; # apex
+    native_case_mapper_greek_destroy; # apex
+    native_case_mapper_destroy; # apex
+};
+
+NATIVE_ICU_PATTERN {
+  global:
+    native_icu_pattern_compile; # apex
+    native_icu_pattern_release; # apex
+    native_icu_pattern_match; # apex
+    native_icu_pattern_matches; # apex
+    native_icu_pattern_failure_text; # apex
+    native_icu_matcher_create; # apex
+    native_icu_matcher_release; # apex
+    native_icu_matcher_set_input; # apex
+    native_icu_matcher_group_count; # apex
+    native_icu_matcher_find; # apex
+    native_icu_matcher_matches; # apex
+};
+
+NATIVE_ICU_TIME_ZONE_ENGINE {
+  global:
+    native_icu_time_zone_engine_create; # apex
+    native_icu_time_zone_engine_offset; # apex
+    native_icu_time_zone_engine_release; # apex
+};
+
+NATIVE_ICU_SIMPLE_DATE_ENGINE {
+  global:
+    native_simple_date_format_numeric_format; # apex
+  local: *;
+};

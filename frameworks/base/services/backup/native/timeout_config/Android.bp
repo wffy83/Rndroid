@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Backup timeout parsing and generation-bound observation are owner-local.  SettingsProvider is
+// injected later through the narrow typed source; this library neither reads Settings files nor
+// adds a callback thread.
+rust_defaults {
+    name: "native_backup_timeout_config_defaults",
+    crate_name: "native_backup_timeout_config",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+}
+
+rust_library_rlib {
+    name: "libnative_backup_timeout_config",
+    defaults: ["native_backup_timeout_config_defaults"],
+    host_supported: true,
+}
+
+// Existing owner-local parsing, listener-generation, and lifecycle regression coverage.
+rust_test_host {
+    name: "native_backup_timeout_config_host_tests",
+    defaults: ["native_backup_timeout_config_defaults"],
+    test_suites: ["general-tests"],
+}

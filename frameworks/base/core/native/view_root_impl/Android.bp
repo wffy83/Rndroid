@@ -1,0 +1,32 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// The original process-shared ViewRootImpl class initializer. WMS consumes only
+// CLIENT_TRANSIENT through this narrow client; other class fields remain here.
+
+rust_library_rlib {
+    name: "libnative_view_root_impl_client",
+    crate_name: "native_view_root_impl_client",
+    rustlibs: ["libnative_application_abi", "libnative_handler_runtime", "libnative_surface_control_sdk"],
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    shared_libs: ["libnative_framework_sdk"],
+    compile_multilib: "both",
+    min_sdk_version: "34",
+
+    target: {
+        host: {
+        },
+    },
+
+    visibility: ["//visibility:public"],
+}
+
+// The same original ViewRootImpl concrete instance, separated only to avoid
+// View -> Root configuration facet -> concrete Root -> View crate cycles.
+// It is folded into the original Framework artifact, never a new DSO/APP ABI.

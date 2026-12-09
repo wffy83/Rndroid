@@ -1,0 +1,77 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original TextUtils transformations; basic text/Selection state stays in the
+// one Spannable owner, while casing/storage use the original shared Core owners.
+rust_library_rlib {
+    name: "libnative_text_utils",
+    crate_name: "native_text_utils",
+    srcs: ["src/transforms.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16","libnative_application_abi", "libnative_spannable", "libnative_text_style_interfaces",
+        "libnative_handler_runtime", "libnative_locale_client",
+        "libnative_throwable_sdk", "libnative_thread_abi",
+        "libnative_text_measured_paragraph", "libnative_text_utils_characters",
+        "libbinder_rs", "libnative_binder_death", "libnative_binder_failure_sdk",
+        "libnative_graphics_paint", "libnative_text_paint", "libnative_measured_text", "libnative_text_style"],
+    dylibs: ["libnative_core_icu4j_native"],
+    visibility: ["//frameworks/base:__subpackages__"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}
+
+// Stateless original TextUtils API client; algorithms remain in Framework.
+rust_library_rlib {
+    name: "libnative_text_utils_client",
+    crate_name: "native_text_utils_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: ["libnative_application_abi", "libnative_handler_runtime",
+        "libnative_spannable_client", "libnative_text_paint_client"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// TextUtils.couldAffectRtl is one original pure predicate, not a Layout back-edge.
+rust_library_rlib {
+    name: "libnative_text_utils_characters",
+    crate_name: "native_text_utils_characters",
+    srcs: ["src/characters.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_text_utils_layout_direction",
+    crate_name: "native_text_utils_layout_direction",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "librustutils",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_throwable_print_abi",
+    ],
+    shared_libs: ["libicu"],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// TextUtils.makeSafeForPresentation's proven plain-label path is linked only into the
+// one PackageItemInfo policy DSO; original complex Html/TextPaint branches stay gated.

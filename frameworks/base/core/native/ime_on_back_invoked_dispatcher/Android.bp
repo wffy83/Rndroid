@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+// Original android.window.ImeOnBackInvokedDispatcher folds into Framework only.
+rust_library_rlib {
+    name: "libnative_ime_on_back_invoked_dispatcher",
+    crate_name: "native_ime_on_back_invoked_dispatcher",
+    srcs: ["src/lib.rs"], edition: "2021", prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs", "libnative_binder_death", "libnative_binder_failure_sdk",
+        "libnative_bundle", "libnative_handler_runtime", "libnative_result_receiver", "libnative_parcel_owner",
+        "libnative_log_output", "libnative_log_wtf", "libnative_throwable_sdk",
+        "libnative_framework_binder_dispatch_client", "libnative_framework_binder_dispatch_owner",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

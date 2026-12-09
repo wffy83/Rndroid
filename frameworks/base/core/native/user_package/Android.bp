@@ -1,0 +1,43 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Process-shared Native counterpart of android.content.pm.UserPackage.  The Package owner only
+// receives its narrow removal invalidator; the interner and its valid-user projection remain in
+// the Framework client process that owns them.
+rust_defaults {
+    name: "native_user_package_defaults",
+    crate_name: "native_user_package",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    host_supported: true,
+    rustlibs: [
+        "libonce_cell",
+        "librand",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_user_package",
+    prefer_rlib: false,
+    defaults: ["native_user_package_defaults"],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_test_host {
+    name: "native_user_package_host_tests",
+    defaults: ["native_user_package_defaults"],
+    test_suites: ["general-tests"],
+}
+
+rust_test {
+    name: "native_user_package_device_tests",
+    defaults: ["native_user_package_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}

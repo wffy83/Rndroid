@@ -1,0 +1,305 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: [
+        "packages_modules_Permission_PermissionController_license",
+    ],
+}
+
+// The descriptor is generated from the product/install owner's immutable image identity input.
+// It must be updated together with Package's NativeApplicationArtifact attachment, never inferred
+// from a code path by this image or ActivityThread.
+python_binary_host {
+    name: "native_permission_controller_image_descriptor_generator",
+    main: "tools/generate_image_descriptor.py",
+    srcs: ["tools/generate_image_descriptor.py"],
+}
+
+// Generates the small, stateless rlib that exposes the exact product artifact tuple to the
+// Integration owner.  It deliberately reuses the descriptor generator's frozen JSON validation.
+python_binary_host {
+    name: "native_permission_controller_artifact_metadata_generator",
+    main: "tools/generate_artifact_metadata.py",
+    srcs: [
+        "tools/generate_artifact_metadata.py",
+        "tools/generate_image_descriptor.py",
+    ],
+}
+
+genrule {
+    name: "native_permission_controller_image_descriptor_x86_64",
+    srcs: ["image_identity_x86_64.json"],
+    tools: ["native_permission_controller_image_descriptor_generator"],
+    out: ["native_permission_controller_image_descriptor_x86_64.cpp"],
+    cmd: "$(location native_permission_controller_image_descriptor_generator) --identity $(in) --out $(out)",
+}
+
+genrule {
+    name: "native_permission_controller_image_descriptor_arm64",
+    srcs: ["image_identity_arm64.json"],
+    tools: ["native_permission_controller_image_descriptor_generator"],
+    out: ["native_permission_controller_image_descriptor_arm64.cpp"],
+    cmd: "$(location native_permission_controller_image_descriptor_generator) --identity $(in) --out $(out)",
+}
+
+genrule {
+    name: "native_permission_controller_artifact_metadata_x86_64",
+    visibility: ["//frameworks/base/services/core/native/system_server:__pkg__"],
+    srcs: [
+        "image_identity_x86_64.json",
+        "//packages/modules/Permission/PermissionController:native_permission_controller_artifact_manifest",
+    ],
+    tools: ["native_permission_controller_artifact_metadata_generator"],
+    out: ["native_permission_controller_artifact_metadata.rs"],
+    cmd: "$(location native_permission_controller_artifact_metadata_generator)" +
+        " --identity $(location image_identity_x86_64.json)" +
+        " --manifest $(location //packages/modules/Permission/PermissionController:native_permission_controller_artifact_manifest)" +
+        " --apex-name com.android.permission" +
+        " --install-apk-name PermissionController" +
+        " --out $(out)",
+}
+
+genrule {
+    name: "native_permission_controller_artifact_metadata_arm64",
+    visibility: ["//frameworks/base/services/core/native/system_server:__pkg__"],
+    srcs: [
+        "image_identity_arm64.json",
+        "//packages/modules/Permission/PermissionController:native_permission_controller_artifact_manifest",
+    ],
+    tools: ["native_permission_controller_artifact_metadata_generator"],
+    out: ["native_permission_controller_artifact_metadata.rs"],
+    cmd: "$(location native_permission_controller_artifact_metadata_generator)" +
+        " --identity $(location image_identity_arm64.json)" +
+        " --manifest $(location //packages/modules/Permission/PermissionController:native_permission_controller_artifact_manifest)" +
+        " --apex-name com.android.permission" +
+        " --install-apk-name PermissionController" +
+        " --out $(out)",
+}
+
+// Use the actual APK's generated R constant, not an ID copied from a previous build.
+genrule {
+    name: "native_permission_controller_resource_ids",
+    srcs: [":native_permission_controller_resource_symbols"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["permission_controller_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out)" +
+        " --r-source com/android/permissioncontroller/R.java roles" +
+        " config_showBrowserRole config_showDialerRole config_showSmsRole",
+}
+
+genrule {
+    name: "native_permission_controller_car_ui_resource_ids",
+    srcs: [":native_permission_controller_resource_symbols"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["permission_controller_car_ui_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out)" +
+        " --r-source com/android/car/ui/R.java car_ui_plugin_package_provider_authority_name",
+}
+
+genrule {
+    name: "native_permission_controller_androidx_startup_resource_ids",
+    srcs: [":native_permission_controller_resource_symbols"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["permission_controller_androidx_startup_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out)" +
+        " --r-source androidx/startup/R.java androidx_startup",
+}
+
+// Public android.R constants used by NotesRoleBehavior, from the actual framework artifact.
+genrule {
+    name: "native_permission_controller_framework_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["permission_controller_framework_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out)" +
+        " --r-source android/R.java config_enableDefaultNotes config_enableDefaultNotesForWorkProfile",
+}
+
+rust_defaults {
+    name: "native_permission_controller_image_rust_defaults",
+    srcs: [
+        "src/lib.rs",
+        ":native_permission_controller_resource_ids",
+        ":native_permission_controller_framework_resource_ids",
+        ":native_permission_controller_car_ui_resource_ids",
+        ":native_permission_controller_androidx_startup_resource_ids",
+    ],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_service_context_client",
+        "libnative_service_lifecycle",
+        "libnative_binder_process",
+        "libbinder_rs",
+        "libnative_application_client",
+        "libnative_application_abi",
+        "libnative_system_resources_client",
+        "libnative_context_sdk",
+        "libnative_intent_sdk",
+        "libnative_content_provider_client",
+        "libnative_content_provider_abi",
+        "libnative_content_provider_image_abi",
+        "libnative_content_values_abi",
+        "libnative_database_cursor_client",
+        "libnative_throwable_sdk",
+        "libnative_accessibility_manager_client",
+        "libnative_androidx_lifecycle_client",
+        "libnative_androidx_lifecycle_process",
+        "libnative_androidx_startup_runtime",
+        "libnative_car_ui_lib",
+        "libnative_device_config_read",
+        "libnative_log_output_sdk",
+        "libnative_package_item_info_client",
+        "libnative_handler_runtime",
+        "libnative_shared_preferences_client",
+        "libnative_system_clock_client",
+        "libnative_permission_controller_one_time_app",
+        "libnative_permission_controller_role",
+        "libnative_role_controller_model",
+        "native_activity_manager_compat_aidl-rust",
+        "native_appops_permission_controller_aidl-rust",
+        "native_package_permission_controller_aidl-rust",
+        "native_permission_controller_backend_aidl-rust",
+        "native_permission_controller_one_time_aidl-rust",
+        "native_role_controller_aidl-rust",
+        "native_role_service_aidl-rust",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libc++",
+        "libprocessgroup",
+        "libutils",
+    ],
+}
+
+// Kept for existing in-tree Native consumers. It is not the executable or loadable image.
+rust_library_rlib {
+    name: "libnative_permission_controller_host",
+    defaults: ["native_permission_controller_image_rust_defaults"],
+    crate_name: "native_permission_controller_host",
+    visibility: [
+        "//packages/modules/Permission:__subpackages__",
+    ],
+}
+
+// Original same-owner decoder and callbacks, with private wire regression tests.
+rust_test {
+    name: "native_permission_controller_legacy_wire_tests",
+    crate_name: "native_permission_controller_legacy_wire_tests",
+    defaults: ["native_permission_controller_image_rust_defaults"],
+    test_suites: ["device-tests"],
+    auto_gen_config: true,
+}
+
+// This archive and the generated descriptor are linked into one ELF below. Keeping callbacks and
+// descriptor in the same DSO is required because ActivityThread verifies every callback's owning
+// file mapping before invoking it.
+rust_ffi_static {
+    name: "libnative_permission_controller_image_ffi",
+    native_android_size_opt: true,
+    defaults: ["native_permission_controller_image_rust_defaults"],
+    crate_name: "native_permission_controller_image",
+    visibility: [
+        "//packages/modules/Permission:__subpackages__",
+    ],
+}
+
+// Independently loadable API-34 image, not the PermissionController launcher executable. Product
+// integration must install this exact module at the path in the matching image identity and
+// attach the same package/ISA/image-ID tuple to Package's NativeApplicationArtifact.
+cc_library_shared {
+    defaults: ["native-core-thread-cc-link-defaults"],
+    name: "libnative_permission_controller_image",
+    version_script: "native_app_image_exports.map.txt",
+    stem: "libnative_permission_controller_image",
+    whole_static_libs: ["libnative_permission_controller_image_ffi"],
+    static_libs: [
+
+        "libnative_strictmode_binder_bridge",
+    ],
+    include_dirs: ["frameworks/base/core/native/activitythread/include"],
+    shared_libs: [
+        "libnative_androidx_lifecycle_runtime",
+        "libnative_process_signal",
+        "libnative_stack_capture",
+        "libnative_platform_string",
+
+        "libnative_thread_primitives",
+        "libbinder",
+        "libbinder_ndk",
+        "libc++",
+        "libcutils",
+        "libdl",
+        "liblog",
+        "libprocessgroup",
+        "libunwindstack",
+        "libutils",
+    ],
+    cflags: ["-Werror"],
+    cpp_std: "c++17",
+    ldflags: [
+        "-Wl,-z,defs",
+        // Keep the dlsym entry point rooted despite the shared-library section GC.
+        "-Wl,-u,native_permission_controller_instantiate_application_v2",
+        "-Wl,-u,native_permission_controller_instantiate_service_v2",
+        "-Wl,-u,native_permission_controller_instantiate_receiver_v2",
+        "-Wl,-u,native_permission_controller_instantiate_provider_v2",
+        "-Wl,-u,native_permission_controller_instantiate_backup_agent_v1",
+    ],
+    compile_multilib: "64",
+    arch: {
+        x86_64: {
+            ldflags: ["-Wl,--build-id=0x29c7a0d5f3b6841e9a2f57c0d86e41b7c3f49ad12e6b8057f0a914dcb2637e58"],
+            generated_sources: ["native_permission_controller_image_descriptor_x86_64"],
+        },
+        arm64: {
+            ldflags: ["-Wl,--build-id=0x4ed5186efe0ad2f7cd9914a8df5a14a1460c11433b0504119fdb91344acad68a"],
+            generated_sources: ["native_permission_controller_image_descriptor_arm64"],
+        },
+        arm: {
+            enabled: false,
+        },
+        x86: {
+            enabled: false,
+        },
+        riscv64: {
+            enabled: false,
+        },
+    },
+    system_ext_specific: true,
+    relative_install_path: "permissioncontroller/images",
+    installable: true,
+    visibility: [
+        "//packages/modules/Permission:__subpackages__",
+    ],
+
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+
+        host: {
+            shared_libs: [
+                "libnative_handler_runtime_owner_host",
+                "libnative_attribution_source",
+                "libnative_system_resources_host",
+                "libnative_memory_int_array",
+                "libnative_settings_name_value_cache_owner",
+                "libnative_activity_thread_broadcast_context",
+                "libnative_async_task_executor_owner_host",
+                "libnative_background_thread_owner_host",
+                "libnative_strictmode_span_owner_host",
+                "libnative_value_animator",
+                "libnative_appops_framework_host",
+                "libnative_line_break_buffered_writer_host",
+                "libnative_binder_work_source_host",
+                "libnative_binder_process_bridge_host",
+                "libnative_core_oj_legacy_link_host",
+                "libnative_core_libart_legacy_link_host",
+            ],
+        },
+    },
+}

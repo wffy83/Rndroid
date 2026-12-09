@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// One original android.window class, folded into Frame; no separate DSO.
+rust_library_rlib {
+    name: "libnative_client_window_frames",
+    crate_name: "native_client_window_frames",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_binder_death",
+        "libnative_rect",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

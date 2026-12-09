@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["external_conscrypt_license"], }
+
+// The platform digest owner is linked once into Framework with its libcore consumer.
+rust_library_rlib {
+    name: "libnative_conscrypt", crate_name: "native_conscrypt",
+    srcs: ["src/lib.rs"], edition: "2021", compile_multilib: "both",
+    shared_libs: ["libcrypto", "libnative_thread_primitives"],
+    visibility: ["//frameworks/base/core/native/framework:__pkg__"],
+}

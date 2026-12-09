@@ -1,0 +1,46 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Stateless SDK of the same original Frame source and final frame Rect field.
+rust_library_rlib {
+    name: "libnative_insets_source_sdk", crate_name: "native_insets_source_sdk",
+    srcs: ["src/sdk_client.rs"], edition: "2021", prefer_rlib: false,
+    rustlibs: ["libnative_application_abi", "libnative_handler_runtime"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// android.view.InsetsSource's ID arithmetic belongs to the original shared class owner.
+rust_library_rlib {
+    name: "libnative_insets_source",
+    crate_name: "native_insets_source",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+
+    rustlibs: ["libnative_rect", "libnative_window_insets", "libbinder_rs", "libnative_binder_death",
+        "libnative_binder_failure_sdk", "libnative_handler_runtime", "libnative_application_abi", "libnative_throwable_sdk"],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_insets_source_client",
+    crate_name: "native_insets_source_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_insets_source", "libbinder_rs", "libnative_handler_runtime"],
+    shared_libs: [],
+    visibility: ["//frameworks/base:__subpackages__"],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_insets_source"],
+        },
+    },
+}

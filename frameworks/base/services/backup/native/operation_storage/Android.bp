@@ -1,0 +1,32 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Per-user Backup OperationStorage is an owner-local state authority.  Its Handler, clock,
+// random source, blocking-wait policy, and AMS identity source remain mandatory constructor
+// inputs from the eventual Backup composition; this module publishes neither a service nor a
+// replacement executor.
+rust_defaults {
+    name: "native_backup_operation_storage_defaults",
+    crate_name: "native_backup_operation_storage",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+}
+
+rust_library_rlib {
+    name: "libnative_backup_operation_storage",
+    defaults: ["native_backup_operation_storage_defaults"],
+    host_supported: true,
+}
+
+// Existing owner-local regression coverage for token allocation, terminal delivery, timeout,
+// and user-stop cleanup.  It has no system_server or Binder service dependency.
+rust_test_host {
+    name: "native_backup_operation_storage_host_tests",
+    defaults: ["native_backup_operation_storage_defaults"],
+    test_suites: ["general-tests"],
+}

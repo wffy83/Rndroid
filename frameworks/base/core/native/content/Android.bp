@@ -1,0 +1,358 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original ContentProvider superclass and stateless API references. Only Framework
+// contains attachment/TLS/Transport state; APP images link the SDK client.
+rust_library_rlib {
+    name: "libnative_content_provider_abi",
+    crate_name: "native_content_provider_abi",
+    srcs: ["src/provider_abi.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    visibility: ["//visibility:public"],
+}
+
+
+rust_library_rlib {
+    name: "libnative_content_provider_client",
+    crate_name: "native_content_provider_client",
+    srcs: ["src/provider_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_content_provider_abi",
+        "libnative_handler_runtime",
+        "libnative_application_abi",
+        "libnative_uri_abi",
+        "libnative_uri_client",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// android.content.ISyncStatusObserver's stateless callback/death contract.
+// SyncStorageEngine alone owns registration, filtering and pending state.
+
+// android.content.SyncAdaptersCache and its RegisteredServicesCache state. This is a Framework
+// owner, distinct from SyncManager's service state and PackageManager's service resolution.
+
+// Owner-specific Native Content wire.  These 29 API-34 carriers cover the ContentProvider,
+// observer, acquisition, publication, and opaque-token boundaries without recreating Java's
+// IContentProvider surface or a generic Bundle transport.
+aidl_interface {
+    name: "native_content_aidl",
+    imports: ["framework-permission-aidl"],
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//packages/modules/ConfigInfrastructure/framework/native:__pkg__",
+        "//system/tools/aidl/build",
+    ],
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: ["aidl/android/content/nativecontent/*.aidl"],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: true,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+rust_ffi_shared {
+    name: "libnative_content_resolver_service_host",
+    crate_name: "native_content_resolver_service",
+    srcs: ["src/service.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_framework_service_manager_client",
+        "libbinder_rs",
+        "libonce_cell",
+    ],
+    shared_libs: [
+        "libbinder_ndk",
+        "libnative_framework_service_manager",
+    ],
+
+    device_supported: false,
+}
+
+rust_library_rlib {
+    name: "libnative_content_resolver_abi",
+    target: {
+        android: {
+            rustlibs: [
+                "libnative_database_cursor_abi",
+                "libnative_content_values_abi",
+                "libnative_uri_abi",
+            ],
+        },
+    },
+    crate_name: "native_content_resolver_abi",
+    srcs: ["src/resolver_abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "//apex_available:anyapex",
+    ],
+
+    prefer_rlib: false,
+
+    rustlibs: [
+        "libnative_binder_constructor_abi",
+        "libnative_bundle_object_abi",
+    ],
+    visibility: ["//visibility:public"],
+}
+
+// Opaque ContentResolver SDK lifetime, without provider, URI or cache implementation.
+rust_library_rlib {
+    name: "libnative_content_resolver_sdk",
+    target: {
+        android: {
+            rustlibs: [
+                "libnative_database_cursor_abi",
+                "libnative_database_cursor_client",
+                "libnative_content_values_client",
+                "libnative_uri_abi",
+                "libnative_uri_client",
+                "libnative_content_types",
+                "libnative_content_provider_image_abi",
+                "libnative_bundle_object_client",
+                "libnative_handler_runtime",
+                "libnative_account_sdk",
+                "native_content_aidl-rust",
+                "libnative_process_uid",
+                "libnative_binder_failure_sdk",
+                "libbinder_rs",
+                "libnative_throwable_sdk",
+            ],
+        },
+    },
+    crate_name: "native_content_resolver_sdk",
+    srcs: ["src/resolver_sdk.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "//apex_available:anyapex",
+    ],
+    rustlibs: [
+        "libnative_content_resolver_abi",
+        "libnative_content_error",
+    ],
+    visibility: ["//visibility:public"],
+}
+
+// Shared original Content error carriers and producer-owned failure readout only.
+rust_library_rlib {
+    name: "libnative_content_error",
+    crate_name: "native_content_error",
+    srcs: ["src/error.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    rustlibs: [
+        "libnative_content_resolver_abi",
+        "libbinder_rs",
+        "libnative_sqlite_error_class",
+        "libnative_handler_runtime",
+        "libnative_throwable_print_abi",
+        "libnative_binder_failure_sdk",
+    ],
+    visibility: ["//visibility:public"],
+}
+
+// Pure AbstractThreadedSyncAdapter Android API client. The instance and worker stay in the
+// original shared Framework Content owner; no APP business implementation is included here.
+rust_library_rlib {
+    name: "libnative_sync_adapter_sdk",
+    crate_name: "native_sync_adapter_sdk",
+    srcs: ["src/sync_sdk_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform"],
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_content_resolver_abi",
+        "libnative_handler_runtime",
+        "libbinder_rs",
+        "libnative_thread_client",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// The original owner-specific Content API value contracts contain no Provider/Resolver,
+// transport, observer registry, Cursor/Parcel implementation or process-wide state.
+rust_library_rlib {
+    name: "libnative_content_types",
+    crate_name: "native_content_types",
+    srcs: ["src/types.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_content_error",
+        "libnative_memory_int_array_client",
+        "libnative_bundle_object_client",
+        "libnative_application_abi",
+        "libnative_binder_constructor_abi",
+    ],
+    target: {
+        android: {
+            rustlibs: [
+                "libbinder_rs",
+                "libnative_uri_abi",
+                "framework-permission-aidl-rust",
+                "libnative_attribution_source_state",
+            ],
+        },
+    },
+    visibility: ["//visibility:public"],
+}
+
+// Application-process ContentResolver/ContentProvider connection state.  AMS remains the
+// discovery, process, publication, and connection-count authority; the executor is injected from
+// the existing process-shared AsyncTask owner and this library creates no Content thread.
+rust_defaults {
+    name: "native_content_runtime_defaults",
+    crate_name: "native_content_runtime",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_content_types",
+        "libnative_sqlite_error_class",
+        "libnative_content_resolver_abi",
+        "libnative_content_resolver_sdk",
+        "libnative_content_error",
+        "libnative_handler_runtime",
+        "libbinder_rs",
+        "libnative_thread_client",
+        "libnative_throwable_print_abi",
+        "libnative_binder_death",
+        "libnative_memory_int_array_client",
+        "libnative_bundle_object_client",
+    ],
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_content_runtime",
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+            rustlibs: [
+                "native_content_aidl-rust",
+                "libnative_application_abi",
+                "libnative_account_framework_values",
+                "libnative_account_client",
+                "libnative_bundle",
+                "libnative_bundle_object",
+                "libnative_binder_failure_sdk",
+                "libnative_process_uid",
+                "libnative_system_clock_client",
+                "libnative_database_cursor",
+                "libnative_database_cursor_abi",
+                "libnative_content_values",
+                "libnative_content_values_abi",
+                "libnative_uri",
+                "libnative_uri_abi",
+                "libnative_integer_client",
+                "libnative_throwable_sdk",
+                "libnative_trace_client",
+                "libnative_event_log_client",
+                "libnative_process_priority",
+                "libnative_sync_adapter_sdk",
+                "libnative_build_time",
+                "libnative_float_client",
+                "libnative_monitor_client",
+                "libnative_log_output",
+                "libonce_cell",
+                "libnative_thread_abi",
+            ],
+        },
+        host: {
+            dylibs: ["libnative_core_libart"],
+        },
+    },
+    prefer_rlib: false,
+    defaults: ["native_content_runtime_defaults"],
+    host_supported: true,
+
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//packages/apps/Settings:__subpackages__",
+        "//packages/modules/ConfigInfrastructure:__subpackages__",
+        "//packages/modules/Connectivity:__subpackages__",
+        "//packages/modules/Permission:__subpackages__",
+    ],
+}
+
+// The original ContentValues object belongs to Framework. APPs retain only
+// its public SDK capability; no map/boxing owner is statically folded into an APP.
+rust_library_rlib {
+    name: "libnative_content_values_abi",
+    crate_name: "native_content_values_abi",
+    srcs: ["src/values_abi.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    visibility: ["//visibility:public"],
+}
+
+rust_library_rlib {
+    name: "libnative_content_values",
+    crate_name: "native_content_values",
+    srcs: ["src/values_owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_content_values_abi",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_decimal_parse",
+        "libnative_log_output_sdk",
+        "libnative_binder_death",
+        "libbinder_rs",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_content_values_client",
+    crate_name: "native_content_values_client",
+    srcs: ["src/values_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_content_values_abi",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

@@ -1,0 +1,81 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+aidl_interface {
+    name: "native_telephony_query_aidl",
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: ["aidl/com/android/internal/telephony/ITelephony.aidl"],
+    backend: {
+        java: {
+            enabled: false,
+        },
+        cpp: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+aidl_interface {
+    name: "native_subscription_query_aidl",
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: ["aidl/com/android/internal/telephony/ISub.aidl"],
+    backend: {
+        java: {
+            enabled: false,
+        },
+        cpp: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+// Canonical listener callback facade; SubscriptionManager's query/cache stay in Framework.
+rust_library_rlib {
+    name: "libnative_subscription_listener_sdk",
+    crate_name: "native_subscription_listener_sdk",
+    srcs: ["src/subscription_listener.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "//apex_available:anyapex"],
+    rustlibs: ["libnative_application_abi", "libnative_handler_runtime", "libnative_log_output_sdk"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// TelephonyManager.sISub/sCacheLock/sServiceDeath live once per process, not in each Context.
+
+// SubscriptionManager's original static query state. Kept separate from TelephonyManager's
+// Binder handles; both the query client and resetServiceCache reach this same instance.
+
+
+genrule {
+    name: "native_telephony_modem_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["telephony_modem_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out)" +
+        " config_voice_capable config_sms_capable config_mobile_data_capable",
+}
+
+
+// TelephonyManager's reached notification body belongs to the same Framework owner.
+// APP current_path users retain only the existing C facade and never fold this crate.

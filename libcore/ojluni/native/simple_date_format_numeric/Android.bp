@@ -1,0 +1,46 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+// Only the reached java.text.SimpleDateFormat numeric Watchdog timestamp pattern. The per-call
+// formatter owns no default state; Locale, Calendar/TimeZone and ICU4C stay in their shared owners.
+rust_library_rlib {
+    name: "libnative_simple_date_format_numeric",
+    crate_name: "native_simple_date_format_numeric",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_locale_client",
+        "libnative_calendar_client",
+        "libnative_throwable_print_abi",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+soong_config_module_type_import {
+    from: "external/icu/android_icu4j/src/main/rust/ulocale/Android.bp",
+    module_types: ["native_icu_ulocale_rust_defaults"],
+}
+
+// Native java.text.SimpleDateFormat state belongs only to the original core-oj product.
+// The old stateless helper compilation above remains unchanged for its existing callers.
+
+// Stateless public DateFormat/SimpleDateFormat API operations. All constructor inputs,
+// Calendar/symbols/century state and ICU algorithms remain in their original shared owners.
+rust_library_rlib {
+    name: "libnative_simple_date_format_client",
+    crate_name: "native_simple_date_format_client",
+    srcs: ["src/pattern_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    rustlibs: ["libnative_handler_runtime", "libnative_locale_client", "libnative_time_zone_client"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

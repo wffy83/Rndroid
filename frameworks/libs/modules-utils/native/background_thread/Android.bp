@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// The original modules-utils-backgroundthread class packaged by framework-connectivity.
+rust_library_rlib {
+    name: "libnative_connectivity_background_thread",
+    crate_name: "native_modules_utils_background_thread",
+    stem: "libnative_modules_utils_background_thread",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    min_sdk_version: "30",
+    apex_available: ["//apex_available:platform", "com.android.tethering"],
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_handler_runtime",
+        "libnative_monitor_client",
+        "libonce_cell",
+    ],
+    visibility: ["//frameworks/base/core/native/framework:__pkg__"],
+}

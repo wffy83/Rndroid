@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["Android-Apache-2.0"], }
+
+// BaseNetdUnsolicitedEventListener's generated Binder ingress is one shared netd client
+// component. Its ordinary callbacks are the original no-ops; consumers supply only overrides.
+cc_library_static {
+    name: "libnative_base_netd_unsolicited_listener",
+    srcs: ["BaseNetdUnsolicitedEventListener.cpp"],
+    defaults: ["netd_aidl_interface_lateststable_cpp_shared"],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "liblog",
+        "libutils",
+        "libnative_framework_binder_dispatch#1",
+    ],
+}

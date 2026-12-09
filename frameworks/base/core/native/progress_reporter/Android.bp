@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_progress_reporter",
+    crate_name: "native_progress_reporter",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_handler_runtime",
+        "libnative_monitor_client",
+        "libnative_remote_callback_list",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_binder_failure_sdk",
+        "libnative_binder_death",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

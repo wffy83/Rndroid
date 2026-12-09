@@ -1,0 +1,132 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+python_binary_host {
+    name: "native_calendar_provider_artifact_metadata_generator",
+    main: "tools/generate_artifact_metadata.py",
+    srcs: ["tools/generate_artifact_metadata.py"],
+}
+
+genrule {
+    name: "native_calendar_provider_artifact_metadata_x86_64",
+    srcs: ["image_identity_x86_64.json",
+        "//packages/providers/CalendarProvider:CalendarProvider{.export-package.apk}"],
+    tools: ["aapt2", "native_calendar_provider_artifact_metadata_generator"],
+    out: ["native_calendar_provider_artifact_metadata.rs"],
+    cmd: "$(location native_calendar_provider_artifact_metadata_generator)" +
+        " --identity $(location image_identity_x86_64.json)" +
+        " --apk $(location //packages/providers/CalendarProvider:CalendarProvider{.export-package.apk})" +
+        " --aapt2 $(location aapt2) --out $(out)",
+}
+
+genrule {
+    name: "native_calendar_provider_artifact_metadata_arm64",
+    srcs: [
+        "image_identity_arm64.json",
+        "//packages/providers/CalendarProvider:CalendarProvider{.export-package.apk}",
+    ],
+    tools: [
+        "aapt2",
+        "native_calendar_provider_artifact_metadata_generator",
+    ],
+    out: ["native_calendar_provider_artifact_metadata.rs"],
+    cmd: "$(location native_calendar_provider_artifact_metadata_generator)" +
+        " --identity $(location image_identity_arm64.json)" +
+        " --apk $(location //packages/providers/CalendarProvider:CalendarProvider{.export-package.apk})" +
+        " --aapt2 $(location aapt2) --out $(out)",
+}
+
+// The original APK's subclasses plus its original static calendar-common/android-common.
+// Framework and Core objects/defaults/SQLite are accessed only by stateless API clients.
+rust_ffi_static {
+    name: "libnative_calendar_provider_image_runtime",
+    crate_name: "native_calendar_provider_image_runtime",
+    srcs: ["app/src/lib.rs"],
+    edition: "2021", prefer_rlib: true,
+    rustlibs: [
+        "libnative_account_sdk", "libnative_application_abi",
+        "libnative_binder_process", "libnative_binder_failure_sdk", "libnative_bundle_object_client",
+        "libnative_calendar_common", "libnative_compat_changes_client",
+        "libnative_content_provider_abi", "libnative_content_provider_client",
+        "libnative_content_provider_image_abi", "libnative_content_resolver_abi", "libnative_content_resolver_sdk",
+        "libnative_content_values_abi", "libnative_content_values_client",
+        "libnative_context_sdk", "libnative_database_cursor_client",
+        "libnative_event_log_client", "libnative_file_path_client",
+        "libnative_handler_runtime", "libnative_hash_map_sdk",
+        "libnative_initialize_sdk_client", "libnative_log_output_sdk",
+        "libnative_log_wtf_sdk", "libnative_long_client",
+        "libnative_monitor_client", "libnative_process_uid",
+        "libnative_process_priority_client", "libnative_provider_access_stats_client",
+        "libnative_settings_app_sdk", "libnative_shared_preferences_client",
+        "libnative_sqlite_runtime_client", "libnative_sync_state_helper",
+        "libnative_system_clock_client", "libnative_system_properties_read_sdk",
+        "libnative_system_time_client", "libnative_thread_client",
+        "libnative_throwable_sdk", "libnative_time_utils_client",
+        "libnative_time_zone_client", "libnative_uri_client", "libnative_user_handle",
+        "libonce_cell",
+    ],
+    compile_multilib: "64",
+    arch: { arm: { enabled: false },
+        x86: { enabled: false }, riscv64: { enabled: false } },
+    visibility: [":__pkg__"],
+}
+
+cc_library_shared {
+    name: "libnative_calendar_provider_image",
+    version_script: "native_app_image_exports.map.txt",
+    srcs: ["image.cpp"],
+    defaults: [
+        "native-core-locale-cc-link-defaults",
+        "native-core-thread-cc-link-defaults",
+        "native-core-future-task-cc-link-defaults",
+        "native-core-thread-pool-cc-link-defaults",
+    ],
+    whole_static_libs: ["libnative_calendar_provider_image_runtime"],
+    shared_libs: [
+        "libbase",
+        "libbinder",
+        "libbinder_ndk",
+        "libc++",
+        "libcutils",
+        "libicu",
+        "liblog",
+        "libnative_platform_string",
+        "libnative_stack_capture",
+        "libnative_thread_primitives",
+        "libprotoutil",
+        "libutils",
+        "libnative_framework_sdk",
+        "libnative_core_icu4j_legacy_link",
+    ],
+    include_dirs: ["frameworks/base/core/native/activitythread/include"],
+    cpp_std: "c++17",
+    cflags: ["-Werror"],
+    ldflags: [
+        "-Wl,-z,defs",
+        "-Wl,--error-limit=0",
+        "-Wl,-u,native_calendar_provider_instantiate_provider_v2",
+        "-Wl,-u,native_calendar_provider_instantiate_receiver_v2",
+    ],
+    compile_multilib: "64",
+    arch: {
+        x86_64: {
+            ldflags: ["-Wl,--build-id=0x90517f0b313f46f29e642c4898e6ab06c1a01340f85b4bc797d33171d57be949"],
+        },
+        arm64: {
+            ldflags: ["-Wl,--build-id=0x7c4730e053ec83f28a979d25e1cee40e1aae637eaf651be6c1a53751db5cab04"],
+        },
+        arm: {
+            enabled: false,
+        },
+        x86: {
+            enabled: false,
+        },
+        riscv64: {
+            enabled: false,
+        },
+    },
+}

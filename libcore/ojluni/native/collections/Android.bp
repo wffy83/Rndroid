@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["libcore_license"], }
+
+// Original java.util.Collections owner; all algorithms stay in core-oj.jar.
+
+// Stateless original API reader; owner state stays in CoreOj.
+rust_library_rlib {
+    name: "libnative_collections_client",
+    crate_name: "native_collections_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_array_list_client","libnative_application_abi", "libnative_handler_runtime", "libnative_identity_hash_map_client"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

@@ -1,0 +1,58 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_unix_file_system_abi",
+    crate_name: "native_unix_file_system_abi",
+    srcs: ["src/abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    visibility: [
+        "//libcore/ojluni/native/zip_file:__pkg__",
+        "//libcore/ojluni/native/file_input_stream:__pkg__",
+        "//libcore/ojluni/native/file_output_stream:__pkg__",
+        ":__pkg__",
+        "//libcore/ojluni/native/file:__pkg__",
+        "//external/icu/android_icu4j/src/main/rust:__subpackages__",
+        "//frameworks/base:__subpackages__",
+        "//libcore:__subpackages__",
+    ],
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art", "com.android.art.debug",
+    ],
+    min_sdk_version: "34",
+}
+
+// Host owner used by the original File path tests. Device File compiles it directly.
+rust_library_dylib {
+    name: "libnative_unix_file_system_host",
+    crate_name: "native_unix_file_system",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_unix_file_system_abi",
+        "libnative_throwable_text_abi",
+        "libnative_block_guard_abi",
+        "libnative_static_property_abi",
+        "libnative_block_guard_os_abi",
+    ],
+    shared_libs: [
+        "libnative_unix_file_system_ops",
+        "libnative_block_guard_host",
+        "libnative_platform_string",
+        "libnative_static_property_host",
+        "libnative_block_guard_os_host",
+    ],
+    visibility: [
+        "//visibility:public",
+    ],
+    device_supported: false,
+}

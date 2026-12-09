@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["Android-Apache-2.0"], }
+
+// Original calendar-common static Android library, not a new system shared owner.
+// Calendar's original APK folds this recurrence code, but only stateless API clients
+// for Framework/CoreOj/CoreLibart; no ICU engine, default state or database is copied in.
+rust_library_rlib {
+    name: "libnative_calendar_common",
+    crate_name: "native_calendar_common",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_handler_runtime", "libnative_locale_client", "libnative_time_zone_client",
+        "libnative_gregorian_calendar_client", "libnative_throwable_sdk", "libnative_thread_abi",
+        "libnative_character_client", "libnative_string_format_client", "libnative_simple_date_format_client",
+        "libnative_text_format_time_client", "libnative_log_output_sdk", "libnative_string_case_client",
+        "libnative_integer_client",
+    ],
+    visibility: ["//visibility:public"],
+}

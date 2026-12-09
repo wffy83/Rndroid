@@ -1,0 +1,35 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original android.view.animation objects, never a separate installed artifact.
+rust_library_rlib {
+    dylibs: [],
+    name: "libnative_view_animation",
+    crate_name: "native_view_animation",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    compile_multilib: "both",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_application_abi",
+        "libnative_typed_value_owner",
+        "libnative_display_metrics",
+        "libnative_graphics_matrix_client",
+        "libnative_framework_resources",
+        "libnative_system_resources_client",
+        "libnative_handler_runtime",
+        "libnative_interpolator_client",
+        "libnative_interpolator_owner",
+        "libnative_system_properties",
+        "libnative_system_sdk",
+        "libnative_throwable_sdk",
+        "libnative_throwable_print_abi",
+    ],
+    target: { android: { dylibs: ["libnative_framework"], rlib: { } } },
+    visibility: ["//frameworks/base:__subpackages__"],
+}

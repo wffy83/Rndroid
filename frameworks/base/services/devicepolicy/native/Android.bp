@@ -1,0 +1,219 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Process-local DevicePolicyManagerInternal supervision method; DPMS retains its one authority.
+rust_library_rlib {
+    name: "libnative_device_policy_internal_client",
+    crate_name: "native_device_policy_internal_client",
+    srcs: ["src/internal_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_handler_runtime"],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+
+    target: {
+        android: {
+            rustlibs: [
+                "libnative_local_services_client",
+            ],
+            dylibs: ["libnative_framework"],
+        },
+
+        host: {
+            rustlibs: ["libnative_local_services_client"],
+        },
+    },
+}
+
+// This is deliberately an owner-specific Binder surface.  It represents the Android 14
+// DevicePolicy authority as policy transactions rather than exposing a new shared manager or a
+// method-for-method Java facade.
+aidl_interface {
+    name: "native_device_policy_service_aidl",
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: ["aidl/com/android/server/devicepolicy/nativedevicepolicy/*.aidl"],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+            device_rlib_only: true,
+        },
+    },
+}
+
+rust_defaults {
+    name: "native_device_policy_state_defaults",
+    crate_name: "native_device_policy_state",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_handler_runtime",
+        "libnative_monitor_client",
+        "libnative_throwable_sdk",
+
+        "libnative_file_path_client",
+        "libnative_file_input_stream_client",
+
+        "libxml_rust",
+    ],
+
+    target: {
+        android: {
+            rustlibs: [
+                "libandroid_binary_xml",
+                "libnative_atomic_file",
+                "libnative_intent",
+                "libnative_log_output_sdk",
+                "libnative_binder_process",
+            ],
+            dylibs: ["libnative_framework"],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_device_policy_cache",
+                "libandroid_binary_xml",
+                "libnative_binder_process",
+                "libnative_log_output",
+                "libnative_log_wtf",
+                "libnative_array_map",
+                "libnative_atomic_file",
+                "libnative_journaled_file",
+                "libnative_file_output_stream_client",
+                "libnative_intent",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_device_policy_state",
+    prefer_rlib: false,
+    defaults: ["native_device_policy_state_defaults"],
+    host_supported: true,
+}
+
+rust_defaults {
+    name: "native_device_policy_service_defaults",
+    crate_name: "native_device_policy_service",
+    srcs: ["src/binder_service.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_binder_failure_sdk",
+        "libbinder_rs",
+        "liblog_rust",
+        "libnative_activity_manager_runtime",
+        "libnative_app_binding_utils",
+
+        "libnative_throwable_print_abi",
+        "libnative_thread_pool_executor_client",
+        "libandroid_binary_xml",
+        "libxml_rust",
+        "libnative_atomic_file",
+        "libnative_file_path_client",
+        "libnative_throwable_sdk",
+        "libnative_throwable_text_abi",
+        "libnative_thread_client",
+
+        "libnative_device_policy_state",
+
+        "libnative_device_policy_internal_client",
+
+        "libnative_package_service",
+        // DPM owns the one recursive projection into Restrictions' six application-restriction
+        // value shapes. This state-only crate depends on native_intent, never on DevicePolicy,
+        // so this direction cannot form a DPM/Restrictions Soong cycle.
+        "libnative_restrictions_state",
+        "libnative_role_service",
+        "libnative_user_package_device_admin_inventory",
+        "libnative_user_broadcast_payload",
+        "native_device_policy_service_aidl-rust",
+    ],
+    shared_libs: [
+
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+
+            shared_libs: ["libnative_framework_sdk", "liblog"],
+            rustlibs: [
+                "libnative_async_task_executor",
+                "libnative_binder_process",
+                "libnative_handler_runtime",
+                "libnative_intent",
+            ],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_device_policy_cache",
+                "libnative_async_task_executor",
+                "libnative_binder_process",
+                "libnative_framework_resources",
+                "libnative_handler_runtime",
+                "libnative_intent",
+                "libnative_log_output",
+                "libnative_log_wtf",
+            ],
+
+            shared_libs: ["libnative_binder_process_bridge_host"],
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_device_policy_service",
+    prefer_rlib: false,
+    defaults: ["native_device_policy_service_defaults"],
+}
+
+rust_defaults {
+    name: "native_device_policy_client_defaults",
+    crate_name: "native_device_policy_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_device_policy_state",
+        "libnative_intent",
+        "native_device_policy_service_aidl-rust",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_device_policy_client",
+    defaults: ["native_device_policy_client_defaults"],
+}

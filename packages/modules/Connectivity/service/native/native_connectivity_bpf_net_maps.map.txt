@@ -1,0 +1,17 @@
+NATIVE_CONNECTIVITY_BPF_NET_MAPS {
+  global:
+    native_connectivity_bpf_change_uid_metered; # apex
+    native_connectivity_bpf_set_child_chain; # apex
+    native_connectivity_bpf_set_uid_rule; # apex
+    native_connectivity_bpf_replace_uid_chain; # apex
+    native_connectivity_bpf_swap_active_stats_map; # apex
+    native_connectivity_bpf_is_sk_destroy_listener_running; # apex
+    native_connectivity_bpf_net_maps_init; # apex
+    native_connectivity_bpf_set_net_perm_for_uids; # apex
+    native_connectivity_bpf_map_info_counts; # apex
+    native_connectivity_clat_maps_new; # apex
+    native_connectivity_clat_maps_delete; # apex
+    native_connectivity_dscp_tracker_new; # apex
+    native_connectivity_dscp_tracker_delete; # apex
+  local: *;
+};

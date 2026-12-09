@@ -1,0 +1,70 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original android.widget.Toolbar owner; folded once into the existing Framework product.
+
+genrule {
+    name: "native_toolbar_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["toolbar_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--resource=attr/toolbarStyle=TOOLBAR_STYLE " +
+        "--resource=attr/actionModeStyle=ACTION_MODE_STYLE --array=ActionMode " +
+        "--resource=id/action_mode_bar_stub=ACTION_MODE_BAR_STUB --resource=attr/actionModePopupWindowStyle=ACTION_MODE_POPUP_WINDOW_STYLE " +
+        "--resource=attr/actionBarTheme=ACTION_BAR_THEME --resource=attr/actionBarSize=ACTION_BAR_SIZE --resource=attr/actionBarPopupTheme=ACTION_BAR_POPUP_THEME " +
+        "--resource=attr/actionBarWidgetTheme=ACTION_BAR_WIDGET_THEME " +
+        "--resource=attr/windowContentOverlay=WINDOW_CONTENT_OVERLAY --resource=id/content=CONTENT --resource=id/action_bar_container=ACTION_BAR_CONTAINER " +
+        "--resource=mipmap/sym_def_app_icon=DEFAULT_ACTIVITY_ICON --resource=bool/split_action_bar_is_narrow=SPLIT_ACTION_BAR_IS_NARROW " +
+        "--resource=color/decor_view_status_guard=STATUS_GUARD --resource=color/decor_view_status_guard_light=STATUS_GUARD_LIGHT " +
+        "--index=ActionMode_background --index=ActionMode_titleTextStyle " +
+        "--index=ActionMode_subtitleTextStyle --index=ActionMode_height --index=ActionMode_closeItemLayout " +
+        "--resource=layout/action_mode_close_item=ACTION_MODE_CLOSE_ITEM " +
+        "--resource=layout/action_bar_title_item=ACTION_BAR_TITLE_ITEM --resource=id/action_bar_title=ACTION_BAR_TITLE " +
+        "--resource=id/action_bar_subtitle=ACTION_BAR_SUBTITLE --resource=id/action_mode_close_button=ACTION_MODE_CLOSE_BUTTON " +
+        "--resource=attr/actionOverflowButtonStyle=ACTION_OVERFLOW_BUTTON_STYLE " +
+        "--resource=attr/actionOverflowMenuStyle=ACTION_OVERFLOW_MENU_STYLE " +
+        "--resource=layout/action_menu_layout=ACTION_MENU_LAYOUT --resource=layout/action_menu_item_layout=ACTION_MENU_ITEM_LAYOUT " +
+        "--resource=id/action_menu_presenter=ACTION_MENU_PRESENTER " +
+        "--resource=id/action_bar=ACTION_BAR --resource=id/action_context_bar=ACTION_CONTEXT_BAR --resource=id/split_action_bar=SPLIT_ACTION_BAR --resource=id/decor_content_parent=DECOR_CONTENT_PARENT " +
+        "--array=ActionMenuItemView --index=ActionMenuItemView_minWidth " +
+        "--resource=string/action_bar_up_description=ACTION_BAR_UP_DESCRIPTION " +
+        "--resource=id/home=HOME " +
+        "--array=ActionBar --index=ActionBar_height --index=ActionBar_homeAsUpIndicator --resource=attr/actionBarStyle=ACTION_BAR_STYLE " +
+        "--index=ActionBar_title --index=ActionBar_subtitle --index=ActionBar_logo --index=ActionBar_icon --index=ActionBar_displayOptions " +
+        "--index=ActionBar_customNavigationLayout --index=ActionBar_contentInsetStart --index=ActionBar_contentInsetEnd " +
+        "--index=ActionBar_titleTextStyle --index=ActionBar_subtitleTextStyle --index=ActionBar_popupTheme " +
+        "--index=ActionBar_background --index=ActionBar_backgroundStacked --index=ActionBar_backgroundSplit " +
+        "--index=ActionBar_hideOnContentScroll --index=ActionBar_elevation " +
+        "--array=Toolbar " +
+        "--index=Toolbar_titleTextAppearance " +
+        "--index=Toolbar_subtitleTextAppearance " +
+        "--index=Toolbar_navigationButtonStyle " +
+        "--index=Toolbar_gravity " +
+        "--index=Toolbar_buttonGravity " +
+        "--index=Toolbar_titleMargin " +
+        "--index=Toolbar_titleMarginStart " +
+        "--index=Toolbar_titleMarginEnd " +
+        "--index=Toolbar_titleMarginTop " +
+        "--index=Toolbar_titleMarginBottom " +
+        "--index=Toolbar_maxButtonHeight " +
+        "--index=Toolbar_contentInsetStart " +
+        "--index=Toolbar_contentInsetEnd " +
+        "--index=Toolbar_contentInsetLeft " +
+        "--index=Toolbar_contentInsetRight " +
+        "--index=Toolbar_contentInsetStartWithNavigation " +
+        "--index=Toolbar_contentInsetEndWithActions " +
+        "--index=Toolbar_navigationIcon " +
+        "--index=Toolbar_collapseIcon --index=Toolbar_collapseContentDescription " +
+        "--index=Toolbar_popupTheme " +
+        "--index=Toolbar_navigationContentDescription " +
+        "--index=Toolbar_title " +
+        "--index=Toolbar_subtitle " +
+        "--index=Toolbar_logo --index=Toolbar_logoDescription " +
+        "--index=Toolbar_titleTextColor " +
+        "--index=Toolbar_subtitleTextColor",
+}

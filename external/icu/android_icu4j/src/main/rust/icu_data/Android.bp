@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["external_icu_license"], }
+
+genrule {
+    name: "native_icu_module_resources",
+    srcs: [":native_icu_module_resource_files"],
+    tool_files: ["resources.py"],
+    out: ["icu_resources.rs"],
+    cmd: "python3 $(location resources.py) external/icu/android_icu4j/resources $(out) $(in)",
+}
+
+rust_library_rlib {
+    name: "libnative_icu_data_abi",
+    crate_name: "native_icu_data_abi",
+    srcs: ["src/abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    visibility: [":__pkg__", "//external/icu/android_icu4j/src/main/rust/icu_binary:__pkg__",
+        "//external/icu/android_icu4j/src/main/rust/icu_config:__pkg__", "//external/icu/android_icu4j/src/main/rust/resource_bundle:__pkg__"],
+}
+
+rust_ffi_shared {
+    name: "libnative_icu_data",
+    crate_name: "native_icu_data",
+    srcs: ["src/owner.rs", ":native_icu_module_resources"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    rustlibs: ["libnative_icu_data_abi"],
+    visibility: [":__pkg__", "//external/icu/android_icu4j/src/main/rust/icu_binary:__pkg__", "//external/icu/android_icu4j:__pkg__"],
+}

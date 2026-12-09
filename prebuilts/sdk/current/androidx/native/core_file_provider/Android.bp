@@ -1,0 +1,35 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["prebuilts_sdk_license"], }
+
+// FileProvider's process-shared sCache and instances remain in this one owner image.
+rust_ffi_shared {
+    name: "libnative_androidx_core_file_provider",
+    crate_name: "native_androidx_core_file_provider",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_system_resources_client",
+        "libnative_file_path_client",
+        "libnative_handler_runtime",
+        "libnative_environment_root",
+        "libnative_throwable_sdk",
+        "libonce_cell",
+        "libparking_lot",
+    ],
+}
+
+// APP consumers retain handles through C; they never statically copy the owner above.
+rust_library_rlib {
+    name: "libnative_androidx_core_file_provider_client",
+    crate_name: "native_androidx_core_file_provider_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_system_resources_client", "libnative_handler_runtime"],
+    shared_libs: ["libnative_androidx_core_file_provider"],
+}

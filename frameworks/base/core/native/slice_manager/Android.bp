@@ -1,0 +1,57 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+rust_library_rlib {
+    name: "libnative_slice_manager_parcel",
+    crate_name: "native_slice_manager_parcel",
+    srcs: ["src/parcel.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libbinder_rs", "libnative_binder_death", "libnative_bundle_object_client", "libnative_handler_runtime",
+        "libnative_slice_spec", "libnative_throwable_sdk", "libnative_uri"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Original ISliceManager AST and transaction numbers. Backup/restore uses the
+// separate permission-store lifecycle and is outside this selected call set.
+aidl_interface {
+    name: "native_islicemanager_aidl",
+    unstable: true,
+    srcs: [":native_islicemanager_aidl_sources"],
+    include_dirs: ["frameworks/base/core/java"],
+    flags: [
+        "--rust-platform-wire",
+        "--rust-platform-method=pinSlice",
+        "--rust-platform-method=unpinSlice",
+        "--rust-platform-method=hasSliceAccess",
+        "--rust-platform-method=getPinnedSpecs",
+        "--rust-platform-method=getPinnedSlices",
+        "--rust-platform-method=grantSlicePermission",
+        "--rust-platform-method=revokeSlicePermission",
+        "--rust-platform-method=checkSlicePermission",
+        "--rust-platform-method=grantPermissionFromUser",
+        "--rust-platform-parcelable=android.net.Uri=native_slice_manager_parcel::UriValue",
+        "--rust-platform-parcelable=android.net.Uri[]=native_slice_manager_parcel::UriArray",
+        "--rust-platform-parcelable=android.app.slice.SliceSpec[]=native_slice_manager_parcel::SpecArray",
+    ],
+    gen_trace: false,
+    backend: {
+        cpp: { enabled: false }, java: { enabled: false }, ndk: { enabled: false },
+        rust: {
+            enabled: true,
+            additional_rustlibs: [
+                "libnative_binder_constructor_abi",
+                "libnative_binder_death",
+                "libnative_binder_failure_sdk",
+                "libnative_handler_runtime",
+                "libnative_slice_manager_parcel",
+                "libnative_throwable_sdk",
+            ],
+        },
+    },
+    visibility: ["//frameworks/base:__subpackages__", "//system/tools/aidl/build"],
+}
+
+// Original android.app.slice.SliceManager, folded into the single Framework artifact.

@@ -1,0 +1,20 @@
+# Existing Native C definitions only; original source/ABI/owner is unchanged.
+NATIVE_EXISTING {
+  global:
+    JVM_Close;
+    JVM_GetLastErrorString;
+    JVM_Lseek;
+    JVM_NativePath;
+    JVM_Open;
+    JVM_RawMonitorCreate;
+    JVM_RawMonitorDestroy;
+    JVM_RawMonitorEnter;
+    JVM_RawMonitorExit;
+    JVM_Read;
+    JVM_Sync;
+    JVM_Write;
+    jio_fprintf;
+    jio_vfprintf;
+  local:
+    *;
+};

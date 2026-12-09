@@ -1,0 +1,61 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Owner-specific Backup-agent Binder wire.  The generated Rust and NDK backends carry only the
+// eight typed API-34 agent calls; they are not a generic application-thread or Backup service
+// interface.
+aidl_interface {
+    name: "native_backup_agent_aidl",
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//system/tools/aidl/build",
+    ],
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: ["aidl/com/android/server/backup/nativeagent/*.aidl"],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: true,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+// The adapter owns immutable agent-boundary validation and application-main dispatch only.  It
+// deliberately does not take a generated AIDL Rust dependency until a real Binder facade consumes
+// it; adding an unused wire edge here would widen the owner closure without a consumer.
+rust_defaults {
+    name: "native_backup_ams_agent_adapter_defaults",
+    crate_name: "native_backup_ams_agent_adapter",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_backup",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_backup_ams_agent_adapter",
+    prefer_rlib: false,
+    defaults: ["native_backup_ams_agent_adapter_defaults"],
+    dylibs: ["libnative_framework"],
+}

@@ -1,0 +1,116 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package android.app.nativeactivitythread;
+
+import android.app.nativeactivitythread.NativeComponentName;
+
+/** @hide Structural Intent fields consumed by a Native component callback. */
+parcelable NativeIntent {
+    @nullable String action;
+    @nullable String dataUri;
+    @nullable String mimeType;
+    @nullable String identifier;
+    @nullable String packageName;
+    @nullable NativeComponentName component;
+    String[] categories;
+    int flags;
+
+    @nullable String dataScheme;
+    @nullable String dataHost;
+    int dataPort = -1;
+    @nullable String dataPath;
+    @nullable String dataSchemeSpecificPart;
+    boolean hasDataUri;
+    boolean hasClientLabel;
+    int clientLabel;
+    @nullable IBinder clientIntent;
+    boolean hasAlarmCount;
+    int alarmCount;
+    boolean hasRebootNowait;
+    int rebootNowait;
+    boolean hasExtraDockState;
+    int extraDockState;
+    @nullable String timeZone;
+    boolean hasExtraUid;
+    int extraUid;
+    boolean hasExtraUserHandle;
+    int extraUserHandle;
+    // Parcelable EXTRA_USER is not the integer EXTRA_USER_HANDLE extra.
+    boolean hasExtraUser;
+    boolean extraUserIsNull;
+    int extraUserIdentifier;
+    boolean hasExtraReplacing;
+    boolean extraReplacing;
+    boolean hasExtraRemovedForAllUsers;
+    boolean extraRemovedForAllUsers;
+    boolean hasExtraPackages;
+    @nullable String[] extraPackages;
+    boolean hasExtraChangedPackageList;
+    @nullable String[] extraChangedPackageList;
+    boolean hasExtraChangedUidList;
+    @nullable int[] extraChangedUidList;
+    boolean hasExtraHdmiPluggedState;
+    boolean extraHdmiPluggedState;
+    boolean hasExtraChangedComponentNameList;
+    @nullable String[] extraChangedComponentNameList;
+    boolean hasExtraChangedComponentName;
+    @nullable String extraChangedComponentName;
+    boolean hasExtraDontKillApp;
+    boolean extraDontKillApp;
+    boolean hasExtraReason;
+    @nullable String extraReason;
+    boolean hasExtraSubscriptionIndex;
+    int extraSubscriptionIndex;
+    boolean hasExtraSlotIndex;
+    int extraSlotIndex;
+    boolean hasExtraDeviceType;
+    int extraDeviceType;
+    boolean hasExtraIsActive;
+    boolean extraIsActive;
+    boolean hasExtraRealtimeNs;
+    long extraRealtimeNs;
+    boolean hasExtraStartReason;
+    @nullable String extraStartReason;
+    boolean hasExtraText;
+    @nullable String extraText;
+    boolean hasExtraTime;
+    long extraTime;
+    boolean hasExtraConditionId;
+    @nullable String extraConditionId;
+    int extraConditionIdUriType;
+    boolean hasExtraKey;
+    @nullable String extraKey;
+    boolean hasExtraUserId;
+    int extraUserId;
+    boolean hasExtraAutomaticZenRuleId;
+    @nullable String extraAutomaticZenRuleId;
+    boolean hasExtraAutomaticZenRuleStatus;
+    int extraAutomaticZenRuleStatus;
+    boolean hasExtraPhoneState;
+    @nullable String extraPhoneState;
+    boolean hasExtraDistractionRestrictions;
+    int extraDistractionRestrictions;
+    boolean hasExtraSettingName;
+    @nullable String extraSettingName;
+    boolean hasExtraSettingNewValue;
+    @nullable String extraSettingNewValue;
+    boolean hasExtraSettingRestoredFromSdkInt;
+    int extraSettingRestoredFromSdkInt;
+    boolean hasExtraInputMethodId;
+    @nullable String extraInputMethodId;
+    boolean hasExtraFromForegroundApp;
+    boolean extraFromForegroundApp;
+    boolean hasExtraAppWidgetId;
+    int extraAppWidgetId;
+    boolean hasExtraAppWidgetIds;
+    @nullable int[] extraAppWidgetIds;
+    boolean hasExtraResourceType;
+    int extraResourceType;
+    boolean hasExtraAccountName;
+    @nullable String extraAccountName;
+    boolean hasExtraAccountType;
+    @nullable String extraAccountType;
+    boolean hasExtraFromHomeKey;
+    boolean extraFromHomeKey;
+}

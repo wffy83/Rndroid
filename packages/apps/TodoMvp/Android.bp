@@ -1,0 +1,300 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["native_todo_mvp_license"],
+}
+
+license {
+    name: "native_todo_mvp_license",
+    license_kinds: ["SPDX-license-identifier-Apache-2.0"],
+    license_text: ["LICENSE", "NOTICE"],
+}
+
+android_app {
+    name: "TodoMvp",
+    sdk_version: "34",
+    min_sdk_version: "26",
+    target_sdk_version: "34",
+    resource_dirs: ["res"],
+    system_ext_specific: true,
+    required: ["libnative_todo_mvp_image"],
+    dex_preopt: { enabled: false },
+}
+
+genrule {
+    name: "native_todo_mvp_resource_ids",
+    srcs: [":TodoMvp{.aapt.srcjar}"],
+    tool_files: ["//frameworks/base/core/native/resources:native_resources_id_generator"],
+    out: ["resource_ids.rs"],
+    cmd: "python3 $(location //frameworks/base/core/native/resources:native_resources_id_generator)" +
+        " $(in) $(out) --r-source com/example/android/architecture/blueprints/todomvp/R.java" +
+        " --resource=layout/tasks=TASKS --resource=layout/task_row=TASK_ROW" +
+        " --resource=layout/edit_task=EDIT_TASK --resource=layout/task_detail=TASK_DETAIL" +
+        " --resource=layout/statistics=STATISTICS" +
+        " --resource=id/tasks_list=LIST --resource=id/filtering_label=FILTERING_LABEL" +
+        " --resource=id/status=STATUS --resource=id/title=TITLE --resource=id/description=DESCRIPTION" +
+        " --resource=id/complete=COMPLETE --resource=id/primary_action=PRIMARY_ACTION" +
+        " --resource=id/up=UP --resource=id/filter=FILTER --resource=id/more=MORE" +
+        " --resource=id/navigation=NAVIGATION --resource=id/drawer=DRAWER" +
+        " --resource=id/drawer_tasks=DRAWER_TASKS --resource=id/drawer_statistics=DRAWER_STATISTICS" +
+        " --resource=id/progress=PROGRESS" +
+        " --resource=string/nav_all=NAV_ALL --resource=string/nav_active=NAV_ACTIVE" +
+        " --resource=string/nav_completed=NAV_COMPLETED --resource=string/menu_clear=MENU_CLEAR" +
+        " --resource=string/refresh=REFRESH",
+}
+
+genrule {
+    name: "native_todo_mvp_artifact_metadata_x86_64",
+    srcs: [":TodoMvp{.export-package.apk}"],
+    tools: ["aapt2"],
+    tool_files: ["tools/artifact_metadata.py"],
+    out: ["native_todo_mvp_artifact_metadata.rs"],
+    cmd: "python3 $(location tools/artifact_metadata.py) $(location aapt2) $(in) $(out)",
+}
+
+genrule {
+    name: "native_todo_mvp_artifact_metadata_arm64",
+    srcs: [":TodoMvp{.export-package.apk}"],
+    tools: ["aapt2"],
+    tool_files: ["tools/artifact_metadata.py"],
+    out: ["native_todo_mvp_artifact_metadata.rs"],
+    cmd: "python3 $(location tools/artifact_metadata.py) --isa arm64 $(location aapt2) $(in) $(out)",
+}
+
+soong_config_module_type {
+    name: "native_todo_mvp_stress_rust_defaults",
+    module_type: "rust_defaults",
+    config_namespace: "native_todo_mvp",
+    bool_variables: ["stress"],
+    properties: ["cfgs"],
+}
+
+native_todo_mvp_stress_rust_defaults {
+    name: "native_todo_mvp_stress_image_defaults",
+    soong_config_variables: {
+        stress: {
+            cfgs: ["native_todo_mvp_stress"],
+        },
+    },
+}
+
+rust_ffi_shared {
+    name: "libnative_todo_mvp_image",
+    defaults: ["native_todo_mvp_stress_image_defaults"],
+    crate_name: "native_todo_mvp_image",
+    srcs: [
+        "src/main.rs",
+        ":native_todo_mvp_resource_ids",
+    ],
+    edition: "2021",
+    compile_multilib: "64",
+    arch: {
+        x86_64: {
+            ld_flags: ["-Wl,--build-id=0x75b110ba10c14f479f5161d834ead4a6b27dc624406e4bbda619093d0523567a"],
+        },
+        arm64: {
+            ld_flags: ["-Wl,--build-id=0xd7d9dd19b625adc3ba3086dfa218b624ad46154241895aee5e3e1dfaa0dc2176"],
+        },
+        riscv64: {
+            enabled: false,
+        },
+    },
+    system_ext_specific: true,
+    relative_install_path: "todo_mvp/images",
+    rustlibs: [
+        "libnative_activity_client",
+        "libnative_application_abi",
+        "libnative_application_client",
+        "libnative_bundle_object_client",
+        "libnative_component_name_sdk",
+        "libnative_context_sdk",
+        "libnative_database_cursor_client",
+        "libnative_handler_runtime",
+        "libnative_intent_sdk",
+        "libnative_motion_event_client",
+        "libnative_sqlite_runtime_client",
+        "libnative_text_view_client",
+        "libnative_view_client",
+    ],
+    rlibs: ["libuuid"],
+    shared_libs: ["libnative_framework_sdk"],
+}
+
+// The selected demo stress products install these resource-only APKs.
+// Each package loads the shared ToDo implementation under its own Android UID.
+genrule {
+    name: "native_todo_mvp_stress_manifests",
+    srcs: ["AndroidManifest.xml"],
+    tool_files: ["tools/stress_manifest.py"],
+    out: [
+        "TodoMvp1.xml",
+        "TodoMvp2.xml",
+        "TodoMvp3.xml",
+        "TodoMvp4.xml",
+        "TodoMvp5.xml",
+        "TodoMvp6.xml",
+        "TodoMvp7.xml",
+        "TodoMvp8.xml",
+        "TodoMvp9.xml",
+        "TodoMvp10.xml",
+        "TodoMvp11.xml",
+        "TodoMvp12.xml",
+        "TodoMvp13.xml",
+        "TodoMvp14.xml",
+        "TodoMvp15.xml",
+        "TodoMvp16.xml",
+    ],
+    cmd: "python3 $(location tools/stress_manifest.py) $(in) $(out)",
+}
+
+java_defaults {
+    name: "native_todo_mvp_stress_app_defaults",
+    sdk_version: "34",
+    min_sdk_version: "26",
+    target_sdk_version: "34",
+    resource_dirs: ["res"],
+    system_ext_specific: true,
+    required: ["libnative_todo_mvp_image"],
+    dex_preopt: { enabled: false },
+}
+
+genrule {
+    name: "native_todo_mvp_stress_artifact_metadata",
+    srcs: [
+        ":TodoMvp{.export-package.apk}",
+        ":TodoMvp1{.export-package.apk}",
+        ":TodoMvp2{.export-package.apk}",
+        ":TodoMvp3{.export-package.apk}",
+        ":TodoMvp4{.export-package.apk}",
+        ":TodoMvp5{.export-package.apk}",
+        ":TodoMvp6{.export-package.apk}",
+        ":TodoMvp7{.export-package.apk}",
+        ":TodoMvp8{.export-package.apk}",
+        ":TodoMvp9{.export-package.apk}",
+        ":TodoMvp10{.export-package.apk}",
+        ":TodoMvp11{.export-package.apk}",
+        ":TodoMvp12{.export-package.apk}",
+        ":TodoMvp13{.export-package.apk}",
+        ":TodoMvp14{.export-package.apk}",
+        ":TodoMvp15{.export-package.apk}",
+        ":TodoMvp16{.export-package.apk}",
+    ],
+    tools: ["aapt2"],
+    tool_files: ["tools/artifact_metadata.py"],
+    out: ["native_todo_mvp_stress_artifact_metadata.rs"],
+    cmd: "python3 $(location tools/artifact_metadata.py) $(location aapt2)" +
+        " $(location :TodoMvp{.export-package.apk}) $(out)" +
+        " $(location :TodoMvp1{.export-package.apk})" +
+        " $(location :TodoMvp2{.export-package.apk})" +
+        " $(location :TodoMvp3{.export-package.apk})" +
+        " $(location :TodoMvp4{.export-package.apk})" +
+        " $(location :TodoMvp5{.export-package.apk})" +
+        " $(location :TodoMvp6{.export-package.apk})" +
+        " $(location :TodoMvp7{.export-package.apk})" +
+        " $(location :TodoMvp8{.export-package.apk})" +
+        " $(location :TodoMvp9{.export-package.apk})" +
+        " $(location :TodoMvp10{.export-package.apk})" +
+        " $(location :TodoMvp11{.export-package.apk})" +
+        " $(location :TodoMvp12{.export-package.apk})" +
+        " $(location :TodoMvp13{.export-package.apk})" +
+        " $(location :TodoMvp14{.export-package.apk})" +
+        " $(location :TodoMvp15{.export-package.apk})" +
+        " $(location :TodoMvp16{.export-package.apk})",
+}
+
+android_app {
+    name: "TodoMvp1",
+    defaults: ["native_todo_mvp_stress_app_defaults"],
+    manifest: ":native_todo_mvp_stress_manifests{TodoMvp1.xml}",
+}
+
+android_app {
+    name: "TodoMvp2",
+    defaults: ["native_todo_mvp_stress_app_defaults"],
+    manifest: ":native_todo_mvp_stress_manifests{TodoMvp2.xml}",
+}
+
+android_app {
+    name: "TodoMvp3",
+    defaults: ["native_todo_mvp_stress_app_defaults"],
+    manifest: ":native_todo_mvp_stress_manifests{TodoMvp3.xml}",
+}
+
+android_app {
+    name: "TodoMvp4",
+    defaults: ["native_todo_mvp_stress_app_defaults"],
+    manifest: ":native_todo_mvp_stress_manifests{TodoMvp4.xml}",
+}
+
+android_app {
+    name: "TodoMvp5",
+    defaults: ["native_todo_mvp_stress_app_defaults"],
+    manifest: ":native_todo_mvp_stress_manifests{TodoMvp5.xml}",
+}
+
+android_app {
+    name: "TodoMvp6",
+    defaults: ["native_todo_mvp_stress_app_defaults"],
+    manifest: ":native_todo_mvp_stress_manifests{TodoMvp6.xml}",
+}
+
+android_app {
+    name: "TodoMvp7",
+    defaults: ["native_todo_mvp_stress_app_defaults"],
+    manifest: ":native_todo_mvp_stress_manifests{TodoMvp7.xml}",
+}
+
+android_app {
+    name: "TodoMvp8",
+    defaults: ["native_todo_mvp_stress_app_defaults"],
+    manifest: ":native_todo_mvp_stress_manifests{TodoMvp8.xml}",
+}
+
+android_app {
+    name: "TodoMvp9",
+    defaults: ["native_todo_mvp_stress_app_defaults"],
+    manifest: ":native_todo_mvp_stress_manifests{TodoMvp9.xml}",
+}
+
+android_app {
+    name: "TodoMvp10",
+    defaults: ["native_todo_mvp_stress_app_defaults"],
+    manifest: ":native_todo_mvp_stress_manifests{TodoMvp10.xml}",
+}
+
+android_app {
+    name: "TodoMvp11",
+    defaults: ["native_todo_mvp_stress_app_defaults"],
+    manifest: ":native_todo_mvp_stress_manifests{TodoMvp11.xml}",
+}
+
+android_app {
+    name: "TodoMvp12",
+    defaults: ["native_todo_mvp_stress_app_defaults"],
+    manifest: ":native_todo_mvp_stress_manifests{TodoMvp12.xml}",
+}
+
+android_app {
+    name: "TodoMvp13",
+    defaults: ["native_todo_mvp_stress_app_defaults"],
+    manifest: ":native_todo_mvp_stress_manifests{TodoMvp13.xml}",
+}
+
+android_app {
+    name: "TodoMvp14",
+    defaults: ["native_todo_mvp_stress_app_defaults"],
+    manifest: ":native_todo_mvp_stress_manifests{TodoMvp14.xml}",
+}
+
+android_app {
+    name: "TodoMvp15",
+    defaults: ["native_todo_mvp_stress_app_defaults"],
+    manifest: ":native_todo_mvp_stress_manifests{TodoMvp15.xml}",
+}
+
+android_app {
+    name: "TodoMvp16",
+    defaults: ["native_todo_mvp_stress_app_defaults"],
+    manifest: ":native_todo_mvp_stress_manifests{TodoMvp16.xml}",
+}

@@ -1,0 +1,31 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["external_icu_license"], }
+rust_library_rlib {
+    name: "libnative_icu_resource_reader_abi",
+    crate_name: "native_icu_resource_reader_abi",
+    srcs: ["src/abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: ["libnative_direct_buffer_abi"],
+    visibility: ["//external/icu/android_icu4j/src/main/rust:__subpackages__"],
+}
+rust_ffi_shared {
+    name: "libnative_icu_resource_reader",
+    crate_name: "native_icu_resource_reader",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_utf16","libnative_icu_resource_reader_abi", "libnative_icu_binary_abi",
+        "libnative_icu_binary_format", "libnative_direct_buffer_abi", "libparking_lot", "libonce_cell"],
+    shared_libs: ["libnative_icu_binary"],
+    target: {
+        android: { shared_libs: ["libnative_framework_sdk"] },
+        host: { prefer_rlib: false, shared_libs: ["libnative_direct_buffer"] },
+    },
+    visibility: ["//external/icu/android_icu4j/src/main/rust:__subpackages__", "//external/icu/android_icu4j:__pkg__"],
+}

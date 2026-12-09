@@ -1,0 +1,43 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Stateless references to the actual Service Context and its Context-cached Manager.
+rust_library_rlib {
+    name: "libnative_service_context_client",
+    crate_name: "native_service_context_client",
+    srcs: ["src/context.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_configuration_client",
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_context_abi",
+        "libnative_appops_framework_client",
+        "libnative_storage_manager_client",
+        "libnative_handler_runtime",
+        "libnative_wallpaper_service_sdk",
+        "libnative_throwable_sdk",
+        "libnative_configuration_client",
+        "libnative_object_sdk",
+    ],
+
+    visibility: ["//visibility:public"],
+}
+
+// Original same-platform Service callbacks. No APP-facing capability needs Intent/Bundle
+// implementations merely to retain a Service Context or constructor fact.
+rust_library_rlib {
+    name: "libnative_service_lifecycle",
+    crate_name: "native_service_lifecycle",
+    srcs: ["src/lifecycle.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_service_context_client", "libbinder_rs",
+        "libnative_handler_runtime"],
+    visibility: ["//frameworks/base:__subpackages__", "//packages:__subpackages__"],
+}

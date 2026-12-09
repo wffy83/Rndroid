@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["Android-Apache-2.0"] }
+
+rust_library_rlib {
+    name: "libnative_binary_xml",
+    crate_name: "native_binary_xml",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: ["libnative_fast_data", "libnative_character_client"],
+    target: {
+        host: { rustlibs: ["libnative_decimal_parse", "libnative_long_client", "libnative_byte_array_storage"] },
+        android: {
+            dylibs: ["libnative_framework"],
+        rustlibs: ["libnative_android_util_base64", "libnative_handler_runtime", "libnative_throwable_sdk",
+            "libnative_system_output_abi"],
+    } },
+    visibility: ["//frameworks:__subpackages__"],
+}

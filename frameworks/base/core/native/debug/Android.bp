@@ -1,0 +1,56 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original Debug.getCallers consumer, using the resident Thread Native stack owner.
+rust_library_rlib {
+    name: "libnative_debug_callers",
+    crate_name: "native_debug_callers",
+    srcs: ["src/callers.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_handler_runtime",
+        "libnative_thread_client",
+        "libnative_throwable_sdk",
+        "libnative_throwable_print_abi",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Port of the original coretests DebugTest.testGetMemoryInfo and the Native-only
+// assertions/calls in CTS android.os.cts.DebugTest.testGetAndReset. ART assertions
+// retire with the VM; the enclosing Java test is not reported as wholly passed.
+rust_test {
+    name: "native_debug_unit_tests",
+    srcs: ["tests/debug_test.rs"],
+    compile_multilib: "both",
+    edition: "2021",
+    rustlibs: ["libnative_debug_memory_client", "libnative_debug_pss_client"],
+    test_suites: ["device-tests"],
+    auto_gen_config: true,
+}
+
+rust_library_rlib {
+    name: "libnative_debug_memory_client",
+    crate_name: "native_debug_memory_client",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    shared_libs: ["libnative_debug_memory"],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_debug_pss_client",
+    crate_name: "native_debug_pss_client",
+    srcs: ["src/pss.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    shared_libs: ["libnative_debug_memory"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

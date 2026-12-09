@@ -1,0 +1,147 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+cc_library_static {
+    name: "libnative_package_installer_apk_lite_bridge",
+    srcs: ["src/apk_lite_bridge.cpp"],
+    static_libs: ["libziparchive"],
+    shared_libs: [
+        "libandroidfw",
+        "libbase",
+        "liblog",
+        "libutils",
+        "libz",
+    ],
+}
+
+aidl_interface {
+    name: "native_package_installer_aidl",
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//system/tools/aidl/build",
+    ],
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: [
+        "aidl/com/android/server/pm/nativepackageinstaller/*.aidl",
+    ],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+// Framework transport only; Context consumers must not link PackageInstallerService.
+rust_library_rlib {
+    name: "libnative_package_installer_client",
+    crate_name: "native_package_installer_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "native_package_installer_aidl-rust",
+
+        "libnative_application_abi",
+        "libnative_pooled_lambda",
+        "libnative_handler_runtime",
+        "libnative_monitor_client",
+        "libnative_binder_failure_sdk",
+        "libnative_throwable_sdk",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_defaults {
+    name: "native_package_installer_defaults",
+    crate_name: "native_package_installer",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: ["libbinder_rs"],
+    rlibs: [
+        "libnative_utf16",
+
+        "libgetrandom",
+        "liblog_rust",
+
+        "libnative_data_loader_client",
+
+        "libxml_rust",
+        "librustutils",
+        "native_data_loader_aidl-rust",
+        "native_package_installer_aidl-rust",
+    ],
+    static_libs: [
+
+        "libnative_package_installer_apk_lite_bridge",
+    ],
+    shared_libs: [
+
+        "libbinder",
+        "libandroidfw",
+        "libc++",
+        "libprocessgroup",
+        "libutils",
+        "service.incremental",
+    ],
+    header_libs: ["service.incremental_headers"],
+
+    target: {
+        android: {
+            rlibs: [
+                "libandroid_binary_xml",
+            ],
+            dylibs: ["libnative_framework"],
+
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            rustlibs: [
+                "libandroid_binary_xml",
+                "libnative_atomic_file",
+                "libnative_binder_process",
+                "libnative_handler_runtime",
+                "libnative_intent",
+                "libnative_package_parsing",
+            ],
+
+            shared_libs: [
+                "libnative_handler_runtime_owner_host",
+                "libnative_binder_process_bridge_host",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_package_installer",
+    prefer_rlib: false,
+    defaults: ["native_package_installer_defaults"],
+}
+
+rust_test {
+    name: "native_package_installer_device_tests",
+    crate_name: "native_package_installer_device_tests",
+    defaults: ["native_package_installer_defaults"],
+    prefer_rlib: false,
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}

@@ -1,0 +1,55 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_account_framework_values",
+    crate_name: "native_account_framework_values",
+    srcs: ["src/values.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_framework_exception_sdk",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_binder_death",
+        "libnative_binder_failure_sdk",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}
+
+// Stateless Android Account API projection. The only value allocation lives in Framework.
+rust_library_rlib {
+    name: "libnative_account_sdk",
+    crate_name: "native_account_sdk",
+    srcs: ["src/sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: ["libnative_handler_runtime", "libnative_application_abi", "libbinder_rs"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+rust_library_rlib {
+    name: "libnative_account_wire_types",
+    crate_name: "native_account_wire_types",
+    srcs: ["src/wire_types.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_account_framework_values",
+        "native_account_service_aidl-rust",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// android.util.PathParser owns its data handles; original parser/geometry stay in HWUI.
+rust_library_rlib {
+    name: "libnative_path_parser",
+    crate_name: "native_path_parser",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_graphics_path", "libnative_handler_runtime", "libnative_throwable_sdk"],
+    shared_libs: ["libhwui"],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}

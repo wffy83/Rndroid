@@ -1,0 +1,74 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+
+soong_config_module_type_import {
+    from: "external/icu/android_icu4j/src/main/rust/ulocale/Android.bp",
+    module_types: ["native_icu_ulocale_rust_defaults"],
+}
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+// Only the String.format API's primitive argument projection, not another Formatter owner.
+rust_library_rlib {
+    name: "libnative_string_format_client",
+    crate_name: "native_string_format_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    rustlibs: ["libnative_handler_runtime", "libnative_throwable_sdk"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// Original selected Formatter instance path, with defaults still owned by Locale/DecimalFormatData.
+
+native_icu_ulocale_rust_defaults {
+    name: "native-formatter-decimal-data-provider-defaults",
+    defaults_visibility: [":__pkg__"],
+    soong_config_variables: {
+        enabled: {
+            target: {
+                android: {
+                    shared_libs: ["libnative_framework_sdk"],
+                },
+            },
+            conditions_default: {
+                target: {
+                    android: {
+                        shared_libs: ["libnative_decimal_format_data"],
+                    },
+                },
+            },
+        },
+    },
+}
+
+// Formatter instances have no shared process state. The existing Resources consumer uses
+// the lowercase String branch. Locale-aware non-grouped Integer printing uses the shared
+// DecimalFormatData owner. DateFormat/default-locale consumer wiring remains incomplete.
+rust_library_rlib {
+    name: "libnative_formatter_strings",
+    defaults: ["native-icu-date-core-defaults", "native-formatter-decimal-data-provider-defaults"],
+    crate_name: "native_formatter_strings",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_locale_client",
+        "libnative_locale_data_client",
+        "libnative_decimal_format_data_abi",
+        "libnative_block_guard_abi",
+        "libnative_throwable_print_abi",
+    ],
+    target: {
+        host: {
+            shared_libs: ["libnative_decimal_format_data"],
+        },
+    },
+    visibility: ["//frameworks/base:__subpackages__"],
+}

@@ -1,0 +1,9 @@
+{
+    global:
+        native_latinime_instantiate_service_v2;
+        native_latinime_instantiate_provider_v2;
+        native_latinime_instantiate_application_v2;
+        native_latinime_instantiate_receiver_v2;
+    local:
+        *;
+};

@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["Android-Apache-2.0"], }
+
+// Original modules-utils-build static utility; no properties or version snapshot copy.
+rust_library_rlib {
+    name: "libnative_modules_utils_build",
+    crate_name: "native_modules_utils_build",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_handler_runtime"],
+    dylibs: ["libnative_framework"],
+    visibility: ["//visibility:public"],
+}

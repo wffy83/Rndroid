@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["packages_modules_appsearch_license"],
+}
+
+// Finite original AppSearchSchema/GenericDocument builder type facet. It has
+// no converter/model implementation, static state, C ABI or installed product.
+rust_library_rlib {
+    name: "libnative_appsearch_model_contract",
+    crate_name: "native_appsearch_model_contract",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    target: {
+        android: {
+            // Both original artifacts share the platform's existing std DLL
+            // and this exact type metadata; Host selection remains unchanged.
+            prefer_rlib: false,
+        },
+    },
+    visibility: ["//visibility:public"],
+}

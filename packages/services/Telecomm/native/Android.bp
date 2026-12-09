@@ -1,0 +1,127 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+python_binary_host {
+    name: "native_telecom_image_descriptor_generator",
+    main: "tools/generate_image_descriptor.py",
+    srcs: ["tools/generate_image_descriptor.py"],
+}
+
+python_binary_host {
+    name: "native_telecom_artifact_metadata_generator",
+    main: "tools/generate_artifact_metadata.py",
+    srcs: ["tools/generate_artifact_metadata.py"],
+}
+
+genrule {
+    name: "native_telecom_image_descriptor_x86_64",
+    srcs: ["image_identity_x86_64.json"],
+    tools: ["native_telecom_image_descriptor_generator"],
+    out: ["native_telecom_image_descriptor_x86_64.cpp"],
+    cmd: "$(location native_telecom_image_descriptor_generator) --identity $(in) --out $(out)",
+}
+
+genrule {
+    name: "native_telecom_image_descriptor_arm64",
+    srcs: ["image_identity_arm64.json"],
+    tools: ["native_telecom_image_descriptor_generator"],
+    out: ["native_telecom_image_descriptor_arm64.cpp"],
+    cmd: "$(location native_telecom_image_descriptor_generator) --identity $(in) --out $(out)",
+}
+
+genrule {
+    name: "native_telecom_artifact_metadata_x86_64",
+    srcs: [
+        "image_identity_x86_64.json",
+        ":Telecom{.export-package.apk}",
+    ],
+    tools: [
+        "aapt2",
+        "native_telecom_artifact_metadata_generator",
+    ],
+    out: ["native_telecom_artifact_metadata.rs"],
+    cmd: "$(location native_telecom_artifact_metadata_generator)" +
+        " --identity $(location image_identity_x86_64.json)" +
+        " --apk $(location :Telecom{.export-package.apk})" +
+        " --aapt2 $(location aapt2) --out $(out)",
+}
+
+genrule {
+    name: "native_telecom_artifact_metadata_arm64",
+    srcs: [
+        "image_identity_arm64.json",
+        ":Telecom{.export-package.apk}",
+    ],
+    tools: [
+        "aapt2",
+        "native_telecom_artifact_metadata_generator",
+    ],
+    out: ["native_telecom_artifact_metadata.rs"],
+    cmd: "$(location native_telecom_artifact_metadata_generator)" +
+        " --identity $(location image_identity_arm64.json)" +
+        " --apk $(location :Telecom{.export-package.apk})" +
+        " --aapt2 $(location aapt2) --out $(out)",
+}
+
+rust_ffi_static {
+    name: "libnative_telecom_image_ffi",
+    crate_name: "native_telecom_image",
+    srcs: ["src/image.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_application_abi",
+        "native_telecom_loader_aidl-rust",
+    ],
+}
+
+cc_library_shared {
+    name: "libnative_telecom_image",
+    stem: "libnative_telecom_image",
+    whole_static_libs: ["libnative_telecom_image_ffi"],
+    include_dirs: ["frameworks/base/core/native/activitythread/include"],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libc++",
+        "liblog",
+    ],
+    cflags: ["-Werror"],
+    cpp_std: "c++17",
+    ldflags: [
+        "-Wl,-z,defs",
+        "-Wl,-u,native_telecom_instantiate_application_v2",
+        "-Wl,-u,native_telecom_instantiate_service_v2",
+        "-Wl,-u,native_telecom_instantiate_receiver_v2",
+        "-Wl,-u,native_telecom_instantiate_provider_v1",
+        "-Wl,-u,native_telecom_instantiate_backup_agent_v1",
+    ],
+    compile_multilib: "64",
+    arch: {
+        x86_64: {
+            ldflags: ["-Wl,--build-id=0x5e4c2a7f1d9b638045a8f2c6e173b94d6a0c51e88f3b27d49c6a1057e2d9f431"],
+            generated_sources: ["native_telecom_image_descriptor_x86_64"],
+        },
+        arm64: {
+            ldflags: ["-Wl,--build-id=0xa02c77a85fcb691a7841562b60a752c469a467d452914174e50e2f3d2dff5951"],
+            generated_sources: ["native_telecom_image_descriptor_arm64"],
+        },
+        arm: {
+            enabled: false,
+        },
+        x86: {
+            enabled: false,
+        },
+        riscv64: {
+            enabled: false,
+        },
+    },
+    relative_install_path: "telecom/images",
+    installable: true,
+    visibility: ["//packages/services/Telecomm:__subpackages__"],
+}

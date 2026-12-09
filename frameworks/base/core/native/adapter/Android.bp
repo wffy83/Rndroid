@@ -1,0 +1,46 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+genrule {
+    name: "native_list_view_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["list_view_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--resource=attr/listViewStyle=LIST_VIEW_STYLE " +
+        "--resource=attr/state_enabled=STATE_ENABLED " +
+        "--resource=attr/dropDownListViewStyle=DROPDOWN_LIST_VIEW_STYLE " +
+        "--resource=attr/fastScrollStyle=FAST_SCROLL_STYLE " +
+        "--resource=dimen/fast_scroller_minimum_touch_target=FAST_SCROLL_MINIMUM_TOUCH_TARGET " +
+        "--resource=layout/simple_list_item_1=SIMPLE_LIST_ITEM_1 " +
+        "--resource=layout/typing_filter=TYPING_FILTER " +
+        "--resource=style/Animation.TypingFilter=TYPING_FILTER_ANIMATION " +
+        "--resource=style/Animation.TypingFilterRestore=TYPING_FILTER_RESTORE_ANIMATION " +
+        "--resource=drawable/list_selector_background=LIST_SELECTOR_BACKGROUND " +
+        "--array=AbsListView --array=ListView " +
+        "--index=AbsListView_listSelector --index=AbsListView_drawSelectorOnTop " +
+        "--index=AbsListView_stackFromBottom --index=AbsListView_scrollingCache " +
+        "--index=AbsListView_textFilterEnabled --index=AbsListView_transcriptMode " +
+        "--index=AbsListView_cacheColorHint --index=AbsListView_smoothScrollbar " +
+        "--index=AbsListView_choiceMode --index=AbsListView_fastScrollEnabled " +
+        "--index=AbsListView_fastScrollStyle --index=AbsListView_fastScrollAlwaysVisible " +
+        "--index=ListView_entries --index=ListView_divider --index=ListView_dividerHeight " +
+        "--index=ListView_overScrollHeader --index=ListView_overScrollFooter " +
+        "--index=ListView_headerDividersEnabled --index=ListView_footerDividersEnabled " +
+        "--array=FastScroll --index=FastScroll_position --index=FastScroll_backgroundLeft " +
+        "--index=FastScroll_backgroundRight --index=FastScroll_thumbDrawable --index=FastScroll_trackDrawable " +
+        "--index=FastScroll_textAppearance --index=FastScroll_textColor --index=FastScroll_textSize " +
+        "--index=FastScroll_minWidth --index=FastScroll_minHeight --index=FastScroll_thumbMinWidth " +
+        "--index=FastScroll_thumbMinHeight --index=FastScroll_padding --index=FastScroll_thumbPosition " +
+        "--array=AbsSpinner --index=AbsSpinner_entries " +
+        "--array=Spinner --index=Spinner_spinnerMode --index=Spinner_popupTheme " +
+        "--index=Spinner_prompt --index=Spinner_dropDownSelector --index=Spinner_popupBackground " +
+        "--index=Spinner_dropDownWidth --index=Spinner_gravity --index=Spinner_disableChildrenWhenDisabled " +
+        "--resource=attr/spinnerStyle=SPINNER_STYLE --resource=attr/actionDropDownStyle=ACTION_DROP_DOWN_STYLE " +
+        "--resource=layout/simple_spinner_item=SIMPLE_SPINNER_ITEM " +
+        "--resource=layout/simple_spinner_dropdown_item=SIMPLE_SPINNER_DROPDOWN_ITEM",
+}

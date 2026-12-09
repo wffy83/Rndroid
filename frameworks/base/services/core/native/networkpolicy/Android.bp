@@ -1,0 +1,99 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_network_policy_device_idle",
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            rustlibs: [
+                "libnative_activity_manager_framework_client",
+                "libnative_atomic_file",
+                "libnative_binder_death",
+                "libnative_binder_process",
+                "libnative_context_abi",
+                "libnative_content_adapter",
+                "libnative_content_runtime",
+                "libnative_content_settings_client",
+                "libnative_event_log_client",
+                "libnative_framework_binder_client",
+                "libnative_framework_binder_dispatch_client",
+                "libnative_handler_runtime",
+                "libnative_intent",
+                "libnative_log_output",
+                "libnative_log_wtf",
+                "libnative_network_policy_manager_client",
+                "libnative_network_management_client",
+                "libnative_user_handle",
+                "libnative_process_priority",
+                "libnative_remote_callback_list",
+                "libnative_system_clock_client",
+                "libnative_trace_client",
+                "libnative_xml",
+            ],
+
+            shared_libs: [
+                "libnative_handler_runtime_owner_host",
+                "libnative_core_oj_legacy_link_host",
+            ],
+        },
+    },
+    crate_name: "native_network_policy_device_idle",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "liblog_rust",
+
+        "libnative_connectivity_manager_client",
+        "libnative_count_down_latch_client",
+
+        "libnative_file_path_client",
+
+        "libnative_multipath_policy_tracker",
+        "libnative_monitor_client",
+
+        "libnative_network_client",
+        "libnative_network_request_client",
+        "libnative_network_stats_manager_client",
+        "libnative_network_policy_manager_internal_client",
+
+        "libnative_power_manager_internal_client",
+        "libnative_usage_stats_internal_client",
+        "libnative_appstandby_internal_client",
+
+        "libnative_network_template_client",
+
+        "libnative_package_manager_internal_client",
+        "libnative_system_config",
+
+        "libnative_service_thread",
+        "libnative_system_time_client",
+
+        "libnative_thread_client",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+
+    ],
+
+    shared_libs: [
+        "libnative_thread_primitives",
+        "libnative_stack_capture",
+        "libc++",
+        "liblog",
+        "libutils",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

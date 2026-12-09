@@ -1,0 +1,9 @@
+NATIVE_BPF_MAP {
+  global:
+    native_bpf_map_cached_fd_get; # apex
+    native_bpf_map_write; # apex
+    native_bpf_map_delete; # apex
+    native_bpf_map_find; # apex
+    native_bpf_map_next; # apex
+  local: *;
+};

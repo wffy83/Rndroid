@@ -1,0 +1,94 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["external_icu_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_icu_binary_abi",
+    crate_name: "native_icu_binary_abi",
+    srcs: ["src/abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_file_path_client",
+        "libnative_direct_buffer_abi",
+        "libnative_file_input_stream_abi",
+        "libnative_system_output_abi",
+        "libnative_unix_file_system_abi",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//external/icu/android_icu4j/src/main/rust:__subpackages__",
+    ],
+}
+
+rust_ffi_shared {
+    name: "libnative_icu_binary",
+    crate_name: "native_icu_binary",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_icu_binary_abi",
+        "libnative_icu_binary_format",
+        "libnative_direct_buffer_abi",
+        "libnative_file_input_stream_abi",
+        "libnative_file_channel_abi",
+        "libnative_io_utils_abi",
+        "libnative_system_output_abi",
+        "libnative_throwable_text_abi",
+        "libnative_android_data_files",
+        "libnative_file_path_client",
+        "libnative_unix_file_system_abi",
+        "libparking_lot",
+        "libnative_icu_data_abi",
+    ],
+    shared_libs: [
+        "libnative_libcore_io",
+        "libnative_icu_data",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//external/icu/android_icu4j/src/main/rust:__subpackages__",
+        "//external/icu/android_icu4j:__pkg__",
+    ],
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            prefer_rlib: false,
+            dylibs: ["libnative_unix_file_system_host"],
+            shared_libs: [
+                "libnative_direct_buffer",
+                "libnative_file_channel",
+                "libnative_file_input_stream_host",
+                "libnative_io_utils_host",
+                "libnative_system_output_host",
+                "libnative_throwable_text_host",
+            ],
+        },
+    },
+}
+
+// Stateless ICUBinary byte-format operations, not a second data-file registry/cache.
+rust_library_rlib {
+    name: "libnative_icu_binary_format",
+    crate_name: "native_icu_binary_format",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    rustlibs: ["libnative_direct_buffer_abi"],
+    target: {
+        android: { shared_libs: ["libnative_framework_sdk"] },
+        host: { shared_libs: ["libnative_direct_buffer"] },
+    },
+    visibility: ["//external/icu/android_icu4j/src/main/rust:__subpackages__"],
+}

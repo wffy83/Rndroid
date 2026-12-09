@@ -1,0 +1,152 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_file_input_stream_client",
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_core_oj_legacy_link_host",
+                "libnative_io_utils_host",
+                "libnative_throwable_text_host",
+            ],
+        },
+    },
+    crate_name: "native_file_input_stream_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_file_input_stream_abi",
+        "libnative_io_utils_abi",
+        "libnative_throwable_text_abi",
+        "libnative_thread_abi",
+        "libnative_throwable_print_abi",
+    ],
+    shared_libs: [],
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//libcore:__subpackages__",
+    ],
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art", "com.android.art.debug",
+    ],
+    defaults: [
+        "native-core-sdk-floor-defaults",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_file_input_stream_abi",
+    crate_name: "native_file_input_stream_abi",
+    srcs: ["src/abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_thread_abi",
+        "libnative_throwable_text_abi",
+        "libnative_io_utils_input_abi",
+        "libnative_unix_file_system_abi",
+        "libnative_block_guard_abi",
+    ],
+    visibility: [
+        "//libcore/ojluni/native/system:__pkg__",
+        "//libcore/ojluni/native/buffered_input_stream:__pkg__",
+        ":__pkg__",
+        "//external/icu/android_icu4j/src/main/rust:__subpackages__",
+        "//frameworks/base:__subpackages__",
+        "//libcore:__subpackages__",
+    ],
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art", "com.android.art.debug",
+    ],
+    min_sdk_version: "34",
+}
+
+
+// The original Host-only provider; no device class DSO is emitted.
+rust_ffi_shared {
+    dylibs: ["libnative_core_libart"],
+    name: "libnative_file_input_stream_host",
+    crate_name: "native_file_input_stream",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_throwable_reference_sdk",
+        "libnative_file_input_stream_abi",
+        "libnative_file_channel_abi",
+        "libnative_thread_abi",
+        "libnative_file_descriptor_abi",
+        "libnative_io_utils_descriptor_abi",
+        "libnative_file_path_owner",
+        "libnative_monitor_client",
+        "libnative_throwable_text_abi",
+        "libnative_io_tracker",
+        "libnative_io_utils_input_abi",
+        "libnative_block_guard_abi",
+        "liblibc",
+        "libnative_file_input_stream_client",
+        "libnative_file_path_client",
+        "libnative_file_input_stream_sdk",
+    ],
+    rlibs: ["libnative_throwable_print_abi"],
+    shared_libs: [
+        "libnative_openjdk_io",
+        "libnative_file_channel",
+        "libnative_file_descriptor_host",
+        "libnative_io_utils_host",
+        "libnative_block_guard_host",
+        "liblog",
+        "libnative_throwable_text_host",
+    ],
+    static_libs: ["libnative_file_input_stream_ops"],
+    visibility: [
+        "//visibility:public",
+    ],
+    device_supported: false,
+}
+
+// Pure public API operation-table transport; the original core-oj object remains owned there.
+rust_library_rlib {
+    target: {
+        android: {
+            shared_libs: ["libnative_framework_sdk"],
+        },
+        host: { shared_libs: ["libnative_core_oj_sdk"] },
+    },
+    name: "libnative_file_input_stream_sdk",
+    crate_name: "native_file_input_stream_sdk",
+    srcs: ["src/sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.tethering",
+        "com.android.art", "com.android.art.debug",
+    ],
+    rustlibs: [
+        "libnative_handler_runtime",
+        "libnative_thread_abi",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_file_path_client",
+    ],
+    visibility: ["//visibility:public"],
+    host_supported: true,
+}

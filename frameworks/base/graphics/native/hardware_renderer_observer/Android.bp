@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+// Original graphics owner folded into the one framework.jar replacement.
+rust_library_rlib {
+    name: "libnative_hardware_renderer_observer",
+    crate_name: "native_hardware_renderer_observer",
+    srcs: ["src/lib.rs"], edition: "2021", prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_application_abi", "libnative_handler_runtime", "libnative_thread_abi",
+        "libnative_thread_client", "libnative_throwable_print_abi", "libnative_throwable_sdk",
+    ],
+    target: { android: { rlib: { } } },
+    shared_libs: ["libhwui"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

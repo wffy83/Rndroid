@@ -1,0 +1,68 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original framework.jar Canvas/DrawFilter classes. The same raster peers and
+// PaintFilter algorithm remain in the existing shared HWUI artifact.
+rust_library_rlib {
+    name: "libnative_canvas",
+    crate_name: "native_canvas",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    compile_multilib: "both",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_application_abi",
+        "libnative_canvas_sdk_abi",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_graphics_matrix_client",
+        "libnative_graphics_paint",
+        "libnative_graphics_temporary_buffer",
+        "libnative_graphics_path",
+        "libnative_graphics_region_client",
+        "libnative_color_space",
+        "libnative_graphics_font",
+        "libnative_graphics_shader",
+    ],
+    shared_libs: ["libhwui"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Stateless original Android API transport; no Canvas/HWUI implementation in APPs.
+rust_library_rlib {
+    name: "libnative_canvas_sdk",
+    crate_name: "native_canvas_sdk",
+    srcs: ["src/sdk.rs"],
+    edition: "2021",
+    compile_multilib: "both",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_monitor_client",
+        "libnative_canvas_sdk_abi",
+        "libnative_bitmap_client",
+        "libnative_graphics_paint_client",
+        "libnative_graphics_matrix_sdk",
+        "libnative_graphics_path_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// Immutable same-owner Canvas API result/table shared by raster and recording producers.
+rust_library_rlib {
+    name: "libnative_canvas_sdk_abi",
+    crate_name: "native_canvas_sdk_abi",
+    srcs: ["src/sdk_abi.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: ["libnative_application_abi"],
+    visibility: ["//visibility:public"],
+}

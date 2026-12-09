@@ -1,0 +1,32 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+// Same original owner/API transport; no separately installed artifact.
+
+// Same original owner/API transport; no separately installed artifact.
+rust_library_rlib {
+    name: "libnative_screen_decorations_utils_sdk",
+    crate_name: "native_screen_decorations_utils_sdk",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    min_sdk_version: "34",
+    rustlibs: [
+        "libnative_handler_runtime",
+        "libnative_system_resources_client",
+        "libnative_view_client",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+genrule {
+    name: "native_screen_decorations_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["native_screen_decorations_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) config_supportsRoundedCornersOnWindows config_roundedCornerRadiusArray config_roundedCornerTopRadiusArray config_roundedCornerBottomRadiusArray config_roundedCornerRadiusAdjustmentArray config_roundedCornerTopRadiusAdjustmentArray config_roundedCornerBottomRadiusAdjustmentArray rounded_corner_radius rounded_corner_radius_top rounded_corner_radius_bottom rounded_corner_radius_adjustment rounded_corner_radius_top_adjustment rounded_corner_radius_bottom_adjustment",
+}

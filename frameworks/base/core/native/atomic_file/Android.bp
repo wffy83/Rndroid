@@ -1,0 +1,88 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Android API SDK facade; the original AtomicFile state machine stays in Framework.
+rust_library_rlib {
+    name: "libnative_atomic_file_sdk",
+    crate_name: "native_atomic_file_sdk",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "//apex_available:anyapex",
+    ],
+    rustlibs: [
+        "libnative_thread_abi",
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_file_path_client",
+        "libnative_file_input_stream_sdk",
+        "libnative_file_output_stream_sdk",
+        "libnative_throwable_print_abi",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+rust_defaults {
+    name: "native_atomic_file_defaults",
+    crate_name: "native_atomic_file",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    shared_libs: [
+        "libnative_stack_capture",
+    ],
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_throwable_print_abi",
+        "libnative_handler_runtime",
+        "libnative_throwable_text_abi",
+        "libnative_file_utils",
+        "libnative_throwable_sdk",
+        "libnative_log_output",
+        "libnative_file_input_stream_client",
+        "libnative_file_output_stream_client",
+        "libnative_file_path_client",
+        "libnative_log_println",
+        "libnative_system_config_file_commit_logger",
+        "libnative_thread_abi",
+    ],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+            rustlibs: [
+                "libnative_atomic_file_sdk",
+                "libnative_application_abi",
+            ],
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_core_oj_legacy_link_host",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_atomic_file",
+    prefer_rlib: false,
+    defaults: ["native_atomic_file_defaults"],
+    host_supported: true,
+
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//packages/modules/Connectivity:__subpackages__",
+        "//packages/modules/Permission:__subpackages__",
+    ],
+}

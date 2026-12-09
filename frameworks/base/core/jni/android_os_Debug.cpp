@@ -1,0 +1,983 @@
+/*
+ * Copyright (C) 2007 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+// Modified for the Native Android port.
+
+#ifdef NATIVE_ANDROID_RUNTIME
+
+#define LOG_TAG "android.os.Debug"
+#include "android_os_Debug.h"
+#include "debug_memory/MemtrackAccess.h"
+#include <android-base/logging.h>
+#include <android-base/properties.h>
+#include <bionic/malloc.h>
+#include <debuggerd/client.h>
+#include <dmabufinfo/dmabuf_sysfs_stats.h>
+#include <dmabufinfo/dmabufinfo.h>
+#include <fcntl.h>
+#include <inttypes.h>
+#include <log/log.h>
+#include <malloc.h>
+#include <meminfo/sysmeminfo.h>
+#include <memunreachable/memunreachable.h>
+#include <unistd.h>
+#include <algorithm>
+#include <cerrno>
+#include <cstdlib>
+#include <cstring>
+#include <limits>
+#include <vector>
+
+extern "C" size_t native_platform_string_encoded_length(const uint16_t*, size_t);
+extern "C" size_t native_platform_string_encode(const uint16_t*, size_t, char*);
+extern "C" size_t native_string_utf_length(const char*);
+extern "C" size_t native_platform_string_decode(const char*, uint16_t*);
+
+// JNI table disposition (API-34): the 24 real Native entries are implemented here
+// and in debug_memory/{DebugMemory,get_pss}.cpp. Java field IDs, critical-array
+// pinning and registration leave no Native state. Three Binder counters count
+// JavaBBinder/JavaDeathRecipient GlobalRefs and Java BinderProxy objects only
+// (android_util_Binder.cpp); neither those peers nor their GC accounting survive.
+// dumpJavaBacktraceToFileTimeout is the ART trace protocol and also retires.
+// Native Binder identity/death/driver state stays in its original libbinder owner;
+// the two driver transaction queries and debuggerd's real Native dump remain.
+//
+// Holding table:
+// - dump fd / synchronous borrow / original caller file / return; never closed here.
+// - duplicate FILE / exclusive owned / allocator dump / fclose on all exits.
+// - filename / synchronous UTF-16 borrow / original platform codec / return.
+// - trace fd / exclusive owned / debuggerd + fdatasync / close on all exits.
+// - unreachable string / exclusive owned / libmemunreachable result / UTF-16 copy.
+// - memtrack_proc / exclusive owned / global GPU query / destroy on all exits.
+// - /proc DIR and DmaBuffer vector / exclusive owned / dmabuf scan / return.
+// All calls stay on the caller thread; libmemunreachable retains its existing
+// temporary fork/thread capture protocol. No new worker, manager or cached data.
+
+// ABI-INTEROP: android_os_Debug_getNativeHeapSize
+extern "C" int64_t native_debug_native_heap_size() { return mallinfo().usmblks; }
+// ABI-INTEROP: android_os_Debug_getNativeHeapAllocatedSize
+extern "C" int64_t native_debug_native_heap_allocated_size() { return mallinfo().uordblks; }
+// ABI-INTEROP: android_os_Debug_getNativeHeapFreeSize
+extern "C" int64_t native_debug_native_heap_free_size() { return mallinfo().fordblks; }
+
+static int32_t read_binder_stat(const char* stat) {
+    auto fp = android::MakeUniqueFile("/proc/binder/stats", "re");
+    if (!fp) return -1;
+    char line[1024];
+    char compare[128];
+    int len = snprintf(compare, sizeof(compare), "proc %d", getpid());
+    do {
+        if (!fgets(line, sizeof(line), fp.get())) return -1;
+    } while (strncmp(compare, line, len));
+    len = snprintf(compare, sizeof(compare), "  %s: ", stat);
+    do {
+        if (!fgets(line, sizeof(line), fp.get())) return -1;
+    } while (strncmp(compare, line, len));
+    return atoi(line + len);
+}
+// ABI-INTEROP: android_os_Debug_getBinderSentTransactions
+extern "C" int32_t native_debug_binder_sent_transactions() {
+    return read_binder_stat("bcTRANSACTION");
+}
+// ABI-INTEROP: android_os_getBinderReceivedTransactions
+extern "C" int32_t native_debug_binder_received_transactions() {
+    return read_binder_stat("brTRANSACTION");
+}
+
+// Return preserves openFile's RuntimeException prefixes; the caller handles null
+// before the C++ boundary. An allocator write failure is logged, as in the JNI API.
+// ABI-INTEROP: android_os_Debug_dumpNativeHeap, android_os_Debug_dumpNativeMallocInfo
+extern "C" int32_t native_debug_dump_native_heap(int32_t original_fd, bool malloc_xml) {
+    if (original_fd < 0) return 1;
+    int fd = fcntl(original_fd, F_DUPFD_CLOEXEC, 0);
+    if (fd < 0) {
+        ALOGW("dup(%d) failed: %s\n", original_fd, strerror(errno));
+        return 2;
+    }
+    android::UniqueFile fp(fdopen(fd, "w"), android::safeFclose);
+    if (!fp) {
+        ALOGW("fdopen(%d) failed: %s\n", fd, strerror(errno));
+        close(fd);
+        return 3;
+    }
+    if (malloc_xml) {
+        malloc_info(0, fp.get());
+    } else {
+        ALOGD("Native heap dump starting...\n");
+        if (android_mallopt(M_WRITE_MALLOC_LEAK_INFO_TO_FILE, fp.get(), sizeof(FILE*))) {
+            ALOGD("Native heap dump complete.\n");
+        } else {
+            PLOG(ERROR) << "Failed to write native heap dump to file";
+        }
+    }
+    return 0;
+}
+
+// ABI-INTEROP: android_os_Debug_dumpNativeBacktraceToFileTimeout
+extern "C" bool native_debug_dump_native_backtrace(int32_t pid, const uint16_t* filename,
+        size_t length, int32_t timeout_secs) {
+    // GetStringUTFChars uses non-short NUL, four-byte supplementary sequences and
+    // unchanged isolated surrogates. Do not use lossy Rust UTF-8 or reject NUL here.
+    std::vector<char> name(native_platform_string_encoded_length(filename, length) + 1);
+    native_platform_string_encode(filename, length, name.data());
+    android::base::unique_fd fd(open(name.data(),
+            O_CREAT | O_WRONLY | O_NOFOLLOW | O_CLOEXEC | O_APPEND, 0666));
+    if (fd < 0) {
+        PLOG(ERROR) << "Can't open " << name.data();
+        return false;
+    }
+    int result = dump_backtrace_to_file_timeout(pid, kDebuggerdNativeBacktrace, timeout_secs, fd);
+    if (fdatasync(fd.get()) != 0) PLOG(ERROR) << "Failed flushing trace.";
+    return result == 0;
+}
+
+// The synchronous allocation callback lends exactly count writable u16 slots.
+// No C++ storage or pointer escapes, including when the Native allocation fails.
+// ABI-INTEROP: android_os_Debug_getUnreachableMemory
+extern "C" bool native_debug_unreachable_memory(int32_t limit, bool contents, void* context,
+        uint16_t* (*allocate)(void*, size_t)) {
+    std::string value = android::GetUnreachableMemoryString(contents, limit);
+    size_t count = native_string_utf_length(value.c_str());
+    if (count > static_cast<size_t>(std::numeric_limits<int32_t>::max())) return false;
+    uint16_t* output = allocate(context, count);
+    if (output == nullptr) return false;
+    native_platform_string_decode(value.c_str(), output);
+    return true;
+}
+
+// ABI-INTEROP: android_os_Debug_getFreeZramKb
+extern "C" int64_t native_debug_zram_free_kb() {
+    auto file = android::MakeUniqueFile("/proc/meminfo", "re");
+    char line[256];
+    while (file && fgets(line, sizeof(line), file.get())) {
+        int64_t value;
+        if (sscanf(line, "SwapFree: %" SCNd64 " kB", &value) == 1) return value;
+    }
+    return 0;
+}
+// ABI-INTEROP: android_os_Debug_getIonHeapsSizeKb
+extern "C" int64_t native_debug_ion_heaps_size_kb() {
+    uint64_t value;
+    return android::meminfo::ReadIonHeapsSizeKb(&value) ? static_cast<int64_t>(value) : -1;
+}
+// ABI-INTEROP: android_os_Debug_getDmabufTotalExportedKb
+extern "C" int64_t native_debug_dmabuf_total_exported_kb() {
+    uint64_t value;
+    return android::dmabufinfo::GetDmabufTotalExportedKb(&value) ? static_cast<int64_t>(value) : -1;
+}
+// ABI-INTEROP: android_os_Debug_getDmabufHeapTotalExportedKb
+extern "C" int64_t native_debug_dmabuf_heap_total_exported_kb() {
+    uint64_t value;
+    return android::meminfo::ReadDmabufHeapTotalExportedKb(&value) ? static_cast<int64_t>(value) : -1;
+}
+// ABI-INTEROP: android_os_Debug_getIonPoolsSizeKb
+extern "C" int64_t native_debug_ion_pools_size_kb() {
+    uint64_t value;
+    return android::meminfo::ReadIonPoolsSizeKb(&value) ? static_cast<int64_t>(value) : -1;
+}
+// ABI-INTEROP: android_os_Debug_getDmabufHeapPoolsSizeKb
+extern "C" int64_t native_debug_dmabuf_heap_pools_size_kb() {
+    uint64_t value;
+    return android::meminfo::ReadDmabufHeapPoolsSizeKb(&value) ? static_cast<int64_t>(value) : -1;
+}
+// ABI-INTEROP: android_os_Debug_getGpuPrivateMemoryKb
+extern "C" int64_t native_debug_gpu_private_memory_kb() {
+    static const bool supported = [] {
+        int product = android::base::GetIntProperty("ro.product.first_api_level",
+                android::base::GetIntProperty("ro.build.version.sdk", __ANDROID_API_FUTURE__));
+        int board = android::base::GetIntProperty("ro.board.api_level",
+                android::base::GetIntProperty("ro.board.first_api_level", __ANDROID_API_FUTURE__));
+        return std::min(product, board) >= __ANDROID_API_S__;
+    }();
+    const auto& memtrack = android::memtrackAccess();
+    memtrack_proc* process = memtrack.create();
+    if (!process) {
+        LOG(ERROR) << "getGpuPrivateMemoryKb: Failed to create memtrack_proc";
+        return -1;
+    }
+    if (memtrack.get(process, 0) != 0) {
+        memtrack.destroy(process);
+        return -1;
+    }
+    ssize_t value = memtrack.glPss(process);
+    memtrack.destroy(process);
+    if (value == 0 && !supported) return -1;
+    return value / 1024;
+}
+// ABI-INTEROP: android_os_Debug_getDmabufMappedSizeKb
+extern "C" int64_t native_debug_dmabuf_mapped_size_kb() {
+    int64_t pss = 0;
+    std::vector<android::dmabufinfo::DmaBuffer> buffers;
+    std::unique_ptr<DIR, int (*)(DIR*)> dir(opendir("/proc"), closedir);
+    if (!dir) {
+        LOG(ERROR) << "Failed to open /proc directory";
+        return 0;
+    }
+    dirent* entry;
+    while ((entry = readdir(dir.get()))) {
+        if (entry->d_type != DT_DIR) continue;
+        int pid = atoi(entry->d_name);
+        if (pid == 0) continue;
+        if (!android::dmabufinfo::ReadDmaBufMapRefs(pid, &buffers)) {
+            LOG(ERROR) << "Failed to read maps for pid " << pid;
+        }
+    }
+    for (const auto& buffer : buffers) pss += buffer.size() / 1024;
+    return pss;
+}
+// ABI-INTEROP: android_os_Debug_getGpuTotalUsageKb
+extern "C" int64_t native_debug_gpu_total_usage_kb() {
+    uint64_t value;
+    return android::meminfo::ReadGpuTotalUsageKb(&value) ? static_cast<int64_t>(value) : -1;
+}
+
+#else  // Original Java runtime baseline, excluded from the Native product.
+
+#define LOG_TAG "android.os.Debug"
+
+#include <assert.h>
+#include <ctype.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <inttypes.h>
+#include <malloc.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/time.h>
+#include <time.h>
+#include <unistd.h>
+
+#include <iomanip>
+#include <string>
+#include <vector>
+
+#include <android-base/logging.h>
+#include <android-base/properties.h>
+#include <bionic/malloc.h>
+#include <debuggerd/client.h>
+#include <log/log.h>
+#include <utils/misc.h>
+#include <utils/String8.h>
+
+#include <nativehelper/JNIPlatformHelp.h>
+#include <nativehelper/ScopedUtfChars.h>
+#include "jni.h"
+#include <dmabufinfo/dmabuf_sysfs_stats.h>
+#include <dmabufinfo/dmabufinfo.h>
+#include <meminfo/procmeminfo.h>
+#include <meminfo/sysmeminfo.h>
+#include <memtrack/memtrack.h>
+#include <memunreachable/memunreachable.h>
+#include <android-base/strings.h>
+#include "android_os_Debug.h"
+#include "debug_memory/DebugMemory.h"
+#include <vintf/VintfObject.h>
+
+namespace android
+{
+
+struct stat_fields {
+    jfieldID pss_field;
+    jfieldID pssSwappable_field;
+    jfieldID rss_field;
+    jfieldID privateDirty_field;
+    jfieldID sharedDirty_field;
+    jfieldID privateClean_field;
+    jfieldID sharedClean_field;
+    jfieldID swappedOut_field;
+    jfieldID swappedOutPss_field;
+};
+
+struct stat_field_names {
+    const char* pss_name;
+    const char* pssSwappable_name;
+    const char* rss_name;
+    const char* privateDirty_name;
+    const char* sharedDirty_name;
+    const char* privateClean_name;
+    const char* sharedClean_name;
+    const char* swappedOut_name;
+    const char* swappedOutPss_name;
+};
+
+static stat_fields stat_fields[_NUM_CORE_HEAP];
+
+static stat_field_names stat_field_names[_NUM_CORE_HEAP] = {
+    { "otherPss", "otherSwappablePss", "otherRss", "otherPrivateDirty", "otherSharedDirty",
+        "otherPrivateClean", "otherSharedClean", "otherSwappedOut", "otherSwappedOutPss" },
+    { "dalvikPss", "dalvikSwappablePss", "dalvikRss", "dalvikPrivateDirty", "dalvikSharedDirty",
+        "dalvikPrivateClean", "dalvikSharedClean", "dalvikSwappedOut", "dalvikSwappedOutPss" },
+    { "nativePss", "nativeSwappablePss", "nativeRss", "nativePrivateDirty", "nativeSharedDirty",
+        "nativePrivateClean", "nativeSharedClean", "nativeSwappedOut", "nativeSwappedOutPss" }
+};
+
+static jfieldID otherStats_field;
+static jfieldID hasSwappedOutPss_field;
+
+#define BINDER_STATS "/proc/binder/stats"
+
+static jlong android_os_Debug_getNativeHeapSize(JNIEnv *env, jobject clazz)
+{
+    struct mallinfo info = mallinfo();
+    return (jlong) info.usmblks;
+}
+
+static jlong android_os_Debug_getNativeHeapAllocatedSize(JNIEnv *env, jobject clazz)
+{
+    struct mallinfo info = mallinfo();
+    return (jlong) info.uordblks;
+}
+
+static jlong android_os_Debug_getNativeHeapFreeSize(JNIEnv *env, jobject clazz)
+{
+    struct mallinfo info = mallinfo();
+    return (jlong) info.fordblks;
+}
+
+static jboolean android_os_Debug_getDirtyPagesPid(JNIEnv *env, jobject clazz,
+        jint pid, jobject object)
+{
+    bool foundSwapPss;
+    stats_t stats[_NUM_HEAP];
+    if (!collect_memory_info(pid, stats, &foundSwapPss)) return JNI_FALSE;
+
+    for (int i=0; i<_NUM_CORE_HEAP; i++) {
+        env->SetIntField(object, stat_fields[i].pss_field, stats[i].pss);
+        env->SetIntField(object, stat_fields[i].pssSwappable_field, stats[i].swappablePss);
+        env->SetIntField(object, stat_fields[i].rss_field, stats[i].rss);
+        env->SetIntField(object, stat_fields[i].privateDirty_field, stats[i].privateDirty);
+        env->SetIntField(object, stat_fields[i].sharedDirty_field, stats[i].sharedDirty);
+        env->SetIntField(object, stat_fields[i].privateClean_field, stats[i].privateClean);
+        env->SetIntField(object, stat_fields[i].sharedClean_field, stats[i].sharedClean);
+        env->SetIntField(object, stat_fields[i].swappedOut_field, stats[i].swappedOut);
+        env->SetIntField(object, stat_fields[i].swappedOutPss_field, stats[i].swappedOutPss);
+    }
+
+
+    env->SetBooleanField(object, hasSwappedOutPss_field, foundSwapPss);
+    jintArray otherIntArray = (jintArray)env->GetObjectField(object, otherStats_field);
+
+    jint* otherArray = (jint*)env->GetPrimitiveArrayCritical(otherIntArray, 0);
+    if (otherArray == NULL) {
+        return JNI_FALSE;
+    }
+
+    int j=0;
+    for (int i=_NUM_CORE_HEAP; i<_NUM_HEAP; i++) {
+        otherArray[j++] = stats[i].pss;
+        otherArray[j++] = stats[i].swappablePss;
+        otherArray[j++] = stats[i].rss;
+        otherArray[j++] = stats[i].privateDirty;
+        otherArray[j++] = stats[i].sharedDirty;
+        otherArray[j++] = stats[i].privateClean;
+        otherArray[j++] = stats[i].sharedClean;
+        otherArray[j++] = stats[i].swappedOut;
+        otherArray[j++] = stats[i].swappedOutPss;
+    }
+
+    env->ReleasePrimitiveArrayCritical(otherIntArray, otherArray, 0);
+    return JNI_TRUE;
+}
+
+static void android_os_Debug_getDirtyPages(JNIEnv *env, jobject clazz, jobject object)
+{
+    android_os_Debug_getDirtyPagesPid(env, clazz, getpid(), object);
+}
+
+static jlong android_os_Debug_getPssPid(JNIEnv *env, jobject clazz, jint pid,
+        jlongArray outUssSwapPssRss, jlongArray outMemtrack)
+{
+    jlong pss = 0;
+    jlong rss = 0;
+    jlong swapPss = 0;
+    jlong uss = 0;
+    jlong memtrack = 0;
+
+    struct graphics_memory_pss graphics_mem;
+    if (read_memtrack_memory(pid, &graphics_mem) == 0) {
+        pss = uss = rss = memtrack = graphics_mem.graphics + graphics_mem.gl + graphics_mem.other;
+    }
+
+    ::android::meminfo::ProcMemInfo proc_mem(pid);
+    ::android::meminfo::MemUsage stats;
+    if (proc_mem.SmapsOrRollup(&stats)) {
+        pss += stats.pss;
+        uss += stats.uss;
+        rss += stats.rss;
+        swapPss = stats.swap_pss;
+        pss += swapPss; // Also in swap, those pages would be accounted as Pss without SWAP
+    } else {
+        return 0;
+    }
+
+    if (outUssSwapPssRss != NULL) {
+        int outLen = env->GetArrayLength(outUssSwapPssRss);
+        if (outLen >= 1) {
+            jlong* outUssSwapPssRssArray = env->GetLongArrayElements(outUssSwapPssRss, 0);
+            if (outUssSwapPssRssArray != NULL) {
+                outUssSwapPssRssArray[0] = uss;
+                if (outLen >= 2) {
+                    outUssSwapPssRssArray[1] = swapPss;
+                }
+                if (outLen >= 3) {
+                    outUssSwapPssRssArray[2] = rss;
+                }
+            }
+            env->ReleaseLongArrayElements(outUssSwapPssRss, outUssSwapPssRssArray, 0);
+        }
+    }
+
+    if (outMemtrack != NULL) {
+        int outLen = env->GetArrayLength(outMemtrack);
+        if (outLen >= 1) {
+            jlong* outMemtrackArray = env->GetLongArrayElements(outMemtrack, 0);
+            if (outMemtrackArray != NULL) {
+                outMemtrackArray[0] = memtrack;
+                if (outLen >= 2) {
+                    outMemtrackArray[1] = graphics_mem.graphics;
+                }
+                if (outLen >= 3) {
+                    outMemtrackArray[2] = graphics_mem.gl;
+                }
+                if (outLen >= 4) {
+                    outMemtrackArray[3] = graphics_mem.other;
+                }
+            }
+            env->ReleaseLongArrayElements(outMemtrack, outMemtrackArray, 0);
+        }
+    }
+
+    return pss;
+}
+
+static jlong android_os_Debug_getPss(JNIEnv *env, jobject clazz)
+{
+    return android_os_Debug_getPssPid(env, clazz, getpid(), NULL, NULL);
+}
+
+// The 1:1 mapping of MEMINFO_* enums here must match with the constants from
+// Debug.java.
+enum {
+    MEMINFO_TOTAL,
+    MEMINFO_FREE,
+    MEMINFO_BUFFERS,
+    MEMINFO_CACHED,
+    MEMINFO_SHMEM,
+    MEMINFO_SLAB,
+    MEMINFO_SLAB_RECLAIMABLE,
+    MEMINFO_SLAB_UNRECLAIMABLE,
+    MEMINFO_SWAP_TOTAL,
+    MEMINFO_SWAP_FREE,
+    MEMINFO_ZRAM_TOTAL,
+    MEMINFO_MAPPED,
+    MEMINFO_VMALLOC_USED,
+    MEMINFO_PAGE_TABLES,
+    MEMINFO_KERNEL_STACK,
+    MEMINFO_KERNEL_RECLAIMABLE,
+    MEMINFO_ACTIVE,
+    MEMINFO_INACTIVE,
+    MEMINFO_UNEVICTABLE,
+    MEMINFO_AVAILABLE,
+    MEMINFO_ACTIVE_ANON,
+    MEMINFO_INACTIVE_ANON,
+    MEMINFO_ACTIVE_FILE,
+    MEMINFO_INACTIVE_FILE,
+    MEMINFO_CMA_TOTAL,
+    MEMINFO_CMA_FREE,
+    MEMINFO_COUNT
+};
+
+static void android_os_Debug_getMemInfo(JNIEnv *env, jobject clazz, jlongArray out)
+{
+    if (out == NULL) {
+        jniThrowNullPointerException(env, "out == null");
+        return;
+    }
+
+    int outLen = env->GetArrayLength(out);
+    if (outLen < MEMINFO_COUNT) {
+        jniThrowRuntimeException(env, "outLen < MEMINFO_COUNT");
+        return;
+    }
+
+    // Read system memory info including ZRAM. The values are stored in the vector
+    // in the same order as MEMINFO_* enum
+    std::vector<std::string_view> tags(
+        ::android::meminfo::SysMemInfo::kDefaultSysMemInfoTags.begin(),
+        ::android::meminfo::SysMemInfo::kDefaultSysMemInfoTags.end());
+    tags.insert(tags.begin() + MEMINFO_ZRAM_TOTAL, "Zram:");
+    std::vector<uint64_t> mem(tags.size());
+    ::android::meminfo::SysMemInfo smi;
+    if (!smi.ReadMemInfo(tags.size(), tags.data(), mem.data())) {
+        jniThrowRuntimeException(env, "SysMemInfo read failed");
+        return;
+    }
+
+    jlong* outArray = env->GetLongArrayElements(out, 0);
+    if (outArray != NULL) {
+        outLen = MEMINFO_COUNT;
+        for (int i = 0; i < outLen; i++) {
+            if (i == MEMINFO_VMALLOC_USED && mem[i] == 0) {
+                outArray[i] = smi.ReadVmallocInfo() / 1024;
+                continue;
+            }
+            outArray[i] = mem[i];
+        }
+    }
+
+    env->ReleaseLongArrayElements(out, outArray, 0);
+}
+
+static jint read_binder_stat(const char* stat)
+{
+    UniqueFile fp = MakeUniqueFile(BINDER_STATS, "re");
+    if (fp == nullptr) {
+        return -1;
+    }
+
+    char line[1024];
+
+    char compare[128];
+    int len = snprintf(compare, 128, "proc %d", getpid());
+
+    // loop until we have the block that represents this process
+    do {
+        if (fgets(line, 1024, fp.get()) == 0) {
+            return -1;
+        }
+    } while (strncmp(compare, line, len));
+
+    // now that we have this process, read until we find the stat that we are looking for
+    len = snprintf(compare, 128, "  %s: ", stat);
+
+    do {
+        if (fgets(line, 1024, fp.get()) == 0) {
+            return -1;
+        }
+    } while (strncmp(compare, line, len));
+
+    // we have the line, now increment the line ptr to the value
+    char* ptr = line + len;
+    jint result = atoi(ptr);
+    return result;
+}
+
+static jint android_os_Debug_getBinderSentTransactions(JNIEnv *env, jobject clazz)
+{
+    return read_binder_stat("bcTRANSACTION");
+}
+
+static jint android_os_getBinderReceivedTransactions(JNIEnv *env, jobject clazz)
+{
+    return read_binder_stat("brTRANSACTION");
+}
+
+// these are implemented in android_util_Binder.cpp
+jint android_os_Debug_getLocalObjectCount(JNIEnv* env, jobject clazz);
+jint android_os_Debug_getProxyObjectCount(JNIEnv* env, jobject clazz);
+jint android_os_Debug_getDeathObjectCount(JNIEnv* env, jobject clazz);
+
+static bool openFile(JNIEnv* env, jobject fileDescriptor, UniqueFile& fp)
+{
+    if (fileDescriptor == NULL) {
+        jniThrowNullPointerException(env, "fd == null");
+        return false;
+    }
+    int origFd = jniGetFDFromFileDescriptor(env, fileDescriptor);
+    if (origFd < 0) {
+        jniThrowRuntimeException(env, "Invalid file descriptor");
+        return false;
+    }
+
+    /* dup() the descriptor so we don't close the original with fclose() */
+    int fd = fcntl(origFd, F_DUPFD_CLOEXEC, 0);
+    if (fd < 0) {
+        ALOGW("dup(%d) failed: %s\n", origFd, strerror(errno));
+        jniThrowRuntimeException(env, "dup() failed");
+        return false;
+    }
+
+    fp.reset(fdopen(fd, "w"));
+    if (fp == nullptr) {
+        ALOGW("fdopen(%d) failed: %s\n", fd, strerror(errno));
+        close(fd);
+        jniThrowRuntimeException(env, "fdopen() failed");
+        return false;
+    }
+    return true;
+}
+
+/*
+ * Dump the native heap, writing human-readable output to the specified
+ * file descriptor.
+ */
+static void android_os_Debug_dumpNativeHeap(JNIEnv* env, jobject,
+    jobject fileDescriptor)
+{
+    UniqueFile fp(nullptr, safeFclose);
+    if (!openFile(env, fileDescriptor, fp)) {
+        return;
+    }
+
+    ALOGD("Native heap dump starting...\n");
+    // Formatting of the native heap dump is handled by malloc debug itself.
+    // See https://android.googlesource.com/platform/bionic/+/master/libc/malloc_debug/README.md#backtrace-heap-dump-format
+    if (android_mallopt(M_WRITE_MALLOC_LEAK_INFO_TO_FILE, fp.get(), sizeof(FILE*))) {
+      ALOGD("Native heap dump complete.\n");
+    } else {
+      PLOG(ERROR) << "Failed to write native heap dump to file";
+    }
+}
+
+/*
+ * Dump the native malloc info, writing xml output to the specified
+ * file descriptor.
+ */
+static void android_os_Debug_dumpNativeMallocInfo(JNIEnv* env, jobject,
+    jobject fileDescriptor)
+{
+    UniqueFile fp(nullptr, safeFclose);
+    if (!openFile(env, fileDescriptor, fp)) {
+        return;
+    }
+
+    malloc_info(0, fp.get());
+}
+
+static bool dumpTraces(JNIEnv* env, jint pid, jstring fileName, jint timeoutSecs,
+                       DebuggerdDumpType dumpType) {
+    const ScopedUtfChars fileNameChars(env, fileName);
+    if (fileNameChars.c_str() == nullptr) {
+        return false;
+    }
+
+    android::base::unique_fd fd(open(fileNameChars.c_str(),
+                                     O_CREAT | O_WRONLY | O_NOFOLLOW | O_CLOEXEC | O_APPEND,
+                                     0666));
+    if (fd < 0) {
+        PLOG(ERROR) << "Can't open " << fileNameChars.c_str();
+        return false;
+    }
+
+    int res = dump_backtrace_to_file_timeout(pid, dumpType, timeoutSecs, fd);
+    if (fdatasync(fd.get()) != 0) {
+        PLOG(ERROR) << "Failed flushing trace.";
+    }
+    return res == 0;
+}
+
+static jboolean android_os_Debug_dumpJavaBacktraceToFileTimeout(JNIEnv* env, jobject clazz,
+        jint pid, jstring fileName, jint timeoutSecs) {
+    const bool ret = dumpTraces(env, pid, fileName, timeoutSecs, kDebuggerdJavaBacktrace);
+    return ret ? JNI_TRUE : JNI_FALSE;
+}
+
+static jboolean android_os_Debug_dumpNativeBacktraceToFileTimeout(JNIEnv* env, jobject clazz,
+        jint pid, jstring fileName, jint timeoutSecs) {
+    const bool ret = dumpTraces(env, pid, fileName, timeoutSecs, kDebuggerdNativeBacktrace);
+    return ret ? JNI_TRUE : JNI_FALSE;
+}
+
+static jstring android_os_Debug_getUnreachableMemory(JNIEnv* env, jobject clazz,
+    jint limit, jboolean contents)
+{
+    std::string s = GetUnreachableMemoryString(contents, limit);
+    return env->NewStringUTF(s.c_str());
+}
+
+static jlong android_os_Debug_getFreeZramKb(JNIEnv* env, jobject clazz) {
+
+    jlong zramFreeKb = 0;
+
+    std::string status_path = android::base::StringPrintf("/proc/meminfo");
+    UniqueFile file = MakeUniqueFile(status_path.c_str(), "re");
+
+    char line[256];
+    while (file != nullptr && fgets(line, sizeof(line), file.get())) {
+        jlong v;
+        if (sscanf(line, "SwapFree: %" SCNd64 " kB", &v) == 1) {
+            zramFreeKb = v;
+            break;
+        }
+    }
+
+    return zramFreeKb;
+}
+
+static jlong android_os_Debug_getIonHeapsSizeKb(JNIEnv* env, jobject clazz) {
+    jlong heapsSizeKb = -1;
+    uint64_t size;
+
+    if (meminfo::ReadIonHeapsSizeKb(&size)) {
+        heapsSizeKb = size;
+    }
+
+    return heapsSizeKb;
+}
+
+static jlong android_os_Debug_getDmabufTotalExportedKb(JNIEnv* env, jobject clazz) {
+    jlong dmabufTotalSizeKb = -1;
+    uint64_t size;
+
+    if (dmabufinfo::GetDmabufTotalExportedKb(&size)) {
+        dmabufTotalSizeKb = size;
+    }
+    return dmabufTotalSizeKb;
+}
+
+static jlong android_os_Debug_getDmabufHeapTotalExportedKb(JNIEnv* env, jobject clazz) {
+    jlong dmabufHeapTotalSizeKb = -1;
+    uint64_t size;
+
+    if (meminfo::ReadDmabufHeapTotalExportedKb(&size)) {
+        dmabufHeapTotalSizeKb = size;
+    }
+    return dmabufHeapTotalSizeKb;
+}
+
+static jlong android_os_Debug_getIonPoolsSizeKb(JNIEnv* env, jobject clazz) {
+    jlong poolsSizeKb = -1;
+    uint64_t size;
+
+    if (meminfo::ReadIonPoolsSizeKb(&size)) {
+        poolsSizeKb = size;
+    }
+
+    return poolsSizeKb;
+}
+
+static jlong android_os_Debug_getDmabufHeapPoolsSizeKb(JNIEnv* env, jobject clazz) {
+    jlong poolsSizeKb = -1;
+    uint64_t size;
+
+    if (meminfo::ReadDmabufHeapPoolsSizeKb(&size)) {
+        poolsSizeKb = size;
+    }
+
+    return poolsSizeKb;
+}
+
+static bool halSupportsGpuPrivateMemory() {
+    int productApiLevel =
+            android::base::GetIntProperty("ro.product.first_api_level",
+                                          android::base::GetIntProperty("ro.build.version.sdk",
+                                                                         __ANDROID_API_FUTURE__));
+    int boardApiLevel =
+            android::base::GetIntProperty("ro.board.api_level",
+                                          android::base::GetIntProperty("ro.board.first_api_level",
+                                                                         __ANDROID_API_FUTURE__));
+
+    return std::min(productApiLevel, boardApiLevel) >= __ANDROID_API_S__;
+}
+
+static jlong android_os_Debug_getGpuPrivateMemoryKb(JNIEnv* env, jobject clazz) {
+    static bool gpuPrivateMemorySupported = halSupportsGpuPrivateMemory();
+
+    struct memtrack_proc* p = memtrack_proc_new();
+    if (p == nullptr) {
+        LOG(ERROR) << "getGpuPrivateMemoryKb: Failed to create memtrack_proc";
+        return -1;
+    }
+
+    // Memtrack hal defines PID 0 as global total for GPU-private (GL) memory.
+    if (memtrack_proc_get(p, 0) != 0) {
+        // The memtrack HAL may not be available, avoid flooding the log.
+        memtrack_proc_destroy(p);
+        return -1;
+    }
+
+    ssize_t gpuPrivateMem = memtrack_proc_gl_pss(p);
+
+    memtrack_proc_destroy(p);
+
+    // Old HAL implementations may return 0 for GPU private memory if not supported
+    if (gpuPrivateMem == 0 && !gpuPrivateMemorySupported) {
+        return -1;
+    }
+
+    return gpuPrivateMem / 1024;
+}
+
+static jlong android_os_Debug_getDmabufMappedSizeKb(JNIEnv* env, jobject clazz) {
+    jlong dmabufPss = 0;
+    std::vector<dmabufinfo::DmaBuffer> dmabufs;
+
+    std::unique_ptr<DIR, int (*)(DIR*)> dir(opendir("/proc"), closedir);
+    if (!dir) {
+        LOG(ERROR) << "Failed to open /proc directory";
+        return false;
+    }
+
+    struct dirent* dent;
+    while ((dent = readdir(dir.get()))) {
+        if (dent->d_type != DT_DIR) continue;
+
+        int pid = atoi(dent->d_name);
+        if (pid == 0) {
+            continue;
+        }
+
+        if (!ReadDmaBufMapRefs(pid, &dmabufs)) {
+            LOG(ERROR) << "Failed to read maps for pid " << pid;
+        }
+    }
+
+    for (const dmabufinfo::DmaBuffer& buf : dmabufs) {
+        dmabufPss += buf.size() / 1024;
+    }
+
+    return dmabufPss;
+}
+
+static jlong android_os_Debug_getGpuTotalUsageKb(JNIEnv* env, jobject clazz) {
+    jlong sizeKb = -1;
+    uint64_t size;
+
+    if (meminfo::ReadGpuTotalUsageKb(&size)) {
+        sizeKb = size;
+    }
+
+    return sizeKb;
+}
+
+static jboolean android_os_Debug_isVmapStack(JNIEnv *env, jobject clazz)
+{
+    static enum {
+        CONFIG_UNKNOWN,
+        CONFIG_SET,
+        CONFIG_UNSET,
+    } cfg_state = CONFIG_UNKNOWN;
+
+    if (cfg_state == CONFIG_UNKNOWN) {
+        auto runtime_info = vintf::VintfObject::GetInstance()->getRuntimeInfo(
+                vintf::RuntimeInfo::FetchFlag::CONFIG_GZ);
+        CHECK(runtime_info != nullptr) << "Kernel configs cannot be fetched. b/151092221";
+        const std::map<std::string, std::string>& configs = runtime_info->kernelConfigs();
+        std::map<std::string, std::string>::const_iterator it = configs.find("CONFIG_VMAP_STACK");
+        cfg_state = (it != configs.end() && it->second == "y") ? CONFIG_SET : CONFIG_UNSET;
+    }
+    return cfg_state == CONFIG_SET;
+}
+
+/*
+ * JNI registration.
+ */
+
+static const JNINativeMethod gMethods[] = {
+    { "getNativeHeapSize",      "()J",
+            (void*) android_os_Debug_getNativeHeapSize },
+    { "getNativeHeapAllocatedSize", "()J",
+            (void*) android_os_Debug_getNativeHeapAllocatedSize },
+    { "getNativeHeapFreeSize",  "()J",
+            (void*) android_os_Debug_getNativeHeapFreeSize },
+    { "getMemoryInfo",          "(Landroid/os/Debug$MemoryInfo;)V",
+            (void*) android_os_Debug_getDirtyPages },
+    { "getMemoryInfo",          "(ILandroid/os/Debug$MemoryInfo;)Z",
+            (void*) android_os_Debug_getDirtyPagesPid },
+    { "getPss",                 "()J",
+            (void*) android_os_Debug_getPss },
+    { "getPss",                 "(I[J[J)J",
+            (void*) android_os_Debug_getPssPid },
+    { "getMemInfo",             "([J)V",
+            (void*) android_os_Debug_getMemInfo },
+    { "dumpNativeHeap",         "(Ljava/io/FileDescriptor;)V",
+            (void*) android_os_Debug_dumpNativeHeap },
+    { "dumpNativeMallocInfo",   "(Ljava/io/FileDescriptor;)V",
+            (void*) android_os_Debug_dumpNativeMallocInfo },
+    { "getBinderSentTransactions", "()I",
+            (void*) android_os_Debug_getBinderSentTransactions },
+    { "getBinderReceivedTransactions", "()I",
+            (void*) android_os_getBinderReceivedTransactions },
+    { "getBinderLocalObjectCount", "()I",
+            (void*)android_os_Debug_getLocalObjectCount },
+    { "getBinderProxyObjectCount", "()I",
+            (void*)android_os_Debug_getProxyObjectCount },
+    { "getBinderDeathObjectCount", "()I",
+            (void*)android_os_Debug_getDeathObjectCount },
+    { "dumpJavaBacktraceToFileTimeout", "(ILjava/lang/String;I)Z",
+            (void*)android_os_Debug_dumpJavaBacktraceToFileTimeout },
+    { "dumpNativeBacktraceToFileTimeout", "(ILjava/lang/String;I)Z",
+            (void*)android_os_Debug_dumpNativeBacktraceToFileTimeout },
+    { "getUnreachableMemory", "(IZ)Ljava/lang/String;",
+            (void*)android_os_Debug_getUnreachableMemory },
+    { "getZramFreeKb", "()J",
+            (void*)android_os_Debug_getFreeZramKb },
+    { "getIonHeapsSizeKb", "()J",
+            (void*)android_os_Debug_getIonHeapsSizeKb },
+    { "getDmabufTotalExportedKb", "()J",
+            (void*)android_os_Debug_getDmabufTotalExportedKb },
+    { "getGpuPrivateMemoryKb", "()J",
+            (void*)android_os_Debug_getGpuPrivateMemoryKb },
+    { "getDmabufHeapTotalExportedKb", "()J",
+            (void*)android_os_Debug_getDmabufHeapTotalExportedKb },
+    { "getIonPoolsSizeKb", "()J",
+            (void*)android_os_Debug_getIonPoolsSizeKb },
+    { "getDmabufMappedSizeKb", "()J",
+            (void*)android_os_Debug_getDmabufMappedSizeKb },
+    { "getDmabufHeapPoolsSizeKb", "()J",
+            (void*)android_os_Debug_getDmabufHeapPoolsSizeKb },
+    { "getGpuTotalUsageKb", "()J",
+            (void*)android_os_Debug_getGpuTotalUsageKb },
+    { "isVmapStack", "()Z",
+            (void*)android_os_Debug_isVmapStack },
+};
+
+int register_android_os_Debug(JNIEnv *env)
+{
+    jclass clazz = env->FindClass("android/os/Debug$MemoryInfo");
+
+    // Check the number of other statistics expected in Java matches here.
+    jfieldID numOtherStats_field = env->GetStaticFieldID(clazz, "NUM_OTHER_STATS", "I");
+    jint numOtherStats = env->GetStaticIntField(clazz, numOtherStats_field);
+    jfieldID numDvkStats_field = env->GetStaticFieldID(clazz, "NUM_DVK_STATS", "I");
+    jint numDvkStats = env->GetStaticIntField(clazz, numDvkStats_field);
+    int expectedNumOtherStats = _NUM_HEAP - _NUM_CORE_HEAP;
+    if ((numOtherStats + numDvkStats) != expectedNumOtherStats) {
+        jniThrowExceptionFmt(env, "java/lang/RuntimeException",
+                             "android.os.Debug.Meminfo.NUM_OTHER_STATS+android.os.Debug.Meminfo.NUM_DVK_STATS=%d expected %d",
+                             numOtherStats+numDvkStats, expectedNumOtherStats);
+        return JNI_ERR;
+    }
+
+    otherStats_field = env->GetFieldID(clazz, "otherStats", "[I");
+    hasSwappedOutPss_field = env->GetFieldID(clazz, "hasSwappedOutPss", "Z");
+
+    for (int i=0; i<_NUM_CORE_HEAP; i++) {
+        stat_fields[i].pss_field =
+                env->GetFieldID(clazz, stat_field_names[i].pss_name, "I");
+        stat_fields[i].pssSwappable_field =
+                env->GetFieldID(clazz, stat_field_names[i].pssSwappable_name, "I");
+        stat_fields[i].rss_field =
+                env->GetFieldID(clazz, stat_field_names[i].rss_name, "I");
+        stat_fields[i].privateDirty_field =
+                env->GetFieldID(clazz, stat_field_names[i].privateDirty_name, "I");
+        stat_fields[i].sharedDirty_field =
+                env->GetFieldID(clazz, stat_field_names[i].sharedDirty_name, "I");
+        stat_fields[i].privateClean_field =
+                env->GetFieldID(clazz, stat_field_names[i].privateClean_name, "I");
+        stat_fields[i].sharedClean_field =
+                env->GetFieldID(clazz, stat_field_names[i].sharedClean_name, "I");
+        stat_fields[i].swappedOut_field =
+                env->GetFieldID(clazz, stat_field_names[i].swappedOut_name, "I");
+        stat_fields[i].swappedOutPss_field =
+                env->GetFieldID(clazz, stat_field_names[i].swappedOutPss_name, "I");
+    }
+
+    return jniRegisterNativeMethods(env, "android/os/Debug", gMethods, NELEM(gMethods));
+}
+
+}; // namespace android
+#endif  // NATIVE_ANDROID_RUNTIME

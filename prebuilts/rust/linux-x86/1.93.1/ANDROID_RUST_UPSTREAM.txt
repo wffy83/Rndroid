@@ -1,0 +1,6 @@
+Android Rust 1.93.1-dev, build 14933020-linux-x86
+Repository: https://android.googlesource.com/platform/prebuilts/rust-toolchain/linux-x86
+Revision: fa2b1777b1f5c0471bb54ad4026feb1f6e94ea70
+Imported version: 1.93.1
+Host compiler tools and libraries; full stdlib sources; Linux GNU x86/x86_64 and Android x86/x86_64 prebuilt stdlibs.
+Other Android platform stdlibs are built from the same sources by Soong.

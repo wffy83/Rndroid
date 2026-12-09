@@ -1,0 +1,51 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+// Stateless ErrnoException message construction, not an exception hierarchy or policy owner.
+rust_library_rlib {
+    name: "libnative_errno_exception_message",
+    defaults: ["native-core-shared-libc-rust-representation-defaults","native-core-sdk-floor-defaults"],
+    apex_available: ["//apex_available:platform", "com.android.art", "com.android.art.debug"],
+    target: {
+        android: {
+            rustlibs: ["libnative_throwable_reference_sdk", "libnative_block_guard_abi"],
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_throwable_text_host",
+            ],
+        },
+    },
+    crate_name: "native_errno_exception_message",
+    srcs: ["src/errno_exception.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "liblibc",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+    ],
+    shared_libs: [
+        "libnative_libcore_io",
+        "libnative_stack_capture",
+    ],
+    visibility: [
+        "//libcore/luni/native/block_guard_os:__pkg__",
+        "//libcore/luni/native/io_utils:__pkg__",
+        "//libcore/ojluni/native/file_input_stream:__pkg__",
+        "//frameworks/libs/net/common/native/netlink_monitor:__pkg__",
+        "//frameworks/libs/net/common/native/bpf_map:__pkg__",
+        "//packages/modules/Connectivity/service-t/native/networkstats:__pkg__",
+        "//frameworks/base:__subpackages__",
+        "//libcore/native/artifact/core_libart:__pkg__",
+        "//libcore/native/artifact/core_oj:__pkg__",
+    ],
+}

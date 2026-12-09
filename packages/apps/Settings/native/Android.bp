@@ -1,0 +1,456 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["packages_apps_Settings_license"],
+}
+
+soong_config_module_type {
+    name: "settings_native_resource_app",
+    module_type: "android_app_import",
+    config_namespace: "native_android",
+    bool_variables: ["enabled"],
+    properties: ["enabled"],
+}
+
+// Settings uses the platform certificate. The merged AAPT package preserves
+// the original manifest/resources and the same IDs consumed by the Native image.
+settings_native_resource_app {
+    name: "SettingsNative",
+    soong_config_variables: {
+        enabled: {
+            enabled: true,
+            conditions_default: {
+                enabled: false,
+            },
+        },
+    },
+    apk: "//packages/apps/Settings:Settings{.export-package.apk}",
+    stem: "Settings",
+    certificate: "platform",
+    privileged: true,
+    system_ext_specific: true,
+    overrides: ["Settings"],
+    required: [
+        "privapp_whitelist_com.android.settings",
+        "settings-platform-compat-config",
+        "libnative_settings_image",
+    ],
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+python_binary_host {
+    name: "native_settings_artifact_metadata_generator",
+    main: "tools/generate_artifact_metadata.py",
+    srcs: ["tools/generate_artifact_metadata.py"],
+}
+
+genrule {
+    name: "native_settings_artifact_metadata_x86_64",
+    srcs: [
+        "image_identity_x86_64.json",
+        "//packages/apps/Settings:Settings{.export-package.apk}",
+    ],
+    tools: [
+        "aapt2",
+        "native_settings_artifact_metadata_generator",
+    ],
+    out: ["native_settings_artifact_metadata.rs"],
+    cmd: "$(location native_settings_artifact_metadata_generator)" +
+        " --identity $(location image_identity_x86_64.json)" +
+        " --apk $(location //packages/apps/Settings:Settings{.export-package.apk})" +
+        " --aapt2 $(location aapt2) --out $(out)",
+}
+
+genrule {
+    name: "native_settings_artifact_metadata_arm64",
+    srcs: [
+        "image_identity_arm64.json",
+        "//packages/apps/Settings:Settings{.export-package.apk}",
+    ],
+    tools: [
+        "aapt2",
+        "native_settings_artifact_metadata_generator",
+    ],
+    out: ["native_settings_artifact_metadata.rs"],
+    cmd: "$(location native_settings_artifact_metadata_generator)" +
+        " --identity $(location image_identity_arm64.json)" +
+        " --apk $(location //packages/apps/Settings:Settings{.export-package.apk})" +
+        " --aapt2 $(location aapt2) --out $(out)",
+}
+
+python_binary_host {
+    name: "native_settings_image_descriptor_generator",
+    main: "tools/generate_image_descriptor.py",
+    srcs: ["tools/generate_image_descriptor.py"],
+}
+
+genrule {
+    name: "native_settings_image_descriptor_x86_64",
+    srcs: ["image_identity_x86_64.json"],
+    tools: ["native_settings_image_descriptor_generator"],
+    out: ["native_settings_image_descriptor_x86_64.cpp"],
+    cmd: "$(location native_settings_image_descriptor_generator) --identity $(in) --out $(out)",
+}
+
+genrule {
+    name: "native_settings_image_descriptor_arm64",
+    srcs: ["image_identity_arm64.json"],
+    tools: ["native_settings_image_descriptor_generator"],
+    out: ["native_settings_image_descriptor_arm64.cpp"],
+    cmd: "$(location native_settings_image_descriptor_generator) --identity $(in) --out $(out)",
+}
+
+// Named R constants come from this same Settings APK and its actual framework resources.
+// One generation batch produces both inputs; it contains no runtime state or Android owner.
+genrule {
+    name: "native_settings_fallback_home_resource_ids",
+    srcs: [
+        "//frameworks/base/core/res:framework-res{.aapt.srcjar}",
+        "//packages/apps/Settings:Settings{.aapt.srcjar}",
+    ],
+    tool_files: [":native_resources_id_generator"],
+    out: ["native_fallback_home_framework_ids.rs", "native_fallback_home_settings_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) " +
+        "$(location //frameworks/base/core/res:framework-res{.aapt.srcjar}) " +
+        "$(genDir)/native_fallback_home_framework_ids.rs " +
+        "config_progressTimeoutFallbackHome fast_out_slow_in && " +
+        "python3 $(location :native_resources_id_generator) " +
+        "$(location //packages/apps/Settings:Settings{.aapt.srcjar}) " +
+        "$(genDir)/native_fallback_home_settings_ids.rs --r-source com/android/settings/R.java " +
+        "FallbackHome_SetupWizard fallback_home_finishing_boot " +
+        "config_activity_embed_split_ratio config_settingsintelligence_package_name config_featureFactory",
+}
+
+rust_library_rlib {
+    name: "libnative_settings_fallback_home_resources",
+    native_android_size_opt: true,
+    crate_name: "native_settings_fallback_home_resources",
+    srcs: ["src/fallback_home_resources.rs", ":native_settings_fallback_home_resource_ids"],
+    edition: "2021",
+    prefer_rlib: true,
+    visibility: [":__pkg__"],
+}
+
+genrule {
+    name: "native_settings_homepage_resource_ids",
+    srcs: [
+        "//packages/apps/Settings:Settings{.aapt.srcjar}",
+    ],
+    tool_files: [":native_resources_id_generator"],
+    out: ["native_homepage_settings_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) " +
+        "$(location //packages/apps/Settings:Settings{.aapt.srcjar}) " +
+        "$(out) --r-source com/android/settings/R.java " +
+        "--resource=layout/settings_homepage_container=LAYOUT_SETTINGS_HOMEPAGE_CONTAINER " +
+        "--resource=layout/homepage_preference=LAYOUT_HOMEPAGE_PREFERENCE " +
+        "--resource=xml/top_level_settings=XML_TOP_LEVEL_SETTINGS " +
+        "--resource=id/settings_homepage_container=ID_SETTINGS_HOMEPAGE_CONTAINER " +
+        "--resource=id/main_content_scrollable_container=ID_MAIN_CONTENT_SCROLLABLE_CONTAINER " +
+        "--resource=id/homepage_container=ID_HOMEPAGE_CONTAINER " +
+        "--resource=id/main_content=ID_MAIN_CONTENT " +
+        "--resource=id/app_bar=ID_APP_BAR " +
+        "--resource=id/app_bar_container=ID_APP_BAR_CONTAINER " +
+        "--resource=id/search_action_bar=ID_SEARCH_ACTION_BAR " +
+        "--resource=dimen/search_bar_height=DIMEN_SEARCH_BAR_HEIGHT " +
+        "--resource=dimen/search_bar_margin=DIMEN_SEARCH_BAR_MARGIN " +
+        "--resource=bool/config_show_communal_settings=BOOL_CONFIG_SHOW_COMMUNAL_SETTINGS " +
+        "--resource=bool/config_show_top_level_connected_devices=BOOL_CONFIG_SHOW_TOP_LEVEL_CONNECTED_DEVICES " +
+        "--resource=bool/config_show_top_level_battery=BOOL_CONFIG_SHOW_TOP_LEVEL_BATTERY " +
+        "--resource=bool/config_show_top_level_display=BOOL_CONFIG_SHOW_TOP_LEVEL_DISPLAY " +
+        "--resource=bool/config_show_top_level_accessibility=BOOL_CONFIG_SHOW_TOP_LEVEL_ACCESSIBILITY " +
+        "--resource=string/summary_placeholder=STR_SUMMARY_PLACEHOLDER " +
+        "--resource=string/network_dashboard_summary_mobile=STR_NETWORK_DASHBOARD_SUMMARY_MOBILE " +
+        "--resource=string/network_dashboard_summary_no_mobile=STR_NETWORK_DASHBOARD_SUMMARY_NO_MOBILE " +
+        "--resource=string/storage_summary=STR_STORAGE_SUMMARY " +
+        "--resource=string/location_settings_summary_location_off=STR_LOCATION_SETTINGS_SUMMARY_LOCATION_OFF " +
+        "--resource=string/account_dashboard_default_summary=STR_ACCOUNT_DASHBOARD_DEFAULT_SUMMARY " +
+        "--resource=string/config_wallpaper_picker_package=STR_CONFIG_WALLPAPER_PICKER_PACKAGE " +
+        "--resource=string/config_wallpaper_picker_class=STR_CONFIG_WALLPAPER_PICKER_CLASS " +
+        "--resource=string/device_info_default=STR_DEVICE_INFO_DEFAULT " +
+        "--resource=attr/cardCornerRadius=ATTR_CARD_CORNER_RADIUS " +
+        "--resource=attr/cardElevation=ATTR_CARD_ELEVATION " +
+        "--resource=attr/maxWidth=ATTR_MAX_WIDTH " +
+        "--resource=attr/maxHeight=ATTR_MAX_HEIGHT " +
+        "--resource=layout/collapsing_toolbar_base_layout=LAYOUT_COLLAPSING_TOOLBAR_BASE_LAYOUT " +
+        "--resource=layout/settings_base_layout=LAYOUT_SETTINGS_BASE_LAYOUT " +
+        "--resource=layout/settings_main_prefs=LAYOUT_SETTINGS_MAIN_PREFS " +
+        "--resource=layout/settingslib_preference=LAYOUT_SETTINGSLIB_PREFERENCE " +
+        "--resource=layout/preference_category_material=LAYOUT_PREFERENCE_CATEGORY_MATERIAL " +
+        "--resource=layout/preference_widget_switch=LAYOUT_PREFERENCE_WIDGET_SWITCH " +
+        "--resource=layout/preference_selector_with_widget=LAYOUT_PREFERENCE_SELECTOR_WITH_WIDGET " +
+        "--resource=layout/preference_widget_radiobutton=LAYOUT_PREFERENCE_WIDGET_RADIOBUTTON " +
+        "--resource=xml/system_dashboard_fragment=XML_SYSTEM_DASHBOARD_FRAGMENT " +
+        "--resource=xml/date_time_prefs=XML_DATE_TIME_PREFS " +
+        "--resource=xml/display_settings=XML_DISPLAY_SETTINGS " +
+        "--resource=xml/screen_timeout_settings=XML_SCREEN_TIMEOUT_SETTINGS " +
+        "--resource=xml/my_device_info=XML_MY_DEVICE_INFO " +
+        "--resource=id/content_frame=ID_CONTENT_FRAME " +
+        "--resource=id/collapsing_toolbar=ID_COLLAPSING_TOOLBAR " +
+        "--resource=id/action_bar=ID_ACTION_BAR " +
+        "--resource=id/selector_extra_widget_container=ID_SELECTOR_EXTRA_WIDGET_CONTAINER " +
+        "--resource=style/CollapsingToolbarTitle_Expanded=STYLE_COLLAPSING_TOOLBAR_TITLE_EXPANDED " +
+        "--resource=style/CollapsingToolbarTitle_Collapsed=STYLE_COLLAPSING_TOOLBAR_TITLE_COLLAPSED " +
+        "--resource=dimen/expanded_title_margin_start=DIMEN_EXPANDED_TITLE_MARGIN_START " +
+        "--resource=dimen/expanded_title_margin_end=DIMEN_EXPANDED_TITLE_MARGIN_END " +
+        "--resource=id/icon_frame=ID_ICON_FRAME " +
+        "--resource=bool/config_additional_system_update_setting_enable=BOOL_CONFIG_ADDITIONAL_SYSTEM_UPDATE_SETTING_ENABLE " +
+        "--resource=bool/config_show_system_update_settings=BOOL_CONFIG_SHOW_SYSTEM_UPDATE_SETTINGS " +
+        "--resource=bool/config_show_reset_dashboard=BOOL_CONFIG_SHOW_RESET_DASHBOARD " +
+        "--resource=bool/config_show_sim_info=BOOL_CONFIG_SHOW_SIM_INFO " +
+        "--resource=bool/config_show_device_name=BOOL_CONFIG_SHOW_DEVICE_NAME " +
+        "--resource=bool/config_show_smooth_display=BOOL_CONFIG_SHOW_SMOOTH_DISPLAY " +
+        "--resource=array/screen_timeout_entries=ARRAY_SCREEN_TIMEOUT_ENTRIES " +
+        "--resource=array/screen_timeout_values=ARRAY_SCREEN_TIMEOUT_VALUES " +
+        "--resource=string/screen_timeout_summary=STR_SCREEN_TIMEOUT_SUMMARY " +
+        "--resource=string/screen_timeout_summary_not_set=STR_SCREEN_TIMEOUT_SUMMARY_NOT_SET " +
+        "--resource=string/status_unavailable=STR_STATUS_UNAVAILABLE " +
+        "--resource=string/auto_brightness_summary_on=STR_AUTO_BRIGHTNESS_SUMMARY_ON " +
+        "--resource=string/auto_brightness_summary_off=STR_AUTO_BRIGHTNESS_SUMMARY_OFF " +
+        "--resource=attr/preferenceTheme=ATTR_PREFERENCE_THEME " +
+        "--resource=xml/firmware_version=XML_FIRMWARE_VERSION " +
+        "--resource=xml/power_usage_summary=XML_POWER_USAGE_SUMMARY " +
+        "--resource=xml/battery_saver_settings=XML_BATTERY_SAVER_SETTINGS " +
+        "--resource=layout/preference_usage_progress_bar=LAYOUT_PREFERENCE_USAGE_PROGRESS_BAR " +
+        "--resource=layout/preference_footer=LAYOUT_PREFERENCE_FOOTER " +
+        "--resource=layout/settingslib_main_switch_layout=LAYOUT_SETTINGSLIB_MAIN_SWITCH_LAYOUT " +
+        "--resource=layout/settingslib_main_switch_bar=LAYOUT_SETTINGSLIB_MAIN_SWITCH_BAR " +
+        "--resource=id/usage_summary=ID_USAGE_SUMMARY " +
+        "--resource=id/bottom_summary=ID_BOTTOM_SUMMARY " +
+        "--resource=id/custom_content=ID_CUSTOM_CONTENT " +
+        "--resource=id/settingslib_main_switch_bar=ID_SETTINGSLIB_MAIN_SWITCH_BAR " +
+        "--resource=id/switch_text=ID_SWITCH_TEXT " +
+        "--resource=id/frame=ID_FRAME " +
+        "--resource=id/settingslib_learn_more=ID_SETTINGSLIB_LEARN_MORE " +
+        "--resource=drawable/settingslib_ic_info_outline_24=DRAWABLE_SETTINGSLIB_IC_INFO_OUTLINE_24 " +
+        "--resource=drawable/settingslib_switch_bar_bg_on=DRAWABLE_SETTINGSLIB_SWITCH_BAR_BG_ON " +
+        "--resource=drawable/settingslib_switch_bar_bg_off=DRAWABLE_SETTINGSLIB_SWITCH_BAR_BG_OFF " +
+        "--resource=drawable/settingslib_switch_bar_bg_disabled=DRAWABLE_SETTINGSLIB_SWITCH_BAR_BG_DISABLED " +
+        "--resource=string/battery_header_title_alternate=STR_BATTERY_HEADER_TITLE_ALTERNATE " +
+        "--resource=string/settings_license_activity_loading=STR_SETTINGS_LICENSE_ACTIVITY_LOADING " +
+        "--resource=string/battery_saver_on_summary=STR_BATTERY_SAVER_ON_SUMMARY " +
+        "--resource=string/battery_saver_off_summary=STR_BATTERY_SAVER_OFF_SUMMARY " +
+        "--resource=string/battery_saver_off_scheduled_summary=STR_BATTERY_SAVER_OFF_SCHEDULED_SUMMARY " +
+        "--resource=string/battery_saver_pref_auto_routine_summary=STR_BATTERY_SAVER_PREF_AUTO_ROUTINE_SUMMARY " +
+        "--resource=string/battery_saver_auto_no_schedule=STR_BATTERY_SAVER_AUTO_NO_SCHEDULE " +
+        "--resource=string/battery_saver_auto_percentage_summary=STR_BATTERY_SAVER_AUTO_PERCENTAGE_SUMMARY " +
+        "--resource=string/battery_saver_sticky_title_percentage=STR_BATTERY_SAVER_STICKY_TITLE_PERCENTAGE " +
+        "--resource=string/battery_saver_sticky_description_new=STR_BATTERY_SAVER_STICKY_DESCRIPTION_NEW " +
+        "--resource=string/battery_info_status_unknown=STR_BATTERY_INFO_STATUS_UNKNOWN " +
+        "--resource=string/battery_info_status_full=STR_BATTERY_INFO_STATUS_FULL " +
+        "--resource=string/battery_info_status_charging=STR_BATTERY_INFO_STATUS_CHARGING " +
+        "--resource=string/battery_info_status_charging_fast=STR_BATTERY_INFO_STATUS_CHARGING_FAST " +
+        "--resource=string/battery_info_status_charging_slow=STR_BATTERY_INFO_STATUS_CHARGING_SLOW " +
+        "--resource=string/battery_info_status_charging_dock=STR_BATTERY_INFO_STATUS_CHARGING_DOCK " +
+        "--resource=string/battery_info_status_charging_wireless=STR_BATTERY_INFO_STATUS_CHARGING_WIRELESS " +
+        "--resource=string/battery_info_status_discharging=STR_BATTERY_INFO_STATUS_DISCHARGING " +
+        "--resource=string/battery_info_status_not_charging=STR_BATTERY_INFO_STATUS_NOT_CHARGING " +
+        "--resource=string/battery_missing_message=STR_BATTERY_MISSING_MESSAGE " +
+        "--resource=string/power_charging=STR_POWER_CHARGING " +
+        "--resource=string/power_charging_limited=STR_POWER_CHARGING_LIMITED " +
+        "--resource=integer/config_chargingSlowlyThreshold=INT_CONFIG_CHARGING_SLOWLY_THRESHOLD " +
+        "--resource=integer/config_chargingFastThreshold=INT_CONFIG_CHARGING_FAST_THRESHOLD " +
+        "--resource=style/PreferenceThemeOverlay=STYLE_PREFERENCE_THEME_OVERLAY",
+}
+
+rust_library_rlib {
+    name: "libnative_settings_homepage_resources",
+    native_android_size_opt: true,
+    crate_name: "native_settings_homepage_resources",
+    srcs: ["src/homepage_resources.rs", ":native_settings_homepage_resource_ids"],
+    edition: "2021",
+    prefer_rlib: true,
+    visibility: [":__pkg__"],
+}
+
+// The actual APP business root is compiled once. Every shared Framework/Runtime value is
+// accessed through its original SDK client/C producer, never an APP Rust-ABI dependency.
+rust_ffi_static {
+    name: "libnative_settings_image_runtime",
+    native_android_size_opt: true,
+    crate_name: "native_settings_image_runtime",
+    srcs: ["src/image.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_view_client",
+        "libbinder_rs",
+        "libnative_activity_client",
+        "libnative_async_task_executor",
+        "libnative_binder_failure_sdk",
+        "libnative_context_sdk",
+        "libnative_configuration_client",
+        "libnative_component_name_sdk",
+        "libnative_intent_sdk",
+        "libnative_system_resources_client",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_sdk",
+        "libnative_wallpaper_manager_client",
+        "libonce_cell",
+        "libnative_application_client",
+        "libnative_application_abi",
+        "libnative_content_provider_abi",
+        "libnative_content_provider_client",
+        "libnative_content_provider_image_abi",
+        "libnative_database_cursor_abi",
+        "libnative_database_cursor_client",
+        "libnative_content_values_abi",
+        "libnative_uri_abi",
+        "libnative_uri_client",
+        "libnative_clock_client",
+        "libnative_monitor_client",
+        "libnative_androidx_core_file_provider_client",
+        "libnative_androidx_slice_core",
+        "libnative_androidx_window_embedding",
+        "libnative_bundle_object_client",
+        "libnative_androidx_room",
+        "libnative_sqlite_runtime_client",
+        "libnative_content_error",
+        "libnative_settings_app_sdk",
+        "libnative_feature_flag_utils_client",
+        "libnative_system_properties_read_sdk",
+        "libnative_handler_runtime",
+        "libnative_shared_preferences_client",
+        "libnative_initialize_sdk_client",
+        "libnative_shortcut_info_client",
+        "libnative_thread_pool_executor_client",
+        "libnative_settingslib_thread_utils",
+        "libnative_log_output_sdk",
+        "libnative_settings_fallback_home_resources",
+        "libnative_settings_homepage_resources",
+        "liblibc",
+        "libnative_drawable_client",
+        "libnative_button_client",
+        "libnative_progress_bar_client",
+        "libnative_frame_layout_client",
+        "libnative_image_view_client",
+        "libnative_layout_inflater_client",
+        "libnative_linear_layout_client",
+        "libnative_locale_client",
+        "libnative_motion_event_client",
+        "libnative_outline_client",
+        "libnative_over_scroller_client",
+        "libnative_simple_date_format_client",
+        "libnative_system_clock_client",
+        "libnative_text_view_client",
+        "libnative_spannable_client",
+        "libnative_time_zone_client",
+        "libnative_view_configuration_client",
+        "libnative_window_client",
+        "libnative_window_layout_params_sdk",
+    ],
+    compile_multilib: "64",
+    arch: {
+        arm: {
+            enabled: false,
+        },
+        x86: {
+            enabled: false,
+        },
+        riscv64: {
+            enabled: false,
+        },
+    },
+    visibility: [":__pkg__"],
+}
+
+cc_library_shared {
+    defaults: [
+        "native-core-locale-cc-link-defaults",
+        "native-core-thread-cc-link-defaults",
+        "native-core-future-task-cc-link-defaults",
+        "native-core-thread-pool-cc-link-defaults",
+    ],
+    name: "libnative_settings_image",
+    version_script: "native_app_image_exports.map.txt",
+    whole_static_libs: ["libnative_settings_image_runtime"],
+    shared_libs: [
+        "libbase",
+        "libbinder",
+        "libbinder_ndk",
+        "libc++",
+        "libcutils",
+        "libicu",
+        "liblog",
+
+        "libnative_androidx_core_file_provider",
+        "libnative_platform_string",
+        "libnative_stack_capture",
+
+        "libnative_thread_primitives",
+        "libprotoutil",
+        "libutils",
+    ],
+    include_dirs: ["frameworks/base/core/native/activitythread/include"],
+    cpp_std: "c++17",
+    cflags: ["-Werror"],
+    ldflags: [
+        "-Wl,-z,defs",
+        "-Wl,--error-limit=0",
+        "-Wl,-u,native_settings_instantiate_application_v2",
+        "-Wl,-u,native_settings_instantiate_receiver_v2",
+        "-Wl,-u,native_settings_instantiate_provider_v2",
+    ],
+    compile_multilib: "64",
+    arch: {
+        x86_64: {
+            ldflags: ["-Wl,--build-id=0x103c7fa884940f8e740096b2bece96e0c6d238ba551462dd8b67b3c43e9a0aed"],
+            generated_sources: ["native_settings_image_descriptor_x86_64"],
+        },
+        arm64: {
+            ldflags: ["-Wl,--build-id=0x0b96edee2313d1b4b02f764af4d2ae512c720a03ca1f93767eda042b22c3c64f"],
+            generated_sources: ["native_settings_image_descriptor_arm64"],
+        },
+        arm: {
+            enabled: false,
+        },
+        x86: {
+            enabled: false,
+        },
+        riscv64: {
+            enabled: false,
+        },
+    },
+    system_ext_specific: true,
+    relative_install_path: "settings/images",
+    installable: true,
+
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_window_extensions",
+                "libnative_framework_sdk",
+                "libnative_core_icu4j_legacy_link",
+            ],
+        },
+
+        host: {
+            shared_libs: [
+                "libnative_async_task_executor_owner_host",
+                "libnative_binder_death_bridge",
+                "libnative_binder_process_bridge_host",
+                "libnative_binder_work_source_host",
+                "libnative_color_space",
+                "libnative_display_metrics",
+                "libnative_framework_resources_bridge",
+                "libnative_handler_runtime_owner_host",
+                "libnative_intent_sdk_flags_host",
+                "libnative_line_break_buffered_writer_host",
+                "libnative_locale_list",
+                "libnative_memory_int_array",
+                "libnative_process_priority_host",
+                "libnative_resources_manager_host",
+                "libnative_runtimeinit_wtf_host",
+                "libnative_settings_name_value_cache_owner",
+                "libnative_system_properties_callbacks_host",
+                "libnative_system_resources_host",
+                "libnative_user_info",
+                "libnative_core_oj_legacy_link_host",
+                "libnative_core_libart_legacy_link_host",
+            ],
+        },
+    },
+}

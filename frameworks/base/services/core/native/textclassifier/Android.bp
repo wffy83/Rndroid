@@ -1,0 +1,10 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Framework-loaded `android` package ContentProvider used only for TextClassifier resource icons.
+// ActivityThread owns construction/publication/detach; this module owns the provider semantics and
+// reuses the process-shared AsyncTask executor used by ContentProvider.openPipeHelper.

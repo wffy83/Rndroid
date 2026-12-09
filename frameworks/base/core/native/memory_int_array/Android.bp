@@ -1,0 +1,49 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original MemoryIntArray ashmem/atomic implementation, shared by provider and clients.
+cc_library {
+    name: "libnative_memory_int_array",
+    host_supported: true,
+    srcs: ["memory_int_array.cpp"],
+    cpp_std: "c++17",
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    shared_libs: ["libcutils"],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+
+    target: {
+        android: {
+            shared: {
+                enabled: false,
+            },
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_memory_int_array_client",
+    host_supported: true,
+    crate_name: "native_memory_int_array_client",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_uuid_client"],
+    shared_libs: [],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_memory_int_array"],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}

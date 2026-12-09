@@ -1,0 +1,10 @@
+{
+    global:
+        native_permission_controller_instantiate_application_v2;
+        native_permission_controller_instantiate_service_v2;
+        native_permission_controller_instantiate_receiver_v2;
+        native_permission_controller_instantiate_provider_v2;
+        native_permission_controller_instantiate_backup_agent_v1;
+    local:
+        *;
+};

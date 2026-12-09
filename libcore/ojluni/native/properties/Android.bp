@@ -1,0 +1,50 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_properties_abi",
+    crate_name: "native_properties_abi",
+    srcs: ["src/abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: ["libnative_thread_abi"],
+    visibility: [
+        "//libcore/ojluni/native:__subpackages__",
+        "//external/icu/android_icu4j/src/main/rust/icu_config:__pkg__",
+        "//packages/modules/Connectivity/framework-t/native/network_stats:__pkg__",
+        "//libcore/dalvik/native/app_specialization_hooks:__pkg__",
+        "//frameworks/base:__subpackages__",
+        "//libcore:__subpackages__",
+    ],
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art", "com.android.art.debug",
+    ],
+    min_sdk_version: "34",
+}
+
+// The original Host-only provider; no device class DSO is emitted.
+rust_ffi_shared {
+    name: "libnative_properties_host",
+    crate_name: "native_properties",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_properties_abi",
+        "libnative_monitor_client",
+    ],
+    shared_libs: [
+        "libnative_thread_primitives",
+    ],
+    visibility: [
+        "//visibility:public",
+    ],
+    device_supported: false,
+}

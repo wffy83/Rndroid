@@ -1,0 +1,43 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+// Original callback and request protocol, resident in Framework.
+// HardwareRenderer depends on the protocol, never on the Context-owning service.
+rust_library_rlib {
+    name: "libnative_graphics_stats_callback", crate_name: "native_graphics_stats_callback",
+    srcs: ["src/callback.rs"], edition: "2021", prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs", "libnative_binder_death", "libnative_binder_failure_sdk",
+        "libnative_handler_runtime", "libnative_parcel_owner",
+        "libnative_framework_binder_dispatch_client", "libnative_framework_binder_dispatch_owner",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_graphics_stats", crate_name: "native_graphics_stats",
+    srcs: ["src/lib.rs"], edition: "2021", prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_graphics_stats_callback",
+        "libnative_binder_death",
+        "libnative_binder_failure_sdk",
+        "libnative_handler_runtime",
+        "libnative_parcel_owner",
+        "libnative_framework_binder_dispatch_client",
+        "libnative_framework_binder_dispatch_owner",
+    ],
+    dylibs: ["libnative_framework"],
+    visibility: ["//frameworks/base:__subpackages__", "//libcore:__subpackages__"],
+}
+
+filegroup {
+    name: "native_graphics_stats_hwui_source",
+    srcs: ["src/hwui.cpp"],
+    visibility: ["//frameworks/base/libs/hwui:__pkg__"],
+}

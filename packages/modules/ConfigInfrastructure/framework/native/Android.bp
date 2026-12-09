@@ -1,0 +1,102 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// Immutable original DeviceConfig wire carriers, with no Settings/provider state.
+rust_library_rlib {
+    name: "libnative_device_config_values",
+    crate_name: "native_device_config_values",
+    srcs: ["src/values.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_handler_runtime"],
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "//apex_available:anyapex"],
+    visibility: ["//visibility:public"],
+}
+
+// Canonical SDK projections into the original DeviceConfig owner.
+rust_library_rlib {
+    name: "libnative_device_config_properties",
+    crate_name: "native_device_config_properties",
+    srcs: ["src/properties_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "//apex_available:anyapex"],
+    rustlibs: ["libnative_device_config_sdk_abi", "libnative_context_sdk_abi", "libbinder_rs"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+// Original DeviceConfig getters over the existing process-shared Settings client.
+// This facade owns neither a provider connection nor a second value/generation cache.
+rust_library_rlib {
+    name: "libnative_device_config_read",
+    crate_name: "native_device_config_read",
+    srcs: ["src/sdk_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_device_config_sdk_abi",
+        "libnative_device_config_values",
+        "libnative_context_sdk_abi",
+        "libbinder_rs",
+        "libnative_application_context_sdk",
+        "libnative_device_config_properties",
+        "libnative_binder_failure_sdk",
+        "libnative_handler_runtime",
+    
+        "libnative_application_abi",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "//apex_available:anyapex"],
+    visibility: ["//visibility:public"],
+}
+
+// The system Context projection is platform-only. APP SDK readers retain the original
+// Application client and listener table without compiling ContextImpl metadata.
+rust_library_rlib {
+    name: "libnative_device_config_system_server",
+    crate_name: "native_device_config_system_server",
+    srcs: ["src/system_server_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    visibility: ["//visibility:public"],
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "//apex_available:anyapex"],
+    rustlibs: [
+        "libnative_device_config_sdk_abi",
+        "libnative_device_config_read",
+        "libnative_context_sdk_abi",
+        "libnative_handler_runtime",
+        "libbinder_rs",
+        "libnative_binder_failure_sdk",
+        "libnative_application_abi",
+        "libnative_settings_config_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+}
+
+rust_library_rlib {
+    name: "libnative_device_config_sdk_abi",
+    crate_name: "native_device_config_sdk_abi",
+    srcs: ["src/sdk_abi.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "//apex_available:anyapex"],
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_device_config_values",
+        "libnative_application_abi",
+        "libnative_settings_config_sdk",
+        "libnative_context_sdk_abi",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

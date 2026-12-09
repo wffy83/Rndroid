@@ -1,0 +1,8 @@
+NATIVE_ICU_KEY_TYPE_BRIDGE {
+  global:
+    native_icu_key_type_legacy_bridge; # apex
+    native_icu_ulocale_likely_region_bridge; # apex
+    native_icu_ulocale_language_tag_bridge; # apex
+  local:
+    *;
+};

@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// Original view_capture static APP library, folded once into the Launcher APK.
+rust_library_rlib {
+    name: "libnative_view_capture",
+    crate_name: "native_view_capture",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_java_lang_string_sdk",
+        "libnative_application_abi",
+        "libnative_application_client",
+        "libnative_array_list_client",
+        "libnative_choreographer_client",
+        "libnative_context_sdk",
+        "libnative_dump_callback_sdk",
+        "libnative_handler_runtime",
+        "libnative_log_output_sdk",
+        "libnative_settings_app_sdk",
+        "libnative_throwable_sdk",
+        "libnative_trace_client",
+        "libnative_view_client",
+        "libnative_window_client",
+    ],
+    visibility: ["//visibility:public"],
+}

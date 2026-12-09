@@ -1,0 +1,52 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original class owner folds into the one Framework artifact.
+
+// Stateless Android API transport; APPs never link the corresponding owner state.
+rust_library_rlib {
+    name: "libnative_activity_client",
+    crate_name: "native_activity_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    min_sdk_version: "34",
+    rustlibs: [
+        "libnative_display_client",
+        "libnative_configuration_client",
+        "libnative_key_event_client",
+        "libnative_motion_event_client",
+        "libnative_interpolator_client",
+        "libnative_application_client",
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_binder_failure_sdk",
+        "libnative_bitmap_client",
+        "libnative_bundle_object_client",
+        "libnative_content_resolver_sdk",
+        "libnative_context_sdk",
+        "libnative_drawable_client",
+        "libnative_fragment_client",
+        "libnative_intent_sdk",
+        "libnative_handler_runtime",
+        "libnative_layout_inflater_client",
+        "libnative_spannable_client",
+        "libnative_system_resources_client",
+        "libnative_view_client",
+        "libnative_wallpaper_manager_client",
+        "libnative_window_client",
+        "libnative_window_layout_params_sdk",
+
+        "libnative_component_name_sdk",
+        "libnative_remote_animation_client",
+    
+        "libnative_throwable_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

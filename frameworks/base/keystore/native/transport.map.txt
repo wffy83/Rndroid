@@ -1,0 +1,9 @@
+{
+    global:
+        native_keystore_transport_create;
+        native_keystore_transport_destroy;
+        native_keystore_transport_delete;
+        native_keystore_transport_import_unsecured_sp_key;
+        native_keystore_transport_decrypt;
+    local: *;
+};

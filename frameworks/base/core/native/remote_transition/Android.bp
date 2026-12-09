@@ -1,0 +1,47 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_remote_transition",
+    crate_name: "native_remote_transition",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_intent",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_binder_constructor_abi",
+        "libnative_framework_binder",
+        "libnative_binder_death",
+        "libnative_binder_failure_sdk",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_remote_transition_client",
+    crate_name: "native_remote_transition_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_component_name_sdk",
+        "libnative_handler_runtime",
+        "libnative_binder_constructor_sdk",
+        "libnative_binder_constructor_abi",
+
+        "libbinder_rs",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

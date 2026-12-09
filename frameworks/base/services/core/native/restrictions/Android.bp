@@ -1,0 +1,162 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// This is deliberately an owner-specific Binder surface.  It is not a replacement for the
+// hidden Java IRestrictionsManager method-for-method facade: Native Framework and system-app
+// callers exchange the complete restriction payloads as typed parcelables.
+aidl_interface {
+    name: "native_restrictions_service_aidl",
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: ["aidl/com/android/server/restrictions/nativerestrictions/*.aidl"],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+rust_defaults {
+    name: "native_restrictions_state_defaults",
+    crate_name: "native_restrictions_state",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: ["libnative_handler_runtime"],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+
+        host: {
+            rustlibs: ["libnative_intent"],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_restrictions_state",
+    prefer_rlib: false,
+    defaults: ["native_restrictions_state_defaults"],
+    host_supported: true,
+}
+
+// Owner-only semantic checks for provider resolution and identity. Integration owns all device
+// builds and image verification.
+rust_test_host {
+    name: "native_restrictions_state_host_tests",
+    defaults: ["native_restrictions_state_defaults"],
+    test_suites: ["general-tests"],
+}
+
+rust_defaults {
+    name: "native_restrictions_service_defaults",
+    crate_name: "native_restrictions_service",
+    srcs: ["src/binder_service.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_binder_failure_sdk",
+        "libnative_binder_process",
+        "libnative_intent",
+        "libnative_restrictions_activity_manager_consumer",
+        "libnative_restrictions_state",
+        "native_restrictions_service_aidl-rust",
+    ],
+    shared_libs: [
+
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+
+    target: {
+        android: {
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            shared_libs: ["libnative_binder_process_bridge_host"],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_restrictions_service",
+    defaults: ["native_restrictions_service_defaults"],
+}
+
+rust_defaults {
+    name: "native_restrictions_client_defaults",
+    crate_name: "native_restrictions_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "framework-permission-aidl-rust",
+        "libbinder_rs",
+        "libnative_intent",
+        "libnative_restrictions_state",
+        "native_restrictions_service_aidl-rust",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_restrictions_client",
+    defaults: ["native_restrictions_client_defaults"],
+}
+
+// Owner-specific Intent extras. The Parcel representation is used only for the immediate
+// system_server-to-app delivery and is deliberately not a stable or persistent ABI.
+rust_library_rlib {
+    name: "libnative_restrictions_broadcast_payload",
+    crate_name: "native_restrictions_broadcast_payload",
+    srcs: ["src/broadcast_payload.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_restrictions_state",
+        "native_restrictions_service_aidl-rust",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+}
+
+// Restrictions creates the action/extras; ActivityManager remains the only broadcast authority.
+rust_library_rlib {
+    name: "libnative_restrictions_activity_manager_consumer",
+    crate_name: "native_restrictions_activity_manager_consumer",
+    srcs: ["src/activity_manager_consumer.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_activity_manager_runtime",
+        "libnative_intent",
+        "libnative_restrictions_broadcast_payload",
+        "libnative_restrictions_state",
+    ],
+}

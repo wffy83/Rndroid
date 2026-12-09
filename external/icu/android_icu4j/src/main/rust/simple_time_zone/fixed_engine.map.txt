@@ -1,0 +1,10 @@
+NATIVE_ICU_SIMPLE_FIXED_ENGINE {
+  global:
+    native_icu_simple_fixed_engine_create; # apex
+    native_icu_simple_fixed_engine_clone; # apex
+    native_icu_simple_fixed_engine_release; # apex
+    native_icu_simple_fixed_engine_id; # apex
+    native_icu_simple_fixed_engine_offsets; # apex
+  local:
+    *;
+};

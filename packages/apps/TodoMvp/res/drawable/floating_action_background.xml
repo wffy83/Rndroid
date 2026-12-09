@@ -1,0 +1,5 @@
+<!-- SPDX-FileCopyrightText: 2026 wffy@hotmail.com
+     SPDX-License-Identifier: Apache-2.0 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="#D50000" />
+</shape>

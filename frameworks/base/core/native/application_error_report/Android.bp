@@ -1,0 +1,55 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original report constructor, including its real Writer path. Exception capture and
+// process/handler/Binder authority remain in their original owners.
+rust_library_rlib {
+    name: "libnative_application_error_report",
+    target: {
+        android: {
+            rustlibs: [
+                "libbinder_rs",
+                "libnative_handler_runtime",
+                "libnative_binder_death",
+                "libnative_throwable_sdk",
+                "libnative_bundle_object_client",
+                "libnative_content_settings_client",
+                "libnative_intent",
+                "libnative_system_properties_read_sdk",
+            ],
+        },
+    },
+    crate_name: "native_application_error_report",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    device_supported: false,
+    rustlibs: ["libnative_application_error_report_crash_info"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// The original static nested CrashInfo class has no Context or receiver-selection dependency.
+// It stays inside framework.jar with the same type reexported by its declaring report owner.
+rust_library_rlib {
+    name: "libnative_application_error_report_crash_info",
+    crate_name: "native_application_error_report_crash_info",
+    srcs: ["src/crash_info.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_thread_client",
+        "libnative_thread_abi",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_fast_print_writer",
+    ],
+    target: { android: { rlib: { } } },
+    visibility: ["//frameworks/base:__subpackages__"],
+}

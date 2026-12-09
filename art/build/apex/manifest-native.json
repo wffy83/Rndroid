@@ -1,0 +1,14 @@
+{
+  "name": "com.android.art",
+  "version": 0,
+  "provideNativeLibs": [
+    "libnativebridge.so",
+    "libnativeloader.so",
+    "libnative_platform_string.so"
+  ],
+  "requireNativeLibs": [
+    "libicu.so",
+    "libnative_stack_capture.so",
+    "libnative_thread_primitives.so"
+  ]
+}

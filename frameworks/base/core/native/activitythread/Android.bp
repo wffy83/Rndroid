@@ -1,0 +1,371 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original LoadedApk split/path selection, shared by its Runtime binding and Context
+// createResources caller. This is one internal Framework rlib, not another asset owner.
+
+// Original ActivityThread process fields shared by Framework consumers/images; the existing
+// artifact name is retained. Package authority remains in PackageManager, not this reference.
+rust_library_rlib {
+    name: "libnative_activity_thread_package_manager",
+    crate_name: "native_activity_thread_package_manager",
+    srcs: ["src/package_manager.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_framework_service_manager_client",
+        "libnative_utf16",
+        "framework-permission-aidl-rust",
+        "libbinder_rs",
+        "libonce_cell",
+        "libparking_lot",
+        "libnative_context_abi",
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_throwable_print_abi",
+        "libnative_log_wtf",
+        "libnative_activity_thread_current_abi",
+        "libnative_binder_failure_sdk",
+
+        "libnative_bundle_object",
+    ],
+    shared_libs: ["libbinder_ndk"],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_framework_service_manager"],
+        },
+    },
+
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//packages/modules/ConfigInfrastructure:__subpackages__",
+    ],
+}
+
+// Stateless C ABI/client only. Link the existing ActivityThread field owner at its consumers,
+// not here: that same owner uses these declarations without depending on itself.
+rust_library_rlib {
+    name: "libnative_activity_thread_current_abi",
+    crate_name: "native_activity_thread_current_abi",
+    srcs: ["src/current_abi.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+}
+
+cc_library_static {
+    name: "libnative_activitythread_image_host",
+    srcs: ["native_app_image_host.cpp"],
+    header_libs: ["libnativeloader-headers"],
+    export_include_dirs: ["include"],
+    cpp_std: "c++17",
+    shared_libs: [
+        "libbase",
+        "libbinder",
+        "libbinder_ndk",
+        "libdl",
+        "libnativeloader_lazy",
+        "libutils",
+    ],
+}
+
+// Stateless genuine SDK projections of the same retained Context/Application references.
+rust_library_rlib {
+    name: "libnative_initialize_sdk_client",
+    crate_name: "native_initialize_sdk_client",
+    srcs: ["src/initialize_sdk_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_application_client",
+        "libnative_context_abi",
+        "libnative_user_info_client",
+        "native_user_service_aidl-rust",
+        "native_shortcut_service_aidl-rust",
+        "libnative_handler_runtime",
+        "libnative_thread_client",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+    ],
+    visibility: ["//visibility:public"],
+}
+
+// Stateless declarations/Parcel transport for the original Framework object C boundary.
+// ActivityThread owns this per-thread fact even when several images link its stateless client.
+
+rust_library_rlib {
+    name: "libnative_activity_thread_broadcast_context_client",
+    crate_name: "native_activity_thread_broadcast_context_client",
+    srcs: ["src/broadcast_context_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    shared_libs: [],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_activity_thread_broadcast_context"],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_context_sdk_abi",
+    crate_name: "native_context_sdk_abi",
+    srcs: ["src/context_sdk_abi.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "//apex_available:anyapex",
+    ],
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_context_abi",
+        "libnative_connectivity_manager_client",
+        "libnative_resources_read_abi",
+    ],
+    visibility: ["//visibility:public"],
+}
+
+// Original Context content APIs and their opaque capabilities; no manager/resources owner.
+rust_library_rlib {
+    name: "libnative_context_content_sdk",
+    crate_name: "native_context_content_sdk",
+    srcs: ["src/context_sdk_content_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "//apex_available:anyapex",
+    ],
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_application_abi",
+        "libnative_context_sdk_abi",
+        "libnative_content_resolver_abi",
+        "libnative_content_resolver_sdk",
+        "libnative_database_cursor_abi",
+        "libnative_database_cursor_client",
+        "libnative_uri_abi",
+        "libnative_uri_client",
+        "libbinder_rs",
+        "libnative_handler_runtime",
+        "libnative_binder_failure_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+rust_library_rlib {
+    target: {
+        android: {
+            rustlibs: [
+                "libnative_view_client",
+                "libnative_component_name_sdk",
+                "libnative_keyguard_manager_client",
+                "libnative_resources_read_abi",
+                "libnative_throwable_sdk",
+            ],
+        },
+    },
+    name: "libnative_context_sdk",
+    crate_name: "native_context_sdk",
+    srcs: ["src/context_sdk_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "//apex_available:anyapex",
+    ],
+    rustlibs: [
+        "libnative_view_client",
+        "libnative_window_layout_params_sdk",
+        "libnative_object_sdk",
+        "libnative_utf16",
+        "libnative_dump_callback_sdk",
+        "libnative_country_detector_client",
+        "libnative_account_sdk",
+        "libnative_accessibility_manager_client",
+        "native_user_service_aidl-rust",
+        "libnative_application_client",
+        "libnative_wallpaper_manager_client",
+        "libnative_throwable_sdk",
+        "libnative_notification_channel_sdk",
+        "libnative_input_method_manager_client",
+        "libnative_file_path_client",
+        "libnative_layout_inflater_client",
+        "libnative_package_manager_property_sdk",
+        "libnative_shared_preferences_client",
+        "libnative_context_content_sdk",
+        "libnative_intent_sdk",
+        "libnative_component_name_sdk",
+        "libnative_connectivity_manager_client",
+        "libnative_system_resources_client",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_thread_abi",
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_application_context_sdk",
+        "libnative_resources_read_abi",
+        "libnative_display_client",
+        "libnative_configuration_client",
+        "libnative_binder_failure_sdk",
+        "libnative_context_sdk_abi",
+        "libnative_content_resolver_abi",
+        "libnative_alarm_listener_sdk",
+        "libnative_subscription_listener_sdk",
+        "libnative_pac_proxy_manager_client",
+        "libnative_network_policy_manager_client",
+        "libnative_stats_manager_client",
+        "libnative_tethering_manager_client",
+        "libnative_handler_runtime",
+        "native_package_permission_controller_aidl-rust",
+        "libnative_vibrator_reference",
+        "libnative_search_manager_client",
+
+        "libnative_user_handle_sdk",
+
+        "libnative_activity_info_query_sdk",
+
+        "libnative_bundle_object_client",
+        "libnative_drawable_client",
+        "libnative_uri_abi",
+        "libnative_uri_client",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+rust_library_rlib {
+    name: "libnative_context_abi",
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.configinfrastructure",
+        "com.android.tethering",
+        "com.android.art",
+    ],
+    crate_name: "native_context_abi",
+    srcs: ["src/context_abi.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_resources_read_abi",
+        "libnative_binder_failure_sdk",
+    ],
+
+    visibility: [
+        "//visibility:public",
+    ],
+}
+
+// App-process half of D03's owner-specific Binder boundary. Payloads contain only the structural
+// facts consumed by Native component callbacks; they are not a Java Framework compatibility API.
+aidl_interface {
+    name: "native_application_thread_aidl",
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: ["aidl/android/app/nativeactivitythread/*.aidl"],
+    imports: [
+        "native_backup_agent_aidl",
+        "native_content_aidl",
+        "native_notification_value_aidl",
+        "native_package_permission_controller_aidl",
+    ],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+rust_defaults {
+    name: "native_application_thread_client_defaults",
+    crate_name: "native_application_thread_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_intent",
+        "native_application_thread_aidl-rust",
+        "native_backup_agent_aidl-rust",
+        "native_content_aidl-rust",
+        "libnative_package_manager_internal_client",
+        "libnative_bundle_object",
+        "libnative_persistable_bundle_client",
+        "libnative_handler_runtime",
+        "libnative_configuration",
+        "libnative_window_configuration",
+        "libnative_locale_list_client",
+        "libnative_locale_list",
+        "libnative_binder_failure_sdk",
+        "libnative_default_compatibility_info_client",
+        "libnative_activity_options",
+        "libnative_bundle",
+        "libnative_binder_death",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_application_thread_client",
+    prefer_rlib: false,
+    defaults: ["native_application_thread_client_defaults"],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Application-process construction and callback dispatch. app_process starts libbinder first;
+// this owner then prepares the one unquittable main Looper, attaches to the extension on the
+// existing `activity` Binder, and keeps all Application/Service callbacks off Binder threads.
+// ContextImpl is a Framework client component. Its product module has no Content/Permission
+// server implementation dependency; ActivityThread consumes this exact implementation below.
+genrule {
+    name: "native_context_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["context_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out)" +
+        " config_voice_capable config_sms_capable config_mobile_data_capable" +
+        " config_tintNotificationActionButtons config_enableNightMode" +
+        " config_enableWallpaperService config_enableWcgMode" +
+        " config_preventImeStartupUnlessTextEditor" +
+        " --resource=drawable/sym_def_app_icon=SYM_DEF_APP_ICON" +
+        " --resource=bool/config_useRoundIcon=CONFIG_USE_ROUND_ICON" +
+        " --resource=string/shortcut_restored_on_lower_version=SHORTCUT_RESTORED_ON_LOWER_VERSION" +
+        " --resource=string/shortcut_restore_not_supported=SHORTCUT_RESTORE_NOT_SUPPORTED" +
+        " --resource=string/shortcut_restore_signature_mismatch=SHORTCUT_RESTORE_SIGNATURE_MISMATCH" +
+        " --resource=string/shortcut_restore_unknown_issue=SHORTCUT_RESTORE_UNKNOWN_ISSUE" +
+        " --resource=string/shortcut_disabled_reason_unknown=SHORTCUT_DISABLED_REASON_UNKNOWN" +
+        " Theme_Dialog Theme_Holo_Dialog Theme_DeviceDefault_Dialog Theme_DeviceDefault_Light_Dialog" +
+        " Theme Theme_Holo Theme_DeviceDefault Theme_DeviceDefault_Light_DarkActionBar",
+}

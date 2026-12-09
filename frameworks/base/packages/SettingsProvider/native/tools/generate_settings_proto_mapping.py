@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+# SPDX-License-Identifier: Apache-2.0
+
+"""Generate API-34 SettingsProtoDumpUtil field mappings from AOSP authority."""
+
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[6]
+UTIL = ROOT / "frameworks/base/packages/SettingsProvider/src/com/android/providers/settings/SettingsProtoDumpUtil.java"
+SETTINGS = ROOT / "frameworks/base/core/java/android/provider/Settings.java"
+DEVICE_CONFIG = ROOT / "packages/modules/ConfigInfrastructure/framework/java/android/provider/DeviceConfig.java"
+
+
+def body(text, marker):
+    start = text.index(marker)
+    opening = text.index("{", start)
+    depth = 1
+    for index in range(opening + 1, len(text)):
+        if text[index] == "{":
+            depth += 1
+        elif text[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[opening + 1:index]
+    raise RuntimeError(f"unterminated body: {marker}")
+
+
+def string_constants(text, owner):
+    values = {}
+    owner_body = body(text, f"class {owner}")
+    for match in re.finditer(
+        r"(?:public|private|protected)?\s*static\s+final\s+String\s+(\w+)\s*=\s*(.*?);",
+        owner_body,
+        re.S,
+    ):
+        name, expression = match.groups()
+        literals = re.findall(r'"((?:\\.|[^"\\])*)"', expression)
+        if literals and re.fullmatch(r'\s*"(?:\\.|[^"\\])*"\s*', expression):
+            values[f"Settings.{owner}.{name}"] = bytes(literals[0], "utf-8").decode("unicode_escape")
+    return values
+
+
+settings_text = SETTINGS.read_text()
+constants = {}
+for owner in ("Global", "Secure", "System"):
+    constants.update(string_constants(settings_text, owner))
+
+# A small number of Settings aliases point at Telephony.SimInfo literals.
+constants.update({
+    "Settings.Global.ENHANCED_4G_MODE_ENABLED": "volte_vt_enabled",
+    "Settings.Global.VT_IMS_ENABLED": "vt_ims_enabled",
+    "Settings.Global.WFC_IMS_ENABLED": "wfc_ims_enabled",
+    "Settings.Global.WFC_IMS_MODE": "wfc_ims_mode",
+    "Settings.Global.WFC_IMS_ROAMING_ENABLED": "wfc_ims_roaming_enabled",
+    "Settings.Global.WFC_IMS_ROAMING_MODE": "wfc_ims_roaming_mode",
+})
+
+device_text = DEVICE_CONFIG.read_text()
+for match in re.finditer(
+    r"public\s+static\s+final\s+String\s+(NAMESPACE_\w+)\s*=\s*\"([^\"]*)\"\s*;",
+    device_text,
+):
+    constants[f"DeviceConfig.{match.group(1)}"] = match.group(2)
+
+
+def proto_fields():
+    result = {}
+    proto_root = ROOT / "frameworks/base/core/proto/android/providers"
+    for path in [proto_root / "settings.proto", *(proto_root / "settings").glob("*.proto")]:
+        depth = 0
+        messages = []
+        for raw_line in path.read_text().splitlines():
+            line = raw_line.split("//", 1)[0]
+            message = re.search(r"\bmessage\s+(\w+)\s*\{", line)
+            if message:
+                depth += line.count("{") - line.count("}")
+                messages.append((message.group(1), depth))
+                continue
+            field = re.search(
+                r"\b(?:optional|required|repeated)\s+[.\w]+\s+(\w+)\s*=\s*(\d+)",
+                line,
+            )
+            if field and messages:
+                expression = ".".join(name for name, _ in messages)
+                expression += "." + field.group(1).upper()
+                result[expression] = int(field.group(2))
+            depth += line.count("{") - line.count("}")
+            while messages and depth < messages[-1][1]:
+                messages.pop()
+    return result
+
+
+fields = proto_fields()
+
+
+def field_number(expression):
+    expression = re.sub(r"\s*\.\s*", ".", expression.strip())
+    if expression not in fields:
+        raise RuntimeError(f"unresolved proto field {expression}")
+    return fields[expression]
+
+
+def parse_table(util_text, owner):
+    source = re.sub(
+        r"\s+",
+        " ",
+        body(util_text, f"void dumpProto{owner}SettingsLocked("),
+    )
+    event = re.compile(
+        r"final long (\w+) = p\.start\(([^)]+)\);"
+        r"|p\.end\((\w+)\);"
+        r"|dump(Repeated)?Setting\(s, p, ([^,]+), ([^)]+)\);"
+    )
+    stack = []
+    entries = []
+    for match in event.finditer(source):
+        token, parent, end_token, repeated, setting, field = match.groups()
+        if token:
+            stack.append((token, parent.strip()))
+        elif end_token:
+            if not stack or stack[-1][0] != end_token:
+                raise RuntimeError(f"unbalanced {owner} token {end_token}")
+            stack.pop()
+        else:
+            setting = setting.strip()
+            if setting not in constants:
+                raise RuntimeError(f"unresolved setting constant {setting}")
+            entries.append((constants[setting], tuple(parent for _, parent in stack
+                                                       if parent != "fieldId"),
+                            field.strip(), bool(repeated)))
+    return entries
+
+
+util_text = UTIL.read_text()
+print("// Generated by tools/generate_settings_proto_mapping.py; do not edit.")
+for owner in ("Global", "Secure", "System"):
+    entries = parse_table(util_text, owner)
+    print(f"const {owner.upper()}_SETTING_FIELDS: &[SettingFieldMapping] = &[")
+    for name, parents, field, repeated in entries:
+        parent_numbers = ", ".join(str(field_number(parent)) for parent in parents)
+        print(f'    SettingFieldMapping {{ name: "{name}", parents: &[{parent_numbers}], field: {field_number(field)}, prefix: {str(repeated).lower()} }},')
+    print("];")
+
+namespace_body = body(util_text, "Map<String, Long> createNamespaceMap()")
+namespaces = re.findall(
+    r"namespaceToFieldMap\.put\((DeviceConfig\.NAMESPACE_\w+),\s*([^)]+)\);",
+    namespace_body,
+    re.S,
+)
+if len(namespaces) != 24:
+    raise RuntimeError("API-34 DeviceConfig namespace mapping count changed")
+print("const CONFIG_NAMESPACE_FIELDS: &[(&str, u32)] = &[")
+for namespace, field in namespaces:
+    print(f'    ("{constants[namespace]}", {field_number(field)}),')
+print("];")
+
+print("mod proto_field {")
+for expression in [
+    "SettingsServiceDumpProto.USER_SETTINGS", "SettingsServiceDumpProto.GLOBAL_SETTINGS",
+    "SettingsServiceDumpProto.CONFIG_SETTINGS", "SettingsServiceDumpProto.GENERATION_REGISTRY",
+    "UserSettingsProto.USER_ID", "UserSettingsProto.SECURE_SETTINGS",
+    "UserSettingsProto.SYSTEM_SETTINGS", "ConfigSettingsProto.HISTORICAL_OPERATIONS",
+    "ConfigSettingsProto.EXTRA_NAMESPACES", "ConfigSettingsProto.NamespaceProto.NAMESPACE",
+    "ConfigSettingsProto.NamespaceProto.SETTINGS", "GlobalSettingsProto.HISTORICAL_OPERATIONS",
+    "SecureSettingsProto.HISTORICAL_OPERATIONS", "SystemSettingsProto.HISTORICAL_OPERATIONS",
+    "SettingProto.ID", "SettingProto.NAME", "SettingProto.PKG", "SettingProto.VALUE",
+    "SettingProto.DEFAULT_VALUE", "SettingProto.DEFAULT_FROM_SYSTEM",
+    "SettingsOperationProto.TIMESTAMP", "SettingsOperationProto.OPERATION",
+    "SettingsOperationProto.SETTING", "GenerationRegistryProto.NUM_BACKING_STORES",
+    "GenerationRegistryProto.NUM_MAX_BACKING_STORES", "GenerationRegistryProto.BACKING_STORES",
+    "BackingStoreProto.KEY", "BackingStoreProto.BACKING_STORE_SIZE",
+    "BackingStoreProto.NUM_CACHED_ENTRIES", "BackingStoreProto.CACHE_ENTRIES",
+    "CacheEntryProto.NAME", "CacheEntryProto.GENERATION",
+]:
+    print(f"    pub(super) const {expression.replace('.', '_').upper()}: u32 = {field_number(expression)};")
+print("}")
+
+if sum(len(parse_table(util_text, owner)) for owner in ("Global", "Secure", "System")) != 756:
+    raise RuntimeError("API-34 SettingsProtoDumpUtil mapping count changed")

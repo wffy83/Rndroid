@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+// Existing Core DataInputStream/DataOutputStream codec extracted once; the pure
+// host form supports the original FastDataTest oracle, never a new device DSO.
+rust_library_rlib {
+    name: "libnative_modified_utf8",
+    crate_name: "native_modified_utf8",
+    srcs: ["src/modified_utf8.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.art", "com.android.art.debug"],
+    visibility: [
+        "//libcore:__subpackages__",
+        "//frameworks/libs/modules-utils:__subpackages__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+}

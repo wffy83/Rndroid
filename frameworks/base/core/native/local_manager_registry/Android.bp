@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original LocalManagerRegistry: separate state from LocalServices, folded
+// ONCE in services.jar/system_server, never installed as a second state DSO.
+rust_library_rlib {
+    name: "libnative_local_manager_registry",
+    crate_name: "native_local_manager_registry",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    visibility: ["//frameworks/base:__subpackages__"],
+}

@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Narrow device-only endpoint for PackageInstaller's API-34 stage relabel path.  Storage keeps
+// the directory capability and PackageInstaller keeps session/error policy; this library only
+// retains the SELinux file-context handle needed by the original retry path.
+cc_library_static {
+    name: "libnative_selinux_stage_context",
+    srcs: ["stage_context.cpp"],
+    export_include_dirs: ["include"],
+    shared_libs: [
+        "libc++",
+        "libselinux",
+    ],
+}

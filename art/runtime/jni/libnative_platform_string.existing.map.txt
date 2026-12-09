@@ -1,0 +1,12 @@
+# Existing Native C definitions only; original source/ABI/owner is unchanged.
+NATIVE_EXISTING {
+  global:
+    native_charset_utils_utf8_encode;
+    native_charset_utils_utf8_length;
+    native_platform_string_decode;
+    native_platform_string_encode;
+    native_platform_string_encoded_length;
+    native_string_utf_length;
+  local:
+    *;
+};

@@ -1,0 +1,68 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Same-platform GameManagerInternal used by ATMS. The table is Rust-to-Rust
+// within system_server, over the original LocalServices registration.
+rust_library_rlib {
+    name: "libnative_game_manager_internal",
+    crate_name: "native_game_manager_internal",
+    srcs: ["src/internal.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    dylibs: ["libnative_framework"],
+    visibility: ["//frameworks/base/services:__subpackages__"],
+}
+
+genrule {
+    name: "native_game_mode_config_styleable",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["game_mode_config_styleable.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--array=GameModeConfig --index=GameModeConfig_supportsPerformanceGameMode " +
+        "--index=GameModeConfig_supportsBatteryGameMode --index=GameModeConfig_allowGameDownscaling " +
+        "--index=GameModeConfig_allowGameAngleDriver --index=GameModeConfig_allowGameFpsOverride",
+}
+
+rust_defaults {
+    name: "native_game_manager_service_defaults",
+    srcs: ["src/lib.rs", ":native_game_mode_config_styleable"],
+    edition: "2021",
+    prefer_rlib: false,
+    dylibs: ["libnative_framework"],
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_device_config_read",
+        "libnative_device_config_system_server",
+        "libnative_game_manager_internal",
+        "libnative_power_manager_internal_client",
+        "libnative_service_thread",
+
+
+    ],
+    static_libs: ["libnative_game_manager_interventions"],
+    shared_libs: ["libgui", "libstatslog"],
+}
+
+// Same SurfaceComposerClient and generated atoms used by the AOSP Java/JNI owner.
+cc_library_static {
+    name: "libnative_game_manager_interventions",
+    srcs: ["src/interventions.cpp"],
+    shared_libs: ["libgui", "libstatslog"],
+    cflags: ["-Wall", "-Werror", "-Wextra"],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base/services/core/native/system_server:__pkg__",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_game_manager_service",
+    crate_name: "native_game_manager_service",
+    defaults: ["native_game_manager_service_defaults"],
+    visibility: ["//frameworks/base/services:__subpackages__"],
+}

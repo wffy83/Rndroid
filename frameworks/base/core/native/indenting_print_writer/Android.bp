@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original framework Writer subclass; CoreOj retains the real PrintWriter/StringWriter.
+rust_library_rlib {
+    name: "libnative_indenting_print_writer",
+    crate_name: "native_indenting_print_writer",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_throwable_print_abi",
+    ],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+    visibility: ["//frameworks/base:__subpackages__"],
+}

@@ -1,0 +1,47 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original process-wide class monitor/cache and Framework queries, never a WMS authority.
+
+// Same WMG owner's Session initialization is not a ViewConfiguration dependency.
+// Its class monitor/service live only in the query crate; SESSION lives only here.
+
+
+// Actual APP IWindowManager methods; no WMG/Parcelable state or Rust service trait.
+rust_library_rlib {
+    name: "libnative_window_manager_service_sdk",
+    crate_name: "native_window_manager_service_sdk",
+    srcs: ["src/service_sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_display_client",
+        "libnative_rect_client",
+        "libnative_context_abi",
+        "libnative_handler_runtime",
+        "libnative_binder_failure_sdk",
+        "libnative_display_change_sdk",
+        "libnative_display_window_listener_sdk",
+        "libnative_pinned_task_listener_sdk",
+        "libnative_display_window_insets_sdk",
+        "libnative_window_session_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// WindowManagerPolicyConstants.PointerEventListener is a Framework contract, not WMS state.
+
+// Original class owner folds into the one Framework artifact.
+
+// Same WMG instance mLock/live tables. The query crate remains independent of
+// ViewConfiguration -> View; Root can remove itself without a concrete cycle.
+
+// WMG addView's concrete constructor body. All state remains in the same one
+// WMG registry; this same-owner slice is not another manager or shared object.

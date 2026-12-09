@@ -1,0 +1,10 @@
+{
+  "name": "com.android.os.statsd",
+
+  // The original framework-statsd Native Root is installed by the platform product.
+  "provideNativeLibs": [],
+
+  // Placeholder module version to be replaced during build.
+  // Do not change!
+  "version": 0
+}

@@ -1,0 +1,56 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// The original service-connectivity jarjar class owns this one version field.
+rust_library_rlib {
+    name: "libnative_net_device_config_utils",
+    crate_name: "native_net_device_config_utils",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "30",
+    apex_available: ["//apex_available:platform", "com.android.tethering"],
+    visibility: ["//packages/modules/Connectivity:__subpackages__"],
+}
+
+// Stateless methods over that same artifact's original utility class.
+rust_library_rlib {
+    name: "libnative_net_device_config_utils_client",
+    target: {
+        android: {
+            rustlibs: ["libnative_handler_runtime"],
+        },
+        host: {
+            shared_libs: [
+                "libnative_core_oj_legacy_link_host",
+            ],
+        },
+    },
+    crate_name: "native_net_device_config_utils_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "30",
+    apex_available: ["//apex_available:platform", "com.android.tethering"],
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_net_device_config_utils",
+        "libbinder_rs",
+        "libnative_context_sdk",
+        "libnative_device_config_read",
+        "libnative_decimal_parse",
+        "libnative_log_output_sdk",
+        "libnative_log_wtf_sdk",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_binder_failure_sdk",
+        "libnative_throwable_sdk",
+    ],
+    shared_libs: [
+    ],
+    visibility: ["//packages/modules/Connectivity:__subpackages__"],
+}

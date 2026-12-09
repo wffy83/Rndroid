@@ -1,0 +1,125 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+soong_config_module_type_import {
+    from: "external/icu/android_icu4j/src/main/rust/ulocale/Android.bp",
+    module_types: ["native_icu_ulocale_rust_defaults"],
+}
+
+soong_config_module_type_import {
+    from: "libcore/native/artifact/Android.bp",
+    module_types: ["native_core_owner_cc_defaults"],
+}
+
+// Reference images use their separate Locale provider. Native images already link Framework.
+native_core_owner_cc_defaults {
+    name: "native-core-locale-cc-link-defaults",
+    defaults_visibility: ["//packages:__subpackages__", "//frameworks/base/packages:__subpackages__"],
+    target: { host: { shared_libs: ["libnative_locale"] } },
+    soong_config_variables: {
+        enabled: {
+            conditions_default: {
+                target: { android: { shared_libs: ["libnative_locale"] } },
+            },
+        },
+    },
+}
+
+native_icu_ulocale_rust_defaults {
+    name: "native-core-locale-rust-link-defaults",
+    defaults_visibility: [":__pkg__", "//libcore/ojluni/native/system:__pkg__"],
+    target: { host: { shared_libs: ["libnative_locale"] } },
+    soong_config_variables: {
+        enabled: {
+            target: { android: { shared_libs: ["libnative_framework_sdk"] } },
+            conditions_default: {
+                target: { android: { shared_libs: ["libnative_locale"] } },
+            },
+        },
+    },
+}
+
+native_icu_ulocale_rust_defaults {
+    name: "native-icu-date-locale-runtime-defaults",
+    defaults_visibility: [":__pkg__"],
+    soong_config_variables: {
+        enabled: {
+            target: {
+                android: {
+                    rustlibs: ["libnative_block_guard_abi", "libnative_throwable_reference_sdk"],
+                },
+            },
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_locale_value",
+    crate_name: "native_locale_value",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    visibility: ["//libcore:__subpackages__", "//frameworks/base:__subpackages__"],
+}
+
+// The reference build retains its original single process-default Locale provider.
+rust_ffi_shared {
+    name: "libnative_locale",
+    defaults: ["native-icu-date-core-defaults", "native-icu-date-locale-runtime-defaults", "native-icu-date-old-class-provider-defaults"],
+    visibility: [
+        ":__pkg__",
+        "//packages:__subpackages__",
+        "//frameworks/base/packages:__subpackages__",
+        "//libcore/ojluni/native/system:__pkg__",
+        "//external/icu/android_icu4j:__pkg__",
+    ],
+    crate_name: "native_locale",
+    srcs: ["src/runtime.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    host_supported: true,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_locale_value",
+        "libonce_cell",
+        "libparking_lot",
+        "libnative_system_property_object_abi",
+        "libnative_properties_abi",
+    ],
+    shared_libs: [
+        "libnative_icu_core_adapters",
+    ],
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_system_property_object_host",
+                "libnative_properties_host",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_locale_client",
+    defaults: ["native-icu-date-core-defaults", "native-core-locale-rust-link-defaults"],
+    crate_name: "native_locale_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    rustlibs: ["libnative_block_guard_abi", "libnative_throwable_print_abi"],
+    // Public Android Locale SDK client. The process has one Locale owner.
+    visibility: ["//visibility:public"],
+}

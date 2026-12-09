@@ -1,0 +1,62 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_lock_settings_internal_client",
+    crate_name: "native_lock_settings_internal_client",
+    srcs: ["src/internal_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rlibs: ["libzeroize"],
+    rustlibs: [
+        "libnative_local_services_client",
+        "libnative_context_abi",
+        "libbinder_rs",
+        "libnative_handler_runtime",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+}
+
+genrule {
+    name: "native_lock_pattern_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["lock_pattern_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) config_strongAuthRequiredOnBoot config_enableCredentialFactoryResetProtection config_disableLockscreenByDefault",
+}
+
+// The Framework tracker state/Binder/Handler implementation remains shared, not embedded in LSS.
+
+// Constructor-only client avoids a Context -> Keyguard -> LPU -> Context module cycle.
+rust_library_rlib {
+    name: "libnative_lock_pattern_utils_constructor",
+    crate_name: "native_lock_pattern_utils_constructor",
+    srcs: ["src/constructor_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_application_abi",
+        "libbinder_rs",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: [],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+
+    target: {
+        android: {
+            shared_libs: ["libnative_framework_sdk"],
+        },
+        host: {
+        },
+    },
+}

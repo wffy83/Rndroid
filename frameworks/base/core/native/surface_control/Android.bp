@@ -1,0 +1,210 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Stateless Android API reader; the same Framework/libgui owner remains shared.
+rust_library_rlib {
+    name: "libnative_surface_control_sdk",
+    crate_name: "native_surface_control_sdk",
+    srcs: ["src/sdk_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_array_map_sdk",
+        "libnative_handler_runtime",
+        "libnative_application_abi",
+        "libbinder_rs",
+        "libnative_surface_session_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+soong_config_module_type {
+    name: "native_surface_control_cc_defaults",
+    module_type: "cc_defaults",
+    config_namespace: "native_android",
+    bool_variables: ["enabled"],
+    properties: ["target.android.whole_static_libs"],
+}
+
+native_surface_control_cc_defaults {
+    name: "native-surface-control-globals-bridge-defaults",
+    defaults_visibility: [":__pkg__"],
+    soong_config_variables: {
+        enabled: {
+            conditions_default: {
+                target: {
+                    android: {
+                        whole_static_libs: ["libnative_surface_control_globals"],
+                    },
+                },
+            },
+        },
+    },
+}
+
+soong_config_module_type {
+    name: "native_surface_control_rust_defaults",
+    module_type: "rust_defaults",
+    config_namespace: "native_android",
+    bool_variables: ["enabled"],
+    properties: [
+        "enabled",
+        "target.android.rlibs",
+        "target.android.cfgs",
+    ],
+}
+
+// The Native framework.jar product alone owns the original global Transaction state.
+native_surface_control_rust_defaults {
+    name: "native-surface-control-framework-globals-defaults",
+    defaults_visibility: ["//frameworks/base/core/native/framework:__pkg__"],
+    soong_config_variables: {
+        enabled: {
+            target: {
+                android: {
+                    cfgs: ["native_surface_control_root_owner"],
+                },
+            },
+        },
+    },
+}
+
+// Original SurfaceControl Native operations over the existing libgui client. No JNI or DMS.
+cc_library {
+    name: "libnative_surface_control_bridge",
+    defaults: [
+        "native-surface-control-globals-bridge-defaults",
+    ],
+    srcs: [
+        "display_queries.cpp",
+        "depth_transaction.cpp",
+        "capture_layers.cpp",
+        "jank_listener.cpp",
+    ],
+    cpp_std: "c++17",
+    header_libs: [
+        "android_graphics_apex_headers",
+    ],
+    shared_libs: [
+        "libgui",
+        "libhwui",
+        "libnativewindow",
+
+        "libui",
+        "libbinder",
+        "libbinder_ndk",
+        "libutils",
+        "libbase",
+        "liblog",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+
+    target: {
+        host: {
+            whole_static_libs: ["libnative_surface_control_globals"],
+        },
+        android: {
+            shared: {
+                enabled: false,
+            },
+        },
+    },
+}
+
+// Framework static state is present once, inside the same shared SurfaceControl artifact.
+// Consumers link only the stateless client below, never this archive directly.
+rust_ffi_static {
+    name: "libnative_surface_control_globals",
+    crate_name: "native_surface_control_globals",
+    srcs: ["src/global_transaction.rs"],
+    edition: "2021",
+    rustlibs: [
+        "libparking_lot",
+        "libnative_surface_control_reparent_state",
+    ],
+    visibility: [":__pkg__"],
+}
+
+// Same source/crate and state; Native uses the existing Framework shared std, not a static runtime.
+
+rust_library_rlib {
+    name: "libnative_surface_control_client",
+    crate_name: "native_surface_control_client",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_surface_control_sdk",
+        "libnative_utf16",
+        "libnative_rect",
+        "libbinder_rs",
+        "libnative_binder_death",
+        "libnative_binder_failure_sdk",
+        "libnative_color_space_client",
+        "libnative_overlay_properties",
+        "libnative_log_output",
+        "libnative_float_client",
+        "libnative_device_product_info",
+        "libnative_display_mode",
+        "libnative_surface_control_range",
+        "libnative_surface_session_client",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_throwable_text_abi",
+        "libnative_throwable_print_abi",
+        "libnative_monitor_client",
+        "libnative_input_window_handle",
+        "libnative_surface_control_reparent_state",
+        "libnative_jni_help",
+        "libnative_application_abi",
+        "libnative_build_time",
+        "libnative_system_clock_client",
+        "libonce_cell",
+    ],
+    shared_libs: ["libnative_platform_string"],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+            rustlibs: ["libnative_hardware_buffer"],
+        },
+        host: {
+            shared_libs: ["libnative_surface_control_bridge"],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Only a value container; the sole process-global instance remains global_transaction.rs.
+rust_library_rlib {
+    name: "libnative_surface_control_reparent_state",
+    crate_name: "native_surface_control_reparent_state",
+    srcs: ["src/reparent_state.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: ["libnative_monitor_client"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_surface_control_range",
+    crate_name: "native_surface_control_range",
+    srcs: ["src/refresh_rate_range.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_log_output",
+        "libnative_float_client",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}

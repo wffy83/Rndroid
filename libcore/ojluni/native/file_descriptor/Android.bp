@@ -1,0 +1,112 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_file_descriptor_abi",
+    crate_name: "native_file_descriptor_abi",
+    srcs: ["src/abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    visibility: [
+        "//libcore/luni/native/block_guard_os:__pkg__",
+        "//libcore/ojluni/native/system:__pkg__",
+        ":__pkg__",
+        "//libcore/luni/native/io_utils:__pkg__",
+        "//libcore/ojluni/native/file_channel:__pkg__",
+        "//libcore/ojluni/native/file_input_stream:__pkg__",
+        "//libcore/ojluni/native/file_output_stream:__pkg__",
+        "//frameworks/base:__subpackages__",
+        "//libcore:__subpackages__",
+    ],
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art", "com.android.art.debug",
+    ],
+    min_sdk_version: "34",
+}
+
+rust_library_rlib {
+    target: {
+        android: {
+            prefer_rlib: false,
+        },
+    },
+    name: "libnative_file_descriptor",
+    crate_name: "native_file_descriptor",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    host_supported: false,
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_file_descriptor_abi",
+        "libnative_file_descriptor_sdk",
+        "libnative_handler_runtime",
+        "libnative_throwable_print_abi",
+        "libnative_thread_abi",
+    ],
+    shared_libs: [
+        "libnative_openjdk_io",
+    ],
+    visibility: [
+        "//libcore:__subpackages__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art", "com.android.art.debug",
+    ],
+}
+
+// The original Host-only provider; no device class DSO is emitted.
+rust_ffi_shared {
+    name: "libnative_file_descriptor_host",
+    crate_name: "native_file_descriptor",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    rustlibs: ["libnative_file_descriptor_abi"],
+    shared_libs: [
+        "libnative_openjdk_io",
+    ],
+    visibility: [
+        "//visibility:public",
+    ],
+    device_supported: false,
+}
+
+// Pure public API operation-table transport; the original core-oj object remains owned there.
+rust_library_rlib {
+    target: {
+        android: {
+            shared_libs: ["libnative_framework_sdk"],
+        },
+        host: { shared_libs: ["libnative_core_oj_sdk"] },
+    },
+    name: "libnative_file_descriptor_sdk",
+    crate_name: "native_file_descriptor_sdk",
+    srcs: ["src/sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.tethering",
+        "com.android.art", "com.android.art.debug",
+    ],
+    rustlibs: [
+        "libnative_handler_runtime",
+        "libnative_thread_abi",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_file_path_client",
+    ],
+    visibility: ["//visibility:public"],
+    host_supported: true,
+}

@@ -1,0 +1,80 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Binder-object conversion and lifetime adapter for the owner-specific Native Content wire.
+// It deliberately holds no provider data, observer registry, AMS process state, or independent
+// service publication authority.
+rust_defaults {
+    name: "native_content_adapter_defaults",
+    crate_name: "native_content_adapter",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+        "liblibc",
+        "liblog_rust",
+        "libnative_binder_process",
+        "libnative_binder_death",
+        "libnative_application_thread_client",
+        "libnative_content_runtime",
+        "libnative_handler_runtime",
+        "libnative_bundle_object_client",
+        "native_content_aidl-rust",
+
+        "libnative_application_abi",
+        "libnative_binder_constructor_abi",
+        "libnative_framework_binder",
+        "libnative_content_types",
+    ],
+    shared_libs: [
+
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+            rustlibs: [
+                "libnative_bundle_object",
+                "libnative_slice",
+                "libnative_slice_spec",
+                "libnative_uri",
+                "libnative_uri_abi",
+                "libnative_database_cursor",
+                "libnative_content_resolver_abi",
+                "libnative_database_cursor_abi",
+                "libnative_compatibility_client",
+                "libnative_process_uid",
+                "framework-permission-aidl-rust",
+                "libnative_content_values",
+                "libnative_sqlite_runtime",
+                "libnative_sqlite_error_class",
+                "libnative_throwable_sdk",
+                "libnative_framework_binder_dispatch_client",
+                "libnative_log_output",
+            ],
+        },
+        host: {
+            shared_libs: ["libnative_content_resolver_service_host"],
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_content_adapter",
+    prefer_rlib: false,
+    defaults: [
+        "native_content_adapter_defaults",
+        "native-core-shared-libc-rust-representation-defaults",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}

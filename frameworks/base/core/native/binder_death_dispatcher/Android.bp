@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original Framework BinderDeathDispatcher, shared by its platform owner consumers.
+rust_library_rlib {
+    name: "libnative_binder_death_dispatcher",
+    crate_name: "native_binder_death_dispatcher",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    // Preserve adapter rlibs, with the platform dylib's normal shared-std variant.
+    rlibs: [
+        "libnative_throwable_print_abi",
+        "libbinder_rs",
+        "libnative_binder_death",
+        "libnative_handler_runtime",
+        "libnative_monitor_client",
+    ],
+    // These common adapters cannot be statically included in two Rust dylibs.
+    visibility: ["//frameworks/base:__subpackages__"],
+
+    rustlibs: ["libnative_log_println", "libnative_log_output", "libnative_throwable_sdk",
+        "libnative_thread_client", "libparking_lot"],
+
+    prefer_rlib: false,
+}

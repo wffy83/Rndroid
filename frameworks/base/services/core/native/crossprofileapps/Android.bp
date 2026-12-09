@@ -1,0 +1,118 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+cc_library_static {
+    name: "libnative_cross_profile_apps_stats_bridge",
+    srcs: ["src/stats_bridge.cpp"],
+    generated_headers: ["statslog.h"],
+    shared_libs: ["libstatslog"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+    ],
+}
+
+// CrossProfileAppsService has its own Package-side SystemService boundary.  The typed surface is
+// intentionally not a second Package/User/AppOps facade: it transports only the authority's
+// cross-profile operations and leaves package, profile, permission, AppOps, DevicePolicy, AMS,
+// and ATMS state at their original owners.
+aidl_interface {
+    name: "native_cross_profile_apps_aidl",
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//system/tools/aidl/build",
+    ],
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: ["aidl/com/android/server/pm/nativecrossprofileapps/*.aidl"],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+rust_defaults {
+    name: "native_cross_profile_apps_owner_defaults",
+    crate_name: "native_cross_profile_apps_owner",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+
+        "native_cross_profile_apps_aidl-rust",
+    ],
+    static_libs: [
+
+        "libnative_cross_profile_apps_stats_bridge",
+    ],
+    shared_libs: [
+
+        "libbinder",
+        "libc++",
+        "libstatslog",
+        "libutils",
+    ],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_binder_process",
+                "libnative_intent",
+            ],
+
+            shared_libs: ["libnative_binder_process_bridge_host"],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_cross_profile_apps_owner",
+    prefer_rlib: false,
+    defaults: ["native_cross_profile_apps_owner_defaults"],
+}
+
+rust_defaults {
+    name: "native_cross_profile_apps_client_defaults",
+    crate_name: "native_cross_profile_apps_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_cross_profile_apps_owner",
+        "libnative_intent",
+        "native_cross_profile_apps_aidl-rust",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_cross_profile_apps_client",
+    defaults: ["native_cross_profile_apps_client_defaults"],
+}

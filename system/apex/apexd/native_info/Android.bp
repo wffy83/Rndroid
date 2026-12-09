@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+cc_library_static {
+    name: "libnative_apex_info_digit",
+    srcs: ["digit.cpp"],
+    shared_libs: ["libicu"],
+}
+
+rust_library_rlib {
+    name: "libnative_apex_info",
+    crate_name: "native_apex_info",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libxml_rust"],
+    static_libs: ["libnative_apex_info_digit"],
+    shared_libs: ["libicu"],
+}

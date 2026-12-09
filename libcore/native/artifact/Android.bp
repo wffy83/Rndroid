@@ -1,0 +1,254 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+// Only the explicitly selected Native Android consumers declare API 34.
+// Reference and Host variants retain their original unset declarations.
+soong_config_module_type {
+    name: "native_core_sdk_rust_defaults",
+    module_type: "rust_defaults",
+    config_namespace: "native_android",
+    bool_variables: ["enabled"],
+    properties: ["target.android.min_sdk_version"],
+}
+
+native_core_sdk_rust_defaults {
+    name: "native-core-sdk-floor-defaults",
+    defaults_visibility: ["//visibility:public"],
+    soong_config_variables: {
+        enabled: {
+            target: {
+                android: {
+                    min_sdk_version: "34",
+                },
+            },
+        },
+    },
+}
+
+// Header-only original Native ART peers use the supported CC API-floor property.
+// Reference stays unset. CC min_sdk_version is not OS-variant: under Native selection
+// the Host header metadata also records 34, without adding C/C++ implementation.
+soong_config_module_type {
+    name: "native_core_sdk_cc_defaults",
+    module_type: "cc_defaults",
+    config_namespace: "native_android",
+    bool_variables: ["enabled"],
+    properties: ["min_sdk_version"],
+}
+
+native_core_sdk_cc_defaults {
+    name: "native-core-cc-sdk-floor-defaults",
+    defaults_visibility: ["//visibility:public"],
+    soong_config_variables: {
+        enabled: {
+            min_sdk_version: "34",
+        },
+    },
+}
+
+// Current Native core owners stay in their original jar product. These defaults
+// only select build inputs; they introduce no runtime library or dispatch layer.
+soong_config_module_type {
+    name: "native_core_owner_rust_defaults",
+    module_type: "rust_defaults",
+    config_namespace: "native_android",
+    bool_variables: ["enabled"],
+    properties: ["target.android.enabled", "target.android.prefer_rlib", "target.android.shared_libs", "target.android.rlib.dylib_std_dylibs"],
+}
+
+soong_config_module_type {
+    name: "native_core_owner_cc_defaults",
+    module_type: "cc_defaults",
+    config_namespace: "native_android",
+    bool_variables: ["enabled"],
+    properties: ["target.android.shared_libs"],
+}
+
+native_core_owner_rust_defaults {
+    name: "native-core-old-class-provider-defaults",
+    defaults_visibility: ["//libcore:__subpackages__"],
+    soong_config_variables: {
+        enabled: { target: { android: { enabled: false, }, }, },
+    },
+}
+
+native_core_owner_rust_defaults {
+    name: "native-core-internal-owner-defaults",
+    defaults_visibility: ["//libcore:__subpackages__"],
+    enabled: false,
+    soong_config_variables: {
+        enabled: { target: { android: { enabled: true, }, }, },
+    },
+}
+
+native_core_owner_rust_defaults {
+    name: "native-core-shared-owner-std-defaults",
+    defaults_visibility: ["//libcore:__subpackages__"],
+    soong_config_variables: {
+        enabled: { target: { android: { prefer_rlib: false, }, }, },
+    },
+}
+
+native_core_owner_rust_defaults {
+    name: "native-core-zip-validator-rust-link-defaults",
+    defaults_visibility: ["//visibility:public"],
+    target: { host: { shared_libs: ["libnative_zip_path_validator"], }, },
+    soong_config_variables: {
+        enabled: {
+            target: { android: { shared_libs: ["libnative_framework_sdk"], }, },
+            conditions_default: {
+                target: { android: { shared_libs: ["libnative_zip_path_validator"], }, },
+            },
+        },
+    },
+}
+
+// The original JarFile upper-case reader uses CaseMapper in its same core jar.
+// Host/reference retain the existing independent class provider.
+native_core_owner_rust_defaults {
+    name: "native-core-case-mapper-rust-link-defaults",
+    defaults_visibility: ["//libcore:__subpackages__"],
+    target: { host: { shared_libs: ["libnative_case_mapper"], }, },
+    soong_config_variables: {
+        enabled: {
+            target: { android: { shared_libs: ["libnative_framework_sdk"], }, },
+            conditions_default: {
+                target: { android: { shared_libs: ["libnative_case_mapper"], }, },
+            },
+        },
+    },
+}
+
+// Selected Native ZIP readers borrow the same Inflater now owned by CoreOj.
+// Host/reference keep their original independent provider and source unchanged.
+native_core_owner_rust_defaults {
+    name: "native-core-inflater-rust-link-defaults",
+    defaults_visibility: ["//libcore:__subpackages__"],
+    target: { host: { shared_libs: ["libnative_inflater"], }, },
+    soong_config_variables: {
+        enabled: {
+            target: { android: { shared_libs: ["libnative_framework_sdk"], }, },
+            conditions_default: {
+                target: { android: { shared_libs: ["libnative_inflater"], }, },
+            },
+        },
+    },
+}
+
+native_core_owner_rust_defaults {
+    name: "native-core-count-down-latch-rust-link-defaults",
+    defaults_visibility: ["//visibility:public"],
+    target: { host: { shared_libs: ["libnative_count_down_latch"], }, },
+    soong_config_variables: {
+        enabled: {
+            target: { android: { shared_libs: ["libnative_framework_sdk"], }, },
+            conditions_default: {
+                target: { android: { shared_libs: ["libnative_count_down_latch"], }, },
+            },
+        },
+    },
+}
+
+native_core_owner_rust_defaults {
+    name: "native-core-thread-pool-rust-link-defaults",
+    defaults_visibility: ["//visibility:public"],
+    target: { host: { shared_libs: ["libnative_thread_pool_executor"], }, },
+    soong_config_variables: {
+        enabled: {
+            target: { android: { shared_libs: ["libnative_framework_sdk"], }, },
+            conditions_default: {
+                target: { android: { shared_libs: ["libnative_thread_pool_executor"], }, },
+            },
+        },
+    },
+}
+
+native_core_owner_cc_defaults {
+    name: "native-core-thread-pool-cc-link-defaults",
+    defaults_visibility: ["//visibility:public"],
+    target: { host: { shared_libs: ["libnative_thread_pool_executor"], }, },
+    soong_config_variables: {
+        enabled: {
+            target: { android: { shared_libs: ["libnative_framework_sdk"], }, },
+            conditions_default: {
+                target: { android: { shared_libs: ["libnative_thread_pool_executor"], }, },
+            },
+        },
+    },
+}
+
+// Move only this original core-oj owner's device readers; Host/reference keep the old provider.
+native_core_owner_rust_defaults {
+    name: "native-core-thread-rust-link-defaults",
+    defaults_visibility: ["//visibility:public"],
+    target: { host: { shared_libs: ["libnative_thread"], }, },
+    soong_config_variables: {
+        enabled: {
+            target: { android: { shared_libs: ["libnative_framework_sdk"], }, },
+            conditions_default: {
+                target: { android: { shared_libs: ["libnative_thread"], }, },
+            },
+        },
+    },
+}
+
+// Move only this original core-oj owner's device readers; Host/reference keep the old provider.
+native_core_owner_rust_defaults {
+    name: "native-core-future-task-rust-link-defaults",
+    defaults_visibility: ["//visibility:public"],
+    target: { host: { shared_libs: ["libnative_future_task"], }, },
+    soong_config_variables: {
+        enabled: {
+            target: { android: { shared_libs: ["libnative_framework_sdk"], }, },
+            conditions_default: {
+                target: { android: { shared_libs: ["libnative_future_task"], }, },
+            },
+        },
+    },
+}
+
+// Move only this original core-oj owner's device readers; Host/reference keep the old provider.
+native_core_owner_cc_defaults {
+    name: "native-core-thread-cc-link-defaults",
+    defaults_visibility: ["//visibility:public"],
+    target: { host: { shared_libs: ["libnative_thread"], }, },
+    soong_config_variables: {
+        enabled: {
+            target: { android: { shared_libs: ["libnative_framework_sdk"], }, },
+            conditions_default: {
+                target: { android: { shared_libs: ["libnative_thread"], }, },
+            },
+        },
+    },
+}
+
+// Move only this original core-oj owner's device readers; Host/reference keep the old provider.
+native_core_owner_cc_defaults {
+    name: "native-core-future-task-cc-link-defaults",
+    defaults_visibility: ["//visibility:public"],
+    target: { host: { shared_libs: ["libnative_future_task"], }, },
+    soong_config_variables: {
+        enabled: {
+            target: { android: { shared_libs: ["libnative_framework_sdk"], }, },
+            conditions_default: {
+                target: { android: { shared_libs: ["libnative_future_task"], }, },
+            },
+        },
+    },
+}
+
+// Only explicitly selected direct libc readers of the Native Android shared closure.
+// Host/reference and rlib-std keep their original dependency representation.
+native_core_owner_rust_defaults {
+    name: "native-core-shared-libc-rust-representation-defaults",
+    defaults_visibility: ["//visibility:public"],
+    soong_config_variables: {
+        enabled: {
+            target: { android: { rlib: { dylib_std_dylibs: ["liblibc"], }, }, },
+        },
+    },
+}

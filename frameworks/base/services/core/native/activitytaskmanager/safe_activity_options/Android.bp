@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+// Original com.android.server.wm owner, statically carried by services.jar. It
+// borrows Framework's original ActivityOptions owner rather than copying it.
+rust_library_rlib {
+    name: "libnative_safe_activity_options",
+    crate_name: "native_safe_activity_options",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libbinder_rs"],
+    dylibs: ["libnative_framework"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

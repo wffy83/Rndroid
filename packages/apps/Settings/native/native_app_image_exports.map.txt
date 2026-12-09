@@ -1,0 +1,9 @@
+{
+    global:
+        native_settings_instantiate_application_v2;
+        native_settings_instantiate_receiver_v2;
+        native_settings_instantiate_provider_v2;
+        native_settings_instantiate_activity_v2;
+    local:
+        *;
+};

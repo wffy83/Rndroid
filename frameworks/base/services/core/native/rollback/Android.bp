@@ -1,0 +1,98 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// WatchdogRollbackLogger's FrameworkStatsLog atom. The Rust owner supplies the exact typed
+// fields; this bridge only invokes AOSP's generated stats writer and owns no diagnostics state.
+cc_library_static {
+    name: "libnative_rollback_health_stats_bridge",
+    srcs: ["src/health_stats_bridge.cpp"],
+    generated_headers: ["statslog.h"],
+    shared_libs: ["libstatslog"],
+}
+
+aidl_interface {
+    name: "native_rollback_manager_aidl",
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//system/tools/aidl/build",
+    ],
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: [
+        "aidl/com/android/server/rollback/nativerollback/*.aidl",
+    ],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+rust_defaults {
+    name: "native_rollback_manager_defaults",
+    crate_name: "native_rollback_manager",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+        "libchrono",
+        "libnative_atomic_file",
+        "libnative_file_path_client",
+        "libnative_binder_process",
+        "libnative_handler_runtime",
+        "liblog_rust",
+        "librand",
+        "librustutils",
+        "libserde_json",
+        "native_rollback_manager_aidl-rust",
+    ],
+    static_libs: [
+
+        "libnative_rollback_health_stats_bridge",
+    ],
+    shared_libs: [
+
+        "libbinder",
+        "libc++",
+        "libstatslog",
+        "libutils",
+    ],
+
+    target: {
+        android: {
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            shared_libs: ["libnative_binder_process_bridge_host"],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_rollback_manager",
+    defaults: ["native_rollback_manager_defaults"],
+}
+
+// Owner-local state, corruption-recovery, and persistence checks. Integration owns execution and
+// all product/image verification.
+rust_test {
+    name: "native_rollback_manager_device_tests",
+    defaults: ["native_rollback_manager_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}

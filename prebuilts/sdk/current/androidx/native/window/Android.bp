@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+// The original APK-bundled AndroidX Window SDK implementation, not OEM/Frame state.
+rust_library_rlib {
+    name: "libnative_androidx_window_embedding",
+    crate_name: "native_androidx_window_embedding",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_application_client",
+        "libnative_bundle_object_client",
+        "libnative_context_sdk",
+        "libnative_intent_sdk",
+        "libnative_handler_runtime",
+        "libnative_monitor_client",
+        "libnative_throwable_sdk",
+        "libnative_float_sdk",
+        "libnative_window_extensions_abi",
+        "libonce_cell",
+    ],
+    shared_libs: [
+        "libnative_window_extensions",
+        "libnative_framework_sdk",
+    ],
+    visibility: ["//visibility:public"],
+}

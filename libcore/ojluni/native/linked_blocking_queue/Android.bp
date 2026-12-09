@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+// Device builds compile this owner as a Framework module.
+rust_library_rlib {
+    name: "libnative_linked_blocking_queue",
+    defaults: ["native-core-old-class-provider-defaults"],
+    crate_name: "native_linked_blocking_queue",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_reentrant_lock",
+    ],
+    visibility: [
+        "//libcore/ojluni/native/thread_pool_executor:__pkg__",
+        "//frameworks/base/services/core/native/powerstats:__pkg__",
+    ],
+}

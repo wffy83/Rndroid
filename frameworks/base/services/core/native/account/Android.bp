@@ -1,0 +1,236 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Account.sAccessedAccounts is one process-shared static, never an rlib copy per caller.
+rust_library_rlib {
+    name: "libnative_account_parcel_state",
+    crate_name: "native_account_parcel_state",
+    prefer_rlib: false,
+    srcs: ["src/parcel_access.rs"],
+    edition: "2021",
+    host_supported: true,
+    device_supported: false,
+    compile_multilib: "both",
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+    rustlibs: [
+        "libnative_monitor_client",
+        "libonce_cell",
+    ],
+}
+
+aidl_interface {
+    name: "native_account_service_aidl",
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//system/tools/aidl/build",
+    ],
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: [
+        "aidl/com/android/server/accounts/nativeaccount/*.aidl",
+    ],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+rust_defaults {
+    name: "native_account_state_defaults",
+    crate_name: "native_account_state",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_binder_failure_sdk",
+        "libnative_monitor_client",
+        "libnative_throwable_print_abi",
+        "libnative_thread_abi",
+
+        "liblog_rust",
+
+        "libnative_service_thread",
+        "libopenssl",
+        "librusqlite",
+        "libuuid",
+        "libxml_rust",
+    ],
+    shared_libs: [],
+
+    target: {
+        android: {
+            shared_libs: [
+                "libbinder",
+                "libc++",
+                "libprocessgroup",
+                "libsqlite",
+                "libutils",
+                "libnative_framework_sdk",
+            ],
+
+            dylibs: ["libnative_framework"],
+        },
+        host: {
+            shared_libs: [
+                "libc++",
+                "libsqlite",
+                "libutils",
+                "libnative_handler_runtime_owner_host",
+            ],
+
+            rustlibs: [
+                "libnative_binder_process",
+                "libnative_handler_runtime",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_account_state",
+    prefer_rlib: false,
+    defaults: ["native_account_state_defaults"],
+    host_supported: true,
+}
+
+rust_defaults {
+    name: "native_account_service_defaults",
+    crate_name: "native_account_service",
+    srcs: ["src/binder_service.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+
+        "libnative_binder_failure_sdk",
+
+        "libbinder_rs",
+        "libnative_account_state",
+
+        "libnative_context_abi",
+        "libnative_framework_binder_client",
+        "libnative_framework_service_manager_client",
+        "libnative_log_output",
+        "libnative_binder_death",
+        "libnative_user_handle",
+        "libnative_property_invalidated_cache_client",
+        "libnative_handler_runtime",
+        "libnative_binder_process",
+    ],
+    shared_libs: [
+
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+
+    target: {
+        android: {
+            dylibs: [],
+
+            shared_libs: [],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_framework_binder_client",
+                "libnative_application_abi",
+                "libnative_context_abi",
+                "libnative_binder_process",
+                "libnative_handler_runtime",
+            ],
+
+            shared_libs: ["libnative_binder_process_bridge_host"],
+        },
+    },
+}
+
+
+rust_defaults {
+    name: "native_account_client_defaults",
+    crate_name: "native_account_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_monitor_client",
+        "libnative_property_invalidated_cache",
+        "libnative_throwable_sdk",
+
+        "libnative_throwable_print_abi",
+
+        "libbinder_rs",
+
+        "libnative_account_framework_values",
+        "libnative_account_wire_types",
+
+        "native_account_service_aidl-rust",
+        "libnative_context_abi",
+        "libnative_framework_binder_client",
+        "libnative_framework_service_manager_client",
+        "libnative_log_output",
+        "libnative_binder_death",
+        "libnative_user_handle",
+        "libnative_property_invalidated_cache_client",
+        "libnative_handler_runtime",
+        "libnative_binder_process",
+    ],
+    shared_libs: [
+
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+
+            shared_libs: [],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_context_abi",
+                "libnative_framework_binder_client",
+                "libnative_framework_service_manager_client",
+                "libnative_log_output",
+                "libnative_binder_death",
+                "libnative_user_handle",
+                "libnative_property_invalidated_cache_client",
+                "libnative_handler_runtime",
+                "libnative_binder_process",
+            ],
+
+            shared_libs: ["libnative_binder_process_bridge_host"],
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_account_client",
+    prefer_rlib: false,
+    defaults: ["native_account_client_defaults"],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}

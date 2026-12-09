@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["external_icu_license"], }
+// Original AndroidDataFiles path values, not a data registry or second environment owner.
+rust_library_rlib {
+    name: "libnative_android_data_files",
+    crate_name: "native_android_data_files",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    rustlibs: ["libnative_system_environment"],
+    shared_libs: ["libnative_libcore_io"],
+    visibility: ["//external/icu/android_icu4j/src/main/rust:__subpackages__"],
+}

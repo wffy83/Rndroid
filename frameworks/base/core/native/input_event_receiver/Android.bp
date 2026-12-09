@@ -1,0 +1,81 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// The original base receiver and WindowInputEventReceiver live inside Frame.
+// The client is only PointerEventDispatcher's borrowed MotionEvent read view.
+
+// Original InputEventReceiver: mature InputConsumer on the supplied Handler queue's
+// platform Looper, retaining the exact Dispatcher-created InputChannel shared_ptr.
+cc_library {
+    name: "libnative_input_event_receiver_bridge",
+    srcs: ["src/receiver.cpp", "src/sender.cpp"],
+    export_include_dirs: ["include"],
+    include_dirs: [
+        "frameworks/base/core/native/handler/include",
+        "frameworks/base/core/native/input_channel/include",
+    ],
+    cpp_std: "c++20",
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    shared_libs: [
+        "libbase",
+        "libinput",
+        "libutils",
+        "liblog",
+        "libc++",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+
+    target: {
+        host: {
+            shared_libs: [
+                "libnative_framework_input_channel_owner",
+                "libnative_handler_runtime_owner_host",
+            ],
+        },
+
+        android: {
+            shared: {
+                enabled: false,
+            },
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_input_event_receiver_client",
+    crate_name: "native_input_event_receiver_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [],
+    shared_libs: [],
+    visibility: ["//frameworks/base:__subpackages__"],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_input_event_receiver_bridge"],
+        },
+    },
+}
+
+// Same receiver/channel/Looper owner; this SDK only transports API loans/calls.
+rust_library_rlib {
+    name: "libnative_input_event_receiver_sdk",
+    crate_name: "native_input_event_receiver_sdk",
+    srcs: ["src/sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_application_abi", "libnative_handler_runtime",
+        "libnative_input_event_receiver_client", "libnative_choreographer_client",
+        "libnative_velocity_tracker_client", "libnative_motion_event_client"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

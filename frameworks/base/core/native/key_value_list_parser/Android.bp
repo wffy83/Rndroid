@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_key_value_list_parser",
+    crate_name: "native_key_value_list_parser",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    compile_multilib: "both",
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+            rustlibs: [
+                "libnative_array_map_sdk_owner",
+                "libnative_java_lang_string_sdk",
+                "libnative_array_map_sdk",
+                "libnative_proto_output",
+                "libnative_proto_output_java",
+            ],
+        },
+        host: {
+            // The existing Host value-only supply remains partial. Android's
+            // canonical objects and virtual dump operations are not fabricated here.
+            rustlibs: ["libnative_utf16", "libnative_decimal_parse", "libnative_float_client"],
+        },
+    },
+    visibility: ["//frameworks/base:__subpackages__"],
+}

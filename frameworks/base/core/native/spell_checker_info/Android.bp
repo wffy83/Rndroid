@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+genrule {
+    name: "native_spell_checker_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["spell_checker_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--array=SpellChecker " +
+        "--array=SpellChecker_Subtype " +
+        "--index=SpellChecker_label " +
+        "--index=SpellChecker_settingsActivity " +
+        "--index=SpellChecker_Subtype_label " +
+        "--index=SpellChecker_Subtype_subtypeLocale " +
+        "--index=SpellChecker_Subtype_languageTag " +
+        "--index=SpellChecker_Subtype_subtypeExtraValue " +
+        "--index=SpellChecker_Subtype_subtypeId",
+}

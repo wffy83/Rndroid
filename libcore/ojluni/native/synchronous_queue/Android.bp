@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["libcore_license"], }
+rust_ffi_shared {
+    defaults: ["native-core-old-class-provider-defaults"],
+    name: "libnative_synchronous_queue",
+    crate_name: "native_synchronous_queue",
+    srcs: ["src/owner.rs"], edition: "2021", host_supported: true, prefer_rlib: true,
+    rustlibs: ["libnative_thread_client", "libnative_system_time_client"],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+}
+rust_library_rlib {
+    defaults: ["native-core-old-class-provider-defaults", "native-core-shared-owner-std-defaults"],
+    name: "libnative_synchronous_queue_client",
+    crate_name: "native_synchronous_queue_client",
+    srcs: ["src/client.rs"], edition: "2021", host_supported: true, prefer_rlib: true,
+    shared_libs: ["libnative_synchronous_queue"],
+    visibility: ["//libcore/ojluni/native/thread_pool_executor:__pkg__"],
+}

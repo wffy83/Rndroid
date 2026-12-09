@@ -1,0 +1,367 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+aidl_interface {
+    name: "native_appops_permission_controller_aidl",
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: [
+        "aidl/com/android/server/appop/nativeappops/*.aidl",
+    ],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+aidl_interface {
+    name: "native_appops_service_aidl",
+    unstable: true,
+    local_include_dir: "aidl_service",
+    imports: ["framework-permission-aidl"],
+    srcs: [
+        "aidl_service/com/android/server/appop/nativeappops/*.aidl",
+    ],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+            device_rlib_only: true,
+            rustlibs: ["libnative_framework_binder_dispatch_client"],
+        },
+    },
+}
+
+rust_defaults {
+    name: "native_appops_state_defaults",
+    crate_name: "native_appops_state",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+
+        "libxml_rust",
+    ],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+
+        host: {
+            rustlibs: [
+                "libandroid_binary_xml",
+                "libnative_appops_framework_metadata_client",
+                "libnative_atomic_file",
+                "libnative_log_output",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_appops_state",
+    prefer_rlib: false,
+    defaults: ["native_appops_state_defaults"],
+    host_supported: true,
+}
+
+rust_defaults {
+    name: "native_appops_permission_controller_service_defaults",
+    crate_name: "native_appops_permission_controller_service",
+    srcs: ["src/controller_service.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_appops_runtime",
+        "libnative_appops_state",
+
+        "libnative_permission_client",
+        "native_appops_permission_controller_aidl-rust",
+    ],
+    static_libs: [
+        "libnative_appops_random_bridge",
+
+    ],
+    shared_libs: [
+
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            rustlibs: ["libnative_binder_process"],
+
+            shared_libs: ["libnative_binder_process_bridge_host"],
+        },
+    },
+}
+
+rust_test {
+    name: "native_appops_permission_controller_service_device_tests",
+    defaults: ["native_appops_permission_controller_service_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+rust_defaults {
+    name: "native_appops_service_defaults",
+    crate_name: "native_appops_service",
+    srcs: ["src/binder_service.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libonce_cell",
+
+        "libnative_appops_manager_local_client",
+
+        "libnative_monitor_client",
+
+        "framework-permission-aidl-rust",
+        "libbinder_rs",
+        "libnative_activity_manager_runtime",
+        "libnative_activity_manager_service",
+        "libnative_appops_runtime",
+        "libnative_appops_state",
+
+        "libnative_package_installer",
+        "libnative_package_service",
+
+        "libnative_permission_client",
+        "libnative_permission_manager",
+        "libnative_settings_client",
+        "libnative_device_config_read",
+        "libnative_device_config_system_server",
+        "libnative_user_client",
+        "libnative_user_manager_internal_client",
+
+        "libnative_package_manager_internal_client",
+        "libnative_system_server_init_thread_pool",
+
+        "native_appops_permission_controller_aidl-rust",
+        "native_appops_service_aidl-rust",
+
+    ],
+    static_libs: [
+        "libnative_appops_random_bridge",
+
+        "libnative_appops_environment_bridge",
+        "libnative_appops_legacy_bridge",
+    ],
+    shared_libs: [
+
+        "lib-platform-compat-native-api",
+        "libbinder",
+        "libbinder_ndk",
+        "libc++",
+        "libutils",
+    ],
+
+    target: {
+        android: {
+            // Original services PackageManagerLocal, not Frame metadata.
+            rustlibs: ["libnative_package_manager_local_client"],
+            dylibs: ["libnative_framework"],
+
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_log_output",
+                "libnative_system_properties",
+                "libnative_appops_manager_internal_client",
+                "libnative_framework_service_manager_client",
+                "libnative_service_context_client",
+                "libnative_process_uid",
+                "libnative_context_abi",
+                "libnative_appops_raw_abi",
+                "libnative_binder_death",
+                "libnative_framework_binder_client",
+                "libnative_appops_framework_client",
+                "libnative_async_task_executor",
+                "libnative_binder_process",
+                "libnative_content_runtime",
+                "libnative_content_settings_client",
+                "libnative_handler_runtime",
+                "libnative_package_manager_local_client",
+                "libnative_uri_encode",
+                "libnative_user_handle",
+                "libnative_attribution_source_client",
+            ],
+
+            shared_libs: ["libnative_binder_process_bridge_host"],
+        },
+    },
+}
+
+cc_library_static {
+    name: "libnative_appops_environment_bridge",
+    srcs: ["src/environment_bridge.cpp"],
+    export_include_dirs: ["include"],
+    shared_libs: [
+        "lib-platform-compat-native-api",
+        "libbinder",
+        "libutils",
+    ],
+}
+
+cc_library_static {
+    name: "libnative_appops_legacy_bridge",
+    srcs: ["src/legacy_bridge.cpp"],
+    export_include_dirs: ["include"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libc++",
+        "libutils",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_appops_manager_local_client",
+    crate_name: "native_appops_manager_local_client",
+    srcs: ["src/local_manager_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_local_manager_registry"],
+}
+
+rust_test {
+    name: "native_appops_service_device_tests",
+    defaults: ["native_appops_service_defaults"],
+    rustlibs: ["libnative_package_state"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+cc_library_static {
+    name: "libnative_appops_random_bridge",
+    host_supported: true,
+    srcs: ["src/random_bridge.cpp"],
+    export_include_dirs: ["include"],
+}
+
+rust_defaults {
+    name: "native_appops_runtime_defaults",
+    crate_name: "native_appops_runtime",
+    srcs: ["src/runtime_lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+
+        "libnative_monitor_client",
+        "libbinder_rs",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_activity_manager_runtime",
+        "libnative_appops_state",
+
+    ],
+    shared_libs: [
+        "libnative_stack_capture",
+    ],
+    static_libs: [
+        "libnative_appops_random_bridge",
+
+    ],
+    target: {
+        android: {
+            shared_libs: [
+                "libbinder",
+                "libc++",
+                "libprocessgroup",
+                "libutils",
+                "libnative_framework_sdk",
+            ],
+
+            dylibs: ["libnative_framework"],
+        },
+        host: {
+            shared_libs: [
+                "libc++",
+                "libutils",
+                "libnative_handler_runtime_owner_host",
+                "libnative_binder_process_bridge_host",
+                "libnative_core_oj_legacy_link_host",
+            ],
+
+            rustlibs: [
+                "libnative_binder_death",
+                "libnative_async_task_executor",
+                "libnative_binder_process",
+                "libnative_handler_runtime",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_appops_runtime",
+    prefer_rlib: false,
+    defaults: ["native_appops_runtime_defaults"],
+    host_supported: true,
+}
+
+rust_test_host {
+    name: "native_appops_state_host_tests",
+    defaults: ["native_appops_state_defaults"],
+    test_suites: ["general-tests"],
+}
+
+rust_test {
+    name: "native_appops_state_device_tests",
+    defaults: ["native_appops_state_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+rust_test_host {
+    name: "native_appops_runtime_host_tests",
+    defaults: ["native_appops_runtime_defaults"],
+    test_suites: ["general-tests"],
+}
+
+rust_test {
+    name: "native_appops_runtime_device_tests",
+    defaults: ["native_appops_runtime_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}

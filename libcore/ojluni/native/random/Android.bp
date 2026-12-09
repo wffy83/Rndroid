@@ -1,0 +1,78 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_java_random_abi",
+    crate_name: "native_java_random_abi",
+    srcs: ["src/abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.art", "com.android.art.debug"],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+}
+
+rust_defaults {
+    name: "native_java_random_owner_defaults",
+    crate_name: "native_java_random",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    compile_multilib: "both",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16","libnative_java_random_abi", "libnative_handler_runtime"],
+    target: {
+        host: {
+            rustlibs: [
+                "libnative_thread_abi",
+                "libnative_throwable_print_abi",
+                "libnative_throwable_text_abi",
+            ],
+            shared_libs: ["libnative_throwable_text_host", "libnative_stack_capture"],
+        },
+    },
+}
+
+// Preserve the existing sole Host provider and its original installed SONAME.
+rust_ffi_shared {
+    name: "libnative_java_random_host",
+    stem: "libnative_java_random",
+    defaults: ["native_java_random_owner_defaults"],
+    host_supported: true,
+    device_supported: false,
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_java_random_client",
+    crate_name: "native_java_random_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    rustlibs: ["libnative_java_random_abi", "libnative_handler_runtime"],
+    target: {
+        android: {
+            shared_libs: ["libnative_framework_sdk"],
+        },
+        host: {
+            shared_libs: ["libnative_java_random_host"],
+        },
+    },
+    visibility: [
+        "//libcore:__subpackages__",
+        "//frameworks/base:__subpackages__",
+    ],
+}

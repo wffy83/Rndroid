@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+// Original API 34 declaration, shared with the existing Java/NDK schema.
+// Only the explicitly selected platform wire facet is linked into Framework.
+aidl_interface {
+    name: "native_icancellation_signal_aidl",
+    unstable: true,
+    visibility: ["//frameworks/base:__subpackages__", "//system/tools/aidl/build"],
+    srcs: [":native_icancellation_signal_aidl_sources"],
+    flags: ["--rust-platform-wire"],
+    gen_trace: false,
+    backend: {
+        cpp: { enabled: false },
+        java: { enabled: false },
+        ndk: { enabled: false },
+        rust: {
+            enabled: true,
+            additional_rustlibs: [
+                "libnative_handler_runtime",
+                "libnative_binder_proxy_owner",
+                "libnative_parcel_owner",
+                "libnative_binder_constructor_abi",
+            ],
+        },
+    },
+}

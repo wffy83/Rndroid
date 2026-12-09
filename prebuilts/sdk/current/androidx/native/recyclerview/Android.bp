@@ -1,0 +1,51 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["prebuilts_sdk_license"], }
+
+// Original AndroidX R.styleable and its one-entry NESTED_SCROLLING_ATTRS field.
+genrule {
+    name: "native_androidx_recyclerview_styleable",
+    srcs: ["//packages/apps/Launcher3:Launcher3QuickStep{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["native_androidx_recyclerview_styleable.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) --r-source androidx/recyclerview/R.java --array=RecyclerView --index=RecyclerView_layoutManager --index=RecyclerView_android_clipToPadding --index=RecyclerView_android_descendantFocusability --index=RecyclerView_fastScrollEnabled" +
+        " && printf '%s\\n' 'pub const NESTED_SCROLLING_ATTRS: [u32; 1] = [native_system_resources_client::styleables::NESTEDSCROLLINGENABLED];' >> $(out)",
+}
+
+// Original APP library; no separate installed artifact.
+rust_library_rlib {
+    name: "libnative_androidx_recyclerview",
+    crate_name: "native_androidx_recyclerview",
+    srcs: ["src/lib.rs", ":native_androidx_recyclerview_styleable"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16",
+        "libonce_cell",
+        "libnative_accessibility_manager_client",
+        "libnative_androidx_collection",
+        "libnative_androidx_core",
+        "libnative_androidx_poolingcontainer",
+        "libnative_application_abi",
+        "libnative_array_list_client",
+        "libnative_binder_failure_sdk",
+        "libnative_canvas_sdk",
+        "libnative_database_observable_client",
+        "libnative_edge_effect_client",
+        "libnative_handler_runtime",
+        "libnative_java_math_sdk",
+        "libnative_log_output_sdk",
+        "libnative_over_scroller_client",
+        "libnative_sparse_int_array_client",
+        "libnative_system_resources_client",
+        "libnative_system_time_client",
+        "libnative_throwable_sdk",
+        "libnative_trace_client",
+        "libnative_view_client",
+        "libnative_view_configuration_client",
+        "libnative_weak_hash_map_client",
+    ],
+    visibility: ["//visibility:public"],
+}

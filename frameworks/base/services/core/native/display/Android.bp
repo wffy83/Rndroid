@@ -1,0 +1,68 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// WMS consumes only ColorDisplay's original LocalService ABI, never the DMS service state.
+
+cc_library_static {
+    name: "libnative_display_bridge",
+    srcs: ["src/hdr_listener.cpp", "src/power_trace.cpp"],
+    cpp_std: "c++17",
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+    shared_libs: ["libbinder", "libbinder_ndk", "libcutils", "libgui", "libstatslog", "libutils"],
+    visibility: ["//frameworks/base/services/core/native/system_server"],
+}
+
+// Original display.feature provider: a DeviceConfig reference, no copied config/cache owner.
+
+genrule {
+    name: "native_display_config_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["display_config_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "config_defaultDisplayDefaultColorMode config_minimumBrightnessCurveLux config_minimumBrightnessCurveNits " +
+        "config_stableDeviceDisplayWidth config_stableDeviceDisplayHeight " +
+        "config_supportsConcurrentInternalDisplays config_deviceStatesOnWhichToWakeUp config_deviceStatesOnWhichToSleep " +
+        "config_defaultUiModeType config_screenBrightnessSettingDefaultFloat config_screenBrightnessSettingDefault " +
+        "config_screenBrightnessSettingMinimumFloat config_screenBrightnessSettingMaximumFloat " +
+        "config_screenBrightnessSettingMinimum config_screenBrightnessSettingMaximum " +
+        "config_screenBrightnessNits config_screenBrightnessBacklight " +
+        "config_screenBrightnessMinimumDimAmountFloat config_skipScreenOnBrightnessRamp " +
+        "config_allowAutoBrightnessWhileDozing config_persistBrightnessNitsForDefaultDisplay " +
+        "config_displayWhiteBalanceAvailable " +
+        "config_displayWhiteBalanceBrightnessSensorRate config_displayWhiteBalanceBrightnessFilterHorizon " +
+        "config_displayWhiteBalanceBrightnessFilterIntercept config_displayWhiteBalanceColorTemperatureSensorName " +
+        "config_displayWhiteBalanceColorTemperatureSensorRate config_enableIdleScreenBrightnessMode " +
+        "config_autoBrightnessDisplayValuesNitsIdle config_autoBrightnessLevelsIdle config_autoBrightnessLcdBacklightValues " +
+        "config_autoBrightnessAdjustmentMaxGamma config_autoBrightnessShortTermModelTimeout " +
+        "config_autoBrightnessLightSensorRate config_autoBrightnessInitialLightSensorRate config_lightSensorWarmupTime " +
+        "config_autoBrightnessBrighteningLightDebounce config_autoBrightnessDarkeningLightDebounce " +
+        "config_autoBrightnessResetAmbientLuxAfterWarmUp config_screenAutoBrightnessDozeScaleFactor " +
+        "config_animateScreenLights config_displayBlanksAfterDoze config_displayBrightnessBucketsInDoze " +
+        "config_brightness_ramp_rate_fast config_brightness_ramp_rate_slow config_displayLightSensorType " +
+        "config_screenThresholdLevels config_screenBrighteningThresholds config_screenDarkeningThresholds " +
+        "config_ambientThresholdLevels config_ambientBrighteningThresholds config_ambientDarkeningThresholds " +
+        "config_autoBrightnessDisplayValuesNits config_autoBrightnessLevels config_automatic_brightness_available " +
+        "config_defaultPeakRefreshRate config_defaultRefreshRate config_defaultRefreshRateInHbmHdr " +
+        "config_defaultRefreshRateInHbmSunlight config_defaultRefreshRateInZone config_fixedRefreshRateInHighZone " +
+        "config_brightnessThresholdsOfPeakRefreshRate config_ambientThresholdsOfPeakRefreshRate " +
+        "config_highDisplayBrightnessThresholdsOfFixedRefreshRate config_highAmbientBrightnessThresholdsOfFixedRefreshRate " +
+        "config_ignoreUdfpsVote config_enableWifiDisplay",
+}
+
+genrule {
+    name: "native_display_device_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["display_device_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "config_mainBuiltInDisplayIsRound config_localDisplaysMirrorContent config_localPrivateDisplayPorts " +
+        "display_manager_built_in_display_name display_manager_hdmi_display_name",
+}

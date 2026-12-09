@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// android.os.GraphicsEnvironment belongs to the existing framework product, not a new DSO.
+
+// Narrow replacement of GraphicsEnvironment's original JNI call.
+// This archive is collected into the existing framework shared product.
+cc_library_static {
+    name: "libnative_graphics_environment_bridge",
+    srcs: ["activity_launch.cpp"],
+    shared_libs: ["libgraphicsenv"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

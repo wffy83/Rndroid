@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// Original frameworks/libs/net LocationPermissionChecker owner. ConnectivityService retains
+// this object; Context/AppOps remain with their existing shared framework owners.
+rust_library_rlib {
+    name: "libnative_location_permission_checker",
+    crate_name: "native_location_permission_checker",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "30",
+    apex_available: ["//apex_available:platform", "com.android.tethering"],
+    rustlibs: ["libnative_context_sdk"],
+    visibility: ["//frameworks/base/core/native/framework:__pkg__"],
+}

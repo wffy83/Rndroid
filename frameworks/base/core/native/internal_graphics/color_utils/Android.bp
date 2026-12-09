@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+rust_library_rlib {
+    name: "libnative_internal_graphics_color_utils",
+    crate_name: "native_internal_graphics_color_utils",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_internal_graphics_cam"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

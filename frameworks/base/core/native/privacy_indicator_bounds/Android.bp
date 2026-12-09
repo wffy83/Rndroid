@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// android.view.PrivacyIndicatorBounds value owner, used by DisplayContent's
+// original no-argument field initializer.
+rust_library_rlib {
+    name: "libnative_privacy_indicator_bounds",
+    crate_name: "native_privacy_indicator_bounds",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16","libnative_rect", "libbinder_rs", "libnative_binder_death",
+        "libnative_binder_failure_sdk", "libnative_handler_runtime", "libnative_throwable_sdk"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

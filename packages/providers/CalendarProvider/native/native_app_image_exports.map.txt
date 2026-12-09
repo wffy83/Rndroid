@@ -1,0 +1,7 @@
+{
+    global:
+        native_calendar_provider_instantiate_provider_v2;
+        native_calendar_provider_instantiate_receiver_v2;
+    local:
+        *;
+};

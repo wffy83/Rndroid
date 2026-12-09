@@ -1,0 +1,371 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["packages_inputmethods_LatinIME_license"],
+}
+
+python_binary_host {
+    name: "native_latinime_artifact_metadata_generator",
+    main: "tools/generate_artifact_metadata.py",
+    srcs: ["tools/generate_artifact_metadata.py"],
+}
+
+genrule {
+    name: "native_latinime_artifact_metadata_x86_64",
+    srcs: ["image_identity_x86_64.json",
+        "//packages/inputmethods/LatinIME/java:LatinIME{.export-package.apk}"],
+    tools: ["aapt2", "native_latinime_artifact_metadata_generator"],
+    out: ["native_latinime_artifact_metadata.rs"],
+    cmd: "$(location native_latinime_artifact_metadata_generator)" +
+        " --identity $(location image_identity_x86_64.json)" +
+        " --apk $(location //packages/inputmethods/LatinIME/java:LatinIME{.export-package.apk})" +
+        " --aapt2 $(location aapt2) --out $(out)",
+}
+
+genrule {
+    name: "native_latinime_artifact_metadata_arm64",
+    srcs: [
+        "image_identity_arm64.json",
+        "//packages/inputmethods/LatinIME/java:LatinIME{.export-package.apk}",
+    ],
+    tools: [
+        "aapt2",
+        "native_latinime_artifact_metadata_generator",
+    ],
+    out: ["native_latinime_artifact_metadata.rs"],
+    cmd: "$(location native_latinime_artifact_metadata_generator)" +
+        " --identity $(location image_identity_arm64.json)" +
+        " --apk $(location //packages/inputmethods/LatinIME/java:LatinIME{.export-package.apk})" +
+        " --aapt2 $(location aapt2) --out $(out)",
+}
+
+// Same aapt R values as the installed original resource package, not runtime
+// getIdentifier guesses or a private resource table in the APP.
+genrule {
+    name: "native_latinime_resource_ids",
+    srcs: ["//packages/inputmethods/LatinIME/java:LatinIME{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["native_latinime_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--r-source com/android/inputmethod/latin/R.java auto_correction_threshold_mode_index_off " +
+        "predefined_layouts predefined_layout_display_names subtype_locale_displayed_in_root_locale " +
+        "subtype_locale_exception_keys locale_and_extra_value_to_keyboard_layout_set_map subtype_generic " +
+        "config_delay_in_milliseconds_to_update_suggestions config_delay_in_milliseconds_to_update_shift_state config_use_fullscreen_mode " +
+        "symbols_preceded_by_space symbols_followed_by_space symbols_clustering_together " +
+        "symbols_word_connectors symbols_word_separators symbols_sentence_terminators " +
+        "sentence_separator abbreviation_marker current_language_has_spaces suggested_punctuations " +
+        "auto_correction_threshold_values voice_mode_main " +
+        "config_delay_in_milliseconds_to_update_old_suggestions config_default_vibration_enabled " +
+        "config_default_sound_enabled config_default_key_preview_popup config_enable_show_key_preview_popup_option " +
+        "config_block_potentially_offensive auto_correction_threshold_mode_index_modest " +
+        "config_default_next_word_prediction config_double_space_period_timeout config_screen_metrics " +
+        "config_default_longpress_key_timeout keypress_vibration_durations keypress_volumes " +
+        "config_key_preview_linger_timeout plausibility_threshold config_gesture_input_enabled_by_build_config " +
+        "keyboard_switcher_emoji keyboard_switcher_symbols_shifted " +
+        "config_key_preview_show_up_duration config_key_preview_dismiss_duration " +
+        "config_key_preview_show_up_start_scale config_key_preview_dismiss_end_scale " +
+        "predefined_subtypes subtype_no_language subtype_no_language_qwerty subtype_emoji ic_ime_switcher_dark " +
+        "dictionary_pack_client_id dictionary_pack_metadata_uri default_metadata_uri " +
+        "keyboard_theme_ids KeyboardTheme_ICS KeyboardTheme_KLP KeyboardTheme_LXX_Light KeyboardTheme_LXX_Dark " +
+        "keyboard_layout_set_qwerty keyboard_heights config_default_keyboard_height config_min_keyboard_height config_max_keyboard_height " +
+        "--resource=styleable/KeyboardLayoutSet_Element=KEYBOARD_LAYOUT_SET_ELEMENT " +
+        "--resource=styleable/KeyboardLayoutSet_Element_elementName=ELEMENT_NAME " +
+        "--resource=styleable/KeyboardLayoutSet_Element_elementKeyboard=ELEMENT_KEYBOARD " +
+        "--resource=styleable/KeyboardLayoutSet_Element_enableProximityCharsCorrection=ELEMENT_PROXIMITY " +
+        "--resource=styleable/KeyboardLayoutSet_Element_supportsSplitLayout=ELEMENT_SPLIT_LAYOUT " +
+        "--resource=styleable/KeyboardLayoutSet_Element_allowRedundantMoreKeys=ELEMENT_REDUNDANT_MORE_KEYS " +
+        "--resource=styleable/KeyboardLayoutSet_Feature=KEYBOARD_LAYOUT_SET_FEATURE " +
+        "--resource=styleable/KeyboardLayoutSet_Feature_supportedScript=FEATURE_SCRIPT " +
+        "--layout=native_input_view=INPUT_VIEW --id=main_keyboard_frame=MAIN_KEYBOARD_FRAME " +
+        "--layout=emoji_palettes_view=EMOJI_PALETTES_LAYOUT --id=keyboard_view=KEYBOARD_VIEW " +
+        "--id=suggestion_strip_view=SUGGESTION_STRIP_VIEW " +
+        "--layout=suggestions_strip=SUGGESTIONS_STRIP_LAYOUT " +
+        "--id=suggestions_strip=SUGGESTIONS_STRIP --id=important_notice_strip=IMPORTANT_NOTICE_STRIP " +
+        "--id=suggestions_strip_voice_key=SUGGESTIONS_STRIP_VOICE_KEY " +
+        "--resource=attr/suggestionStripViewStyle=SUGGESTION_STRIP_STYLE_ATTR " +
+        "--style=SuggestionStripView=SUGGESTION_STRIP_STYLE " +
+        "--resource=styleable/Keyboard=KB " +
+        "--resource=styleable/Keyboard_themeId=KB_THEME_ID " +
+        "--resource=styleable/Keyboard_keyboardTopPadding=KB_KEYBOARD_TOP_PADDING " +
+        "--resource=styleable/Keyboard_keyboardBottomPadding=KB_KEYBOARD_BOTTOM_PADDING " +
+        "--resource=styleable/Keyboard_keyboardLeftPadding=KB_KEYBOARD_LEFT_PADDING " +
+        "--resource=styleable/Keyboard_keyboardRightPadding=KB_KEYBOARD_RIGHT_PADDING " +
+        "--resource=styleable/Keyboard_rowHeight=KB_ROW_HEIGHT " +
+        "--resource=styleable/Keyboard_horizontalGap=KB_HORIZONTAL_GAP " +
+        "--resource=styleable/Keyboard_verticalGap=KB_VERTICAL_GAP " +
+        "--resource=styleable/Keyboard_moreKeysTemplate=KB_MORE_KEYS_TEMPLATE " +
+        "--resource=styleable/Keyboard_touchPositionCorrectionData=KB_TOUCH_POSITION_CORRECTION_DATA " +
+        "--resource=styleable/Keyboard_iconShiftKey=KB_ICON_SHIFT_KEY " +
+        "--resource=styleable/Keyboard_iconDeleteKey=KB_ICON_DELETE_KEY " +
+        "--resource=styleable/Keyboard_iconSettingsKey=KB_ICON_SETTINGS_KEY " +
+        "--resource=styleable/Keyboard_iconSpaceKey=KB_ICON_SPACE_KEY " +
+        "--resource=styleable/Keyboard_iconEnterKey=KB_ICON_ENTER_KEY " +
+        "--resource=styleable/Keyboard_iconGoKey=KB_ICON_GO_KEY " +
+        "--resource=styleable/Keyboard_iconSearchKey=KB_ICON_SEARCH_KEY " +
+        "--resource=styleable/Keyboard_iconSendKey=KB_ICON_SEND_KEY " +
+        "--resource=styleable/Keyboard_iconNextKey=KB_ICON_NEXT_KEY " +
+        "--resource=styleable/Keyboard_iconDoneKey=KB_ICON_DONE_KEY " +
+        "--resource=styleable/Keyboard_iconPreviousKey=KB_ICON_PREVIOUS_KEY " +
+        "--resource=styleable/Keyboard_iconTabKey=KB_ICON_TAB_KEY " +
+        "--resource=styleable/Keyboard_iconShortcutKey=KB_ICON_SHORTCUT_KEY " +
+        "--resource=styleable/Keyboard_iconSpaceKeyForNumberLayout=KB_ICON_SPACE_KEY_FOR_NUMBER_LAYOUT " +
+        "--resource=styleable/Keyboard_iconShiftKeyShifted=KB_ICON_SHIFT_KEY_SHIFTED " +
+        "--resource=styleable/Keyboard_iconShortcutKeyDisabled=KB_ICON_SHORTCUT_KEY_DISABLED " +
+        "--resource=styleable/Keyboard_iconLanguageSwitchKey=KB_ICON_LANGUAGE_SWITCH_KEY " +
+        "--resource=styleable/Keyboard_iconZwnjKey=KB_ICON_ZWNJ_KEY " +
+        "--resource=styleable/Keyboard_iconZwjKey=KB_ICON_ZWJ_KEY " +
+        "--resource=styleable/Keyboard_iconImeKey=KB_ICON_IME_KEY " +
+        "--resource=styleable/Keyboard_iconEmojiActionKey=KB_ICON_EMOJI_ACTION_KEY " +
+        "--resource=styleable/Keyboard_iconEmojiNormalKey=KB_ICON_EMOJI_NORMAL_KEY " +
+        "--resource=styleable/Keyboard_Key=KEY " +
+        "--resource=styleable/Keyboard_Key_keySpec=KEY_KEY_SPEC " +
+        "--resource=styleable/Keyboard_Key_keyStyle=KEY_KEY_STYLE " +
+        "--resource=styleable/Keyboard_Key_keyWidth=KEY_KEY_WIDTH " +
+        "--resource=styleable/Keyboard_Key_keyXPos=KEY_KEY_XPOS " +
+        "--resource=styleable/Keyboard_Key_keyLabelFlags=KEY_KEY_LABEL_FLAGS " +
+        "--resource=styleable/Keyboard_Key_backgroundType=KEY_BACKGROUND_TYPE " +
+        "--resource=styleable/Keyboard_Key_keyActionFlags=KEY_KEY_ACTION_FLAGS " +
+        "--resource=styleable/Keyboard_Key_keyHintLabel=KEY_KEY_HINT_LABEL " +
+        "--resource=styleable/Keyboard_Key_moreKeys=KEY_MORE_KEYS " +
+        "--resource=styleable/Keyboard_Key_additionalMoreKeys=KEY_ADDITIONAL_MORE_KEYS " +
+        "--resource=styleable/Keyboard_Key_keyIconDisabled=KEY_KEY_ICON_DISABLED " +
+        "--resource=styleable/Keyboard_Key_altCode=KEY_ALT_CODE " +
+        "--resource=styleable/Keyboard_Key_visualInsetsLeft=KEY_VISUAL_INSETS_LEFT " +
+        "--resource=styleable/Keyboard_Key_visualInsetsRight=KEY_VISUAL_INSETS_RIGHT " +
+        "--resource=styleable/Keyboard_Key_maxMoreKeysColumn=KEY_MAX_MORE_KEYS_COLUMN " +
+        "--resource=styleable/Keyboard_Include=INCLUDE " +
+        "--resource=styleable/Keyboard_Include_keyboardLayout=INCLUDE_KEYBOARD_LAYOUT " +
+        "--resource=styleable/Keyboard_Case=CASE " +
+        "--resource=styleable/Keyboard_Case_keyboardLayoutSet=CASE_KEYBOARD_LAYOUT_SET " +
+        "--resource=styleable/Keyboard_Case_keyboardLayoutSetElement=CASE_KEYBOARD_LAYOUT_SET_ELEMENT " +
+        "--resource=styleable/Keyboard_Case_keyboardTheme=CASE_KEYBOARD_THEME " +
+        "--resource=styleable/Keyboard_Case_mode=CASE_MODE " +
+        "--resource=styleable/Keyboard_Case_navigateNext=CASE_NAVIGATE_NEXT " +
+        "--resource=styleable/Keyboard_Case_navigatePrevious=CASE_NAVIGATE_PREVIOUS " +
+        "--resource=styleable/Keyboard_Case_passwordInput=CASE_PASSWORD_INPUT " +
+        "--resource=styleable/Keyboard_Case_clobberSettingsKey=CASE_CLOBBER_SETTINGS_KEY " +
+        "--resource=styleable/Keyboard_Case_hasShortcutKey=CASE_HAS_SHORTCUT_KEY " +
+        "--resource=styleable/Keyboard_Case_languageSwitchKeyEnabled=CASE_LANGUAGE_SWITCH_KEY_ENABLED " +
+        "--resource=styleable/Keyboard_Case_isMultiLine=CASE_IS_MULTI_LINE " +
+        "--resource=styleable/Keyboard_Case_imeAction=CASE_IME_ACTION " +
+        "--resource=styleable/Keyboard_Case_isIconDefined=CASE_IS_ICON_DEFINED " +
+        "--resource=styleable/Keyboard_Case_localeCode=CASE_LOCALE_CODE " +
+        "--resource=styleable/Keyboard_Case_languageCode=CASE_LANGUAGE_CODE " +
+        "--resource=styleable/Keyboard_Case_countryCode=CASE_COUNTRY_CODE " +
+        "--resource=styleable/Keyboard_Case_isSplitLayout=CASE_IS_SPLIT_LAYOUT " +
+        "--resource=styleable/Keyboard_KeyStyle=STYLE " +
+        "--resource=styleable/Keyboard_KeyStyle_styleName=STYLE_STYLE_NAME " +
+        "--resource=styleable/Keyboard_KeyStyle_parentStyle=STYLE_PARENT_STYLE " +
+        "--resource=styleable/Keyboard_GridRows=GRID " +
+        "--resource=styleable/Keyboard_GridRows_codesArray=GRID_CODES " +
+        "--resource=styleable/Keyboard_GridRows_textsArray=GRID_TEXTS " +
+        "--resource=attr/keyboardStyle=KEYBOARD_STYLE_ATTR " +
+        "--style=Keyboard=KEYBOARD_STYLE " +
+        "--resource=attr/keyboardViewStyle=KEYBOARD_VIEW_STYLE_ATTR " +
+        "--style=KeyboardView=KEYBOARD_VIEW_STYLE " +
+        "--resource=styleable/KeyboardView=KB_VIEW " +
+        "--resource=styleable/KeyboardView_keyBackground=KB_VIEW_KEY_BACKGROUND " +
+        "--resource=styleable/KeyboardView_functionalKeyBackground=KB_VIEW_FUNCTIONAL_BACKGROUND " +
+        "--resource=styleable/KeyboardView_spacebarBackground=KB_VIEW_SPACEBAR_BACKGROUND " +
+        "--resource=styleable/KeyboardView_spacebarIconWidthRatio=KB_VIEW_SPACEBAR_ICON_WIDTH_RATIO " +
+        "--resource=styleable/KeyboardView_keyHintLetterPadding=KB_VIEW_HINT_PADDING " +
+        "--resource=styleable/KeyboardView_keyShiftedLetterHintPadding=KB_VIEW_SHIFTED_HINT_PADDING " +
+        "--resource=styleable/KeyboardView_keyPopupHintLetter=KB_VIEW_POPUP_HINT " +
+        "--resource=styleable/KeyboardView_keyPopupHintLetterPadding=KB_VIEW_POPUP_HINT_PADDING " +
+        "--resource=styleable/KeyboardView_keyTextShadowRadius=KB_VIEW_TEXT_SHADOW_RADIUS " +
+        "--resource=styleable/Keyboard_Key_keyTypeface=KEY_TYPEFACE " +
+        "--resource=styleable/Keyboard_Key_keyLetterSize=KEY_LETTER_SIZE " +
+        "--resource=styleable/Keyboard_Key_keyLabelSize=KEY_LABEL_SIZE " +
+        "--resource=styleable/Keyboard_Key_keyLargeLetterRatio=KEY_LARGE_LETTER_SIZE " +
+        "--resource=styleable/Keyboard_Key_keyHintLetterRatio=KEY_HINT_LETTER_SIZE " +
+        "--resource=styleable/Keyboard_Key_keyHintLabelRatio=KEY_HINT_LABEL_SIZE " +
+        "--resource=styleable/Keyboard_Key_keyShiftedLetterHintRatio=KEY_SHIFTED_HINT_SIZE " +
+        "--resource=styleable/Keyboard_Key_keyTextColor=KEY_TEXT_COLOR " +
+        "--resource=styleable/Keyboard_Key_keyTextShadowColor=KEY_SHADOW_COLOR " +
+        "--resource=styleable/Keyboard_Key_keyTextInactivatedColor=KEY_INACTIVATED_COLOR " +
+        "--resource=styleable/Keyboard_Key_functionalTextColor=KEY_FUNCTIONAL_COLOR " +
+        "--resource=styleable/Keyboard_Key_keyHintLetterColor=KEY_HINT_LETTER_COLOR " +
+        "--resource=styleable/Keyboard_Key_keyHintLabelColor=KEY_HINT_LABEL_COLOR " +
+        "--resource=styleable/Keyboard_Key_keyShiftedLetterHintActivatedColor=KEY_SHIFTED_HINT_ACTIVE_COLOR " +
+        "--resource=styleable/Keyboard_Key_keyShiftedLetterHintInactivatedColor=KEY_SHIFTED_HINT_INACTIVE_COLOR " +
+        "--resource=styleable/Keyboard_Key_keyLabelOffCenterRatio=KEY_LABEL_OFFSET " +
+        "--resource=styleable/Keyboard_Key_keyHintLabelOffCenterRatio=KEY_HINT_LABEL_OFFSET " +
+        "--resource=styleable/Keyboard_Key_keyHintLabelVerticalAdjustment=KEY_HINT_VERTICAL_ADJUSTMENT",
+}
+
+genrule {
+    name: "native_latinime_keyboard_texts",
+    srcs: ["//packages/inputmethods/LatinIME/tools/make-keyboard-text:keyboard_text_xml"],
+    tool_files: ["tools/generate_keyboard_texts.py"],
+    out: ["native_latinime_keyboard_texts.rs"],
+    cmd: "python3 $(location tools/generate_keyboard_texts.py) $(out) $(in)",
+}
+
+// Original AndroidX marker from this same merged APK, not a hard-coded resource ID.
+genrule {
+    name: "native_latinime_startup_resource_ids",
+    srcs: ["//packages/inputmethods/LatinIME/java:LatinIME{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["native_latinime_startup_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--r-source androidx/startup/R.java androidx_startup",
+}
+
+// The admitted LatinIME constructor/onCreate consumer is compiled once in its
+// original APP image. All Framework values below are stateless SDK capabilities;
+// none of the IMM/Info/Subtype, Configuration or AsyncTask owners is copied here.
+rust_ffi_static {
+    name: "libnative_latinime_image_runtime",
+    native_android_size_opt: true,
+    crate_name: "native_latinime_image_runtime",
+    srcs: ["src/image.rs", ":native_latinime_resource_ids", ":native_latinime_startup_resource_ids",
+        ":native_latinime_keyboard_texts"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_androidx_startup_runtime",
+        "libnative_application_abi",
+        "libnative_configuration_client",
+        "libnative_application_client",
+        "libnative_async_task_executor",
+        "libnative_canvas_sdk",
+        "libnative_canvas_sdk_abi",
+        "libnative_content_provider_abi",
+        "libnative_content_provider_client",
+        "libnative_content_provider_image_abi",
+        "libnative_content_resolver_sdk",
+        "libnative_content_values_abi",
+        "libnative_content_values_client",
+        "libnative_context_content_sdk",
+        "libnative_context_sdk",
+        "libnative_context_theme_wrapper_sdk",
+        "libnative_database_cursor_client",
+        "libnative_drawable_client",
+        "libnative_frame_layout_client",
+        "libnative_file_path_client",
+        "libnative_build_time",
+        "libnative_build_version",
+        "libnative_count_down_latch_client",
+        "libnative_float_parse_client",
+        "libnative_handler_runtime",
+        "libnative_image_view_client",
+        "libnative_graphics_paint_client",
+        "libnative_initialize_sdk_client",
+        "libnative_input_method_info_client",
+        "libnative_input_method_manager_client",
+        "libnative_input_method_service_client",
+        "libnative_input_method_subtype_client",
+        "libnative_integer_client",
+        "libnative_locale_client",
+        "libnative_linear_layout_client",
+        "libnative_log_output_sdk",
+        "libnative_key_event_client",
+        "libnative_layout_inflater_client",
+        "libnative_message_client",
+        "libnative_motion_event_client",
+        "libnative_view_client",
+        "libnative_typeface_client",
+        "libnative_process_signal_client",
+        "libnative_regex_client",
+        "libnative_relative_layout_client",
+        "libnative_service_context_client",
+        "libnative_settings_app_sdk",
+        "libnative_shared_preferences_client",
+        "libnative_sqlite_runtime_client",
+        "libnative_string_case_client",
+        "libnative_system_resources_client",
+        "libnative_system_properties_read_sdk",
+        "libnative_system_time_client",
+        "libnative_thread_abi",
+        "libnative_thread_client",
+        "libnative_thread_pool_executor_client",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_sdk",
+        "libnative_throwable_text_abi",
+        "libnative_uri_client",
+        "libparking_lot",
+        "libonce_cell",
+    ],
+    compile_multilib: "64",
+    arch: {
+        arm: { enabled: false },
+        x86: { enabled: false },
+        riscv64: { enabled: false },
+    },
+    visibility: [":__pkg__"],
+}
+
+cc_library_shared {
+    defaults: [
+        "native-core-locale-cc-link-defaults",
+        "native-core-thread-cc-link-defaults",
+        "native-core-future-task-cc-link-defaults",
+        "native-core-thread-pool-cc-link-defaults",
+    ],
+    // One platform compilation against the same Framework/CoreOj SDK as the
+    // Native APP host. Android.mk installs this exact output at the original
+    // product APP image path; installation does not build a product VNDK copy.
+    name: "libnative_latinime_image_platform",
+    version_script: "native_app_image_exports.map.txt",
+    stem: "libnative_latinime_image",
+    whole_static_libs: ["libnative_latinime_image_runtime"],
+    // This image contains Rust APP code and calls platform owners through their C SDK.
+    // Private native dependencies are resolved by those original shared providers.
+    // No C++ ABI is used by the APP; do not add the default libc++ DT_NEEDED root.
+    stl: "none",
+    shared_libs: [
+        "libbinder_ndk",
+        "libjni_latinime",
+        "liblog",
+        "libnative_platform_string",
+        "libnative_stack_capture",
+        "libnative_process_signal",
+        "libnative_framework_sdk",
+    ],
+    ldflags: [
+        "-Wl,-z,defs",
+        "-Wl,--error-limit=0",
+        "-Wl,-u,native_latinime_instantiate_service_v2",
+        "-Wl,-u,native_latinime_instantiate_provider_v2",
+        "-Wl,-u,native_latinime_instantiate_application_v2",
+        "-Wl,-u,native_latinime_instantiate_receiver_v2",
+    ],
+    compile_multilib: "64",
+    arch: {
+        x86_64: {
+            ldflags: ["-Wl,--build-id=0x11247203cb62f6f698eb3d914b02646e26df3a66124a1649f1000b2be7c7c5da"],
+        },
+        arm64: {
+            ldflags: ["-Wl,--build-id=0xb384ea9b7d209cee30b2a9001a4b39c5c69a7fe55ed882838c591a5f0d723977"],
+        },
+        arm: {
+            enabled: false,
+        },
+        x86: {
+            enabled: false,
+        },
+        riscv64: {
+            enabled: false,
+        },
+    },
+    installable: false,
+}
+
+// cc installable:false deliberately hides the producer from Make. Export its
+// actual single OutputFiles("") result through the standard file module instead;
+// this node only copies bytes and does not install another APP image. The
+// Android.mk installer below owns the original product path.
+prebuilt_etc {
+    name: "native_latinime_platform_image_output",
+    src: ":libnative_latinime_image_platform",
+    filename: "libnative_latinime_image.so",
+    installable: false,
+    compile_multilib: "64",
+    arch: {
+        arm: { enabled: false },
+        x86: { enabled: false },
+        riscv64: { enabled: false },
+    },
+}

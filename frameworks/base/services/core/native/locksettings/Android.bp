@@ -1,0 +1,107 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+aidl_interface {
+    name: "native_lock_settings_aidl",
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: [
+        // LockscreenCredential.aidl is an import-only declaration. Its
+        // zeroizing parcel implementation comes from the Rust dependency.
+        "aidl/com/android/server/locksettings/nativeowner/INativeLockSettings.aidl",
+        "aidl/com/android/server/locksettings/nativeowner/NativeCredentialCheckResult.aidl",
+        ":native_check_credential_progress_source",
+    ],
+    imports: ["native_strong_auth_tracker_aidl"],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+            device_rlib_only: true,
+            additional_rustlibs: ["libnative_lock_settings_internal_client"],
+        },
+    },
+}
+
+// Original SyntheticPasswordCrypto / SP800Derive algorithms reuse the platform crypto engine.
+cc_library_static {
+    name: "libnative_locksettings_synthetic_password_crypto",
+    srcs: ["synthetic_password_crypto_bridge.cpp"],
+    cpp_std: "c++17",
+    shared_libs: ["libcrypto", "libhidlbase", "libutils"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    visibility: [":__pkg__", "//frameworks/base/services/core/native/system_server"],
+}
+
+rust_test {
+    name: "native_locksettings_synthetic_password_tests",
+    crate_name: "native_locksettings_synthetic_password_tests",
+    srcs: ["src/synthetic_password_crypto.rs"],
+    edition: "2021",
+    compile_multilib: "64",
+    static_libs: ["libnative_locksettings_synthetic_password_crypto"],
+    shared_libs: ["libcrypto", "libhidlbase", "libutils", "libc++"],
+    test_suites: ["device-tests"],
+}
+
+rust_test_host {
+    name: "native_locksettings_credential_response_host_tests",
+    srcs: ["src/credential_response.rs"],
+    edition: "2021",
+    test_suites: ["general-tests"],
+}
+
+// Stateless original Binder client. No LockSettings/storage authority is copied to consumers.
+rust_library_rlib {
+    name: "libnative_locksettings_client",
+    crate_name: "native_locksettings_client",
+    srcs: ["src/binder_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+    rustlibs: [
+        "libbinder_rs",
+        "native_lock_settings_aidl-rust",
+        "native_strong_auth_tracker_aidl-rust",
+        "libnative_lock_settings_internal_client",
+        "libnative_framework_binder_client",
+        "libnative_context_abi",
+        "libnative_binder_death",
+        "libnative_framework_service_manager_client",
+        "libnative_handler_runtime",
+    ],
+
+    target: {
+        android: {
+            dylibs: [],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_binder_death",
+                "libnative_framework_binder_client",
+                "libnative_context_abi",
+                "libnative_framework_service_manager_client",
+            ],
+        },
+    },
+}

@@ -1,0 +1,14 @@
+{
+    global:
+        native_framework_assets_*;
+        native_resource_manager_*;
+        native_framework_resources_*;
+        native_package_resources_*;
+        native_resource_theme_*;
+        native_system_theme_*;
+        native_apk_assets_*;
+        native_compiled_xml_*;
+        native_xml_block_*;
+    local:
+        *;
+};

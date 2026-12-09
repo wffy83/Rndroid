@@ -1,0 +1,13 @@
+{
+  "name": "com.android.tethering",
+
+  // Original Native jar Roots are installed and loaded by the platform product.
+  // service-connectivity's replacement JNI calls retain this mature APEX owner.
+  // Unlike stub-backed libraries, Soong does not add this dependency automatically.
+  // Publish its original SONAME to the existing system require, without a platform copy.
+  "provideNativeLibs": ["libnetworkstats.so"],
+  "requireNativeLibs": [],
+
+  // Placeholder module version is replaced by the original APEX build.
+  "version": 0
+}

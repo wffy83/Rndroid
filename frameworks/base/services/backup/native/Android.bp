@@ -1,0 +1,115 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+cc_library_static {
+    name: "libnative_backup_data_bridge",
+    srcs: ["backup_data_reader_bridge.cpp"],
+    shared_libs: [
+        "libandroidfw",
+        "libcrypto",
+        "liblog",
+        "libutils",
+    ],
+}
+
+// Backup transport is an owner-specific Binder contract.  Generate one Rust backend for the
+// Native system-app transport surface; it is not a second BackupManager or a Java compatibility
+// interface.
+aidl_interface {
+    name: "native_backup_transport_aidl",
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//system/tools/aidl/build",
+    ],
+    unstable: true,
+    local_include_dir: "transport_adapter/aidl",
+    srcs: [
+        "transport_adapter/aidl/com/android/server/backup/nativetransport/*.aidl",
+    ],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: true,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+// BackupManagerService-owned restore and transport state.  The only Package edge is the real
+// post-restore completion endpoint; Package never depends on Backup to complete an install.
+rust_defaults {
+    name: "native_backup_defaults",
+    crate_name: "native_backup",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+
+        "libnative_package_install_effects",
+    ],
+    static_libs: ["libnative_backup_data_bridge"],
+    shared_libs: [
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+            rustlibs: ["libnative_handler_runtime"],
+        },
+
+        host: {
+            rustlibs: ["libnative_handler_runtime"],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_backup",
+    prefer_rlib: false,
+    defaults: ["native_backup_defaults"],
+}
+
+// This is the D03 ActiveServices/Binder adapter used by Backup's real transport connections.
+// It owns neither Package/SystemConfig facts nor an extra executor; both are injected by the
+// eventual Backup system-server composition.
+rust_defaults {
+    name: "native_backup_transport_adapter_defaults",
+    crate_name: "native_backup_transport_adapter",
+    srcs: ["transport_adapter/src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_activity_manager_service",
+        "libnative_async_task_executor",
+        "libnative_backup",
+        "libnative_binder_process",
+        "libnative_intent",
+        "native_backup_transport_aidl-rust",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_backup_transport_adapter",
+    defaults: ["native_backup_transport_adapter_defaults"],
+}

@@ -1,0 +1,35 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["art_license"],
+}
+
+// Original platform string algorithms only. No JNI entry points, objects or VM state.
+cc_library_shared {
+    name: "libnative_platform_string",
+    srcs: ["platform_string.cc"],
+    header_libs: [
+        "libdexfile_all_headers",
+        "art_libartbase_headers",
+    ],
+    shared_libs: [
+        "libbase",
+        "libartbase",
+        "liblog",
+    ],
+    host_supported: true,
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    visibility: ["//visibility:public"],
+    min_sdk_version: "34",
+    apex_available: [
+        "com.android.art",
+        "com.android.art.debug",
+        "//apex_available:platform",
+    ],
+
+}

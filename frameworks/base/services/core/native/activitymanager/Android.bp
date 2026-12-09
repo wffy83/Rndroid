@@ -1,0 +1,774 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original AM MemoryStatUtil is an internal services.jar crate, not another AMS
+// instance or DSO. ATMS's Fg logger is its actual same-product consumer.
+rust_library_rlib {
+    name: "libnative_activity_manager_memory_stat",
+    defaults: ["native-core-shared-libc-rust-representation-defaults"],
+    crate_name: "native_activity_manager_memory_stat",
+    srcs: ["src/memory_stat.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "liblibc",
+        "libonce_cell",
+        "libnative_file_path_client",
+        "libnative_throwable_print_abi",
+    ],
+    dylibs: ["libnative_framework"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// The canonical local source in aidl_compat carries API-34 transaction 13
+// `handleApplicationCrash` with its original unstructured Parcelable. The Rust AIDL backend
+// rejects that Parcelable, so the private generator input below contains only the already
+// generated transactions 1..12. It is not separately published and has no schema, state, or
+// behavior beyond that mechanically retained prefix; the one `activity` Binder's libbinder
+// bridge carries transaction 13.
+aidl_interface {
+    name: "native_activity_manager_compat_aidl",
+    host_supported: true,
+    unstable: true,
+    local_include_dir: "aidl_rust_prefix",
+    srcs: [
+        "aidl_rust_prefix/android/app/IActivityManager.aidl",
+        "aidl_rust_prefix/android/app/IUidObserver.aidl",
+        "aidl_rust_prefix/android/app/IProcessObserver.aidl",
+    ],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+// Native component methods are an extension of the one `activity` Binder. They never alter the
+// frozen IActivityManager transaction prefix consumed by mature C++ platform clients.
+// INativeActivityManager's unstructured Uri argument is implemented by the one
+// Framework component_binder.rs Stub/Bp. Only the remaining original interfaces
+// and structured values below are passed to the Rust AIDL generator.
+aidl_interface {
+    name: "native_activity_manager_component_aidl",
+    unstable: true,
+    local_include_dir: "aidl_component",
+    srcs: [
+        "aidl_component/android/app/nativeactivitymanager/INativePendingIntent.aidl",
+        "aidl_component/android/app/nativeactivitymanager/INativePendingIntentCancelListener.aidl",
+        "aidl_component/android/app/nativeactivitymanager/INativeUserSwitchObserver.aidl",
+        "aidl_component/android/app/nativeactivitymanager/INativeUserSwitchReply.aidl",
+        "aidl_component/android/app/nativeactivitymanager/NativeContentProviderAppProcessHandoff.aidl",
+        "aidl_component/android/app/nativeactivitymanager/NativePendingIntentInfo.aidl",
+        "aidl_component/android/app/nativeactivitymanager/NativePendingIntentItem.aidl",
+        "aidl_component/android/app/nativeactivitymanager/NativePendingIntentOptions.aidl",
+        "aidl_component/android/app/nativeactivitymanager/NativePendingIntentRequest.aidl",
+        "aidl_component/android/app/nativeactivitymanager/NativePendingIntentSendRequest.aidl",
+    ],
+    imports: [
+        "native_strictmode_callback_aidl",
+        "native_application_thread_aidl",
+        "native_content_aidl",
+    ],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+// Owner-specific Parcel carried opaquely through BroadcastQueue for UserController lifecycle
+// actions. It is intentionally separate from the public IActivityManager transaction surface.
+aidl_interface {
+    name: "native_activity_manager_user_broadcast_aidl",
+    unstable: true,
+    local_include_dir: "aidl_broadcast",
+    srcs: [
+        "aidl_broadcast/android/app/nativeactivitymanager/NativeUserLifecycleBroadcastPayload.aidl",
+    ],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+// Narrow encoder/decoder shared only by UserController and receivers of its lifecycle actions.
+rust_library_rlib {
+    name: "libnative_activity_manager_user_broadcast_payload",
+    crate_name: "native_activity_manager_user_broadcast_payload",
+    srcs: ["src/user_lifecycle_broadcast_payload.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "native_activity_manager_user_broadcast_aidl-rust",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+}
+
+rust_defaults {
+    name: "native_activity_manager_runtime_defaults",
+    crate_name: "native_activity_manager_runtime",
+    srcs: [
+        "src/lib.rs",
+        ":native_app_battery_policy_resource_ids",
+    ],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_float_client",
+        "libnative_file_input_stream_sdk",
+        "libnative_buffered_input_stream_sdk",
+        "libnative_file_output_stream_sdk",
+        "libnative_buffered_output_stream_sdk",
+        "libnative_future_task_client",
+        "libnative_thread_pool_executor_client",
+        "native_activity_manager_compat_aidl-rust",
+        "libnative_throwable_text_abi",
+        "libnative_decimal_parse",
+        "libnative_file_input_stream_client",
+
+        "libbinder_rs",
+        "liblibc",
+        "liblog_rust",
+
+        "libnative_file_path_client",
+
+        "libnative_appstate_tracker_client",
+        "libnative_activity_task_manager_internal_client",
+
+        "libnative_fg_thread",
+
+        "libnative_monitor_client",
+
+        "libnative_count_down_latch_client",
+        "libnative_thread_client",
+        "libnative_throwable_print_abi",
+
+        "libnative_package_state",
+        "libnative_service_thread",
+        "libnative_system_config",
+        "libnative_ui_thread",
+        "libnative_user_client",
+
+        "libparking_lot",
+        "libxml_rust",
+    ],
+    shared_libs: ["liblog"],
+    static_libs: [
+        "libnative_activity_manager_event_log_bridge",
+        "libnative_activity_manager_process_kernel_bridge",
+
+    ],
+    target: {
+        android: {
+            srcs: [":native_pre_boot_notification_resource_ids"],
+            rustlibs: [
+                "libnative_string_factory_sdk",
+                "libnative_system_time_client",
+                "libonce_cell",
+                "libnative_intent_sdk",
+                "libnative_object_sdk",
+                "libnative_rescue_party",
+                "libnative_safe_activity_options",
+                "libnative_battery_stats_device_idle",
+
+                "libnative_throwable_sdk",
+
+                "libnative_watchdog",
+
+                "libnative_activity_manager_user_broadcast_payload",
+
+                "libnative_device_config_read",
+                "libnative_device_config_system_server",
+                "libnative_uri_grants_internal_client",
+
+                "libnative_activity_manager_local_client",
+                "libnative_device_config_properties",
+                "libnative_usage_stats_internal_client",
+                "libnative_power_manager_internal_client",
+
+                "libnative_user_broadcast_payload",
+
+            ],
+            static_libs: [
+                "libnative_activity_manager_wtf_diagnostics_bridge",
+                "libnative_low_mem_detector",
+            ],
+            shared_libs: [
+                "libbinder",
+                "liblog",
+                "libc++",
+                "libprocessgroup",
+                "libpsi",
+                "libstatslog",
+                "libutils",
+                "libnative_framework_sdk",
+            ],
+
+            dylibs: ["libnative_framework"],
+        },
+        host: {
+            dylibs: ["libnative_core_oj"],
+            shared_libs: [
+                "libc++",
+                "libutils",
+                "libnative_handler_runtime_owner_host",
+                "libnative_binder_process_bridge_host",
+            ],
+
+            rustlibs: [
+                "libnative_charset_utils",
+                "libnative_key_value_list_parser",
+                "libnative_event_log_client",
+                "libnative_binder_death",
+                "libnative_remote_callback_list",
+                "libnative_fgs_type_policy_client",
+                "libnative_log_output",
+                "libnative_log_wtf",
+                "libnative_atomic_file",
+                "libnative_proto_input",
+                "libnative_appops_framework_metadata_client",
+                "libnative_local_services_client",
+                "libnative_background_thread",
+                "libnative_binder_process",
+                "libnative_dropbox_broadcast_payload",
+                "libnative_file_observer_runtime",
+                "libnative_handler_runtime",
+                "libnative_process_cpu_tracker_client",
+                "libnative_intent",
+                "libnative_user_handle",
+            ],
+        },
+    },
+}
+
+genrule {
+    name: "native_pre_boot_notification_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["pre_boot_notification_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "android_upgrading_notification_title config_tintNotificationActionButtons " +
+        "config_enableNightMode stat_sys_adb system_notification_accent_color " +
+        "console_running_notification_title console_running_notification_message " +
+        "mte_override_notification_title mte_override_notification_message",
+}
+
+genrule {
+    name: "native_app_battery_policy_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["app_battery_policy_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "config_bg_prompt_fgs_with_noti_to_bg_restricted config_bg_prompt_abusive_apps_to_bg_restricted " +
+        "config_bg_current_drain_monitor_enabled " +
+        "config_bg_current_drain_threshold_to_restricted_bucket config_bg_current_drain_threshold_to_bg_restricted " +
+        "config_bg_current_drain_window " +
+        "config_bg_current_drain_high_threshold_to_restricted_bucket config_bg_current_drain_high_threshold_to_bg_restricted " +
+        "config_bg_current_drain_media_playback_min_duration config_bg_current_drain_location_min_duration " +
+        "config_bg_current_drain_event_duration_based_threshold_enabled config_bg_current_drain_auto_restrict_abusive_apps " +
+        "config_bg_current_drain_types_to_restricted_bucket config_bg_current_drain_types_to_bg_restricted " +
+        "config_bg_current_drain_power_components config_bg_current_drain_exempted_types " +
+        "config_bg_current_drain_high_threshold_by_bg_location " +
+        "config_lowMemoryKillerMinFreeKbytesAdjust config_lowMemoryKillerMinFreeKbytesAbsolute " +
+        "config_extraFreeKbytesAdjust config_extraFreeKbytesAbsolute",
+}
+
+cc_library_static {
+    name: "libnative_activity_manager_event_log_bridge",
+    host_supported: true,
+    srcs: ["src/intent_firewall_event_log.cpp"],
+    shared_libs: ["liblog"],
+}
+
+cc_library_static {
+    name: "libnative_activity_manager_wtf_diagnostics_bridge",
+    srcs: ["src/system_server_wtf_diagnostics_bridge.cpp"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+    ],
+    generated_headers: ["statslog.h"],
+    shared_libs: [
+        "liblog",
+        "libstatslog",
+    ],
+}
+
+cc_library_static {
+    name: "libnative_activity_manager_process_kernel_bridge",
+    host_supported: true,
+    srcs: ["src/process_kernel_bridge.cpp"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+    ],
+    target: {
+        android: {
+            srcs: ["src/cached_app_optimizer_bridge.cpp"],
+            static_libs: ["liblmkd_utils"],
+            shared_libs: [
+                "libbase",
+                "libbinder",
+                "libmeminfo",
+                "libprocessgroup",
+            ],
+        },
+    },
+}
+
+// Android-only API-34 Zygote command/exit transport boundary. It deliberately stays out of the
+// host-supported state-machine crate because production authenticates init-owned ABI sockets.
+cc_library_headers {
+    name: "libnative_activity_manager_process_launcher_headers",
+    export_include_dirs: ["include"],
+}
+
+cc_library_static {
+    name: "libnative_activity_manager_process_launcher_bridge",
+    srcs: ["src/process_launcher_bridge.cpp"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+    ],
+    header_libs: ["libnative_activity_manager_process_launcher_headers"],
+    shared_libs: [
+        "libbase",
+        "libc++",
+        "libselinux",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_activity_manager_process_launcher",
+    defaults: ["native-core-shared-libc-rust-representation-defaults"],
+    crate_name: "native_activity_manager_process_launcher",
+    srcs: ["src/process_launcher.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "liblibc",
+        "liblog_rust",
+        "libnative_activity_manager_runtime",
+
+    ],
+    static_libs: ["libnative_activity_manager_process_launcher_bridge"],
+    shared_libs: [
+        "libbase",
+        "libc++",
+        "libselinux",
+    ],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+
+        host: {
+            rustlibs: ["libnative_handler_runtime"],
+        },
+    },
+}
+
+// Original static SettingsToPropertiesMapper gate, separate from AMS class construction.
+rust_library_rlib {
+    name: "libnative_settings_to_properties_native_flags",
+    crate_name: "native_settings_to_properties_native_flags",
+    srcs: ["src/native_flags.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    dylibs: ["libnative_framework"],
+    visibility: ["//frameworks/base/services:__subpackages__"],
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_activity_manager_runtime",
+    target: {
+        android: {
+            rustlibs: ["native_application_thread_aidl-rust"],
+        },
+    },
+    prefer_rlib: false,
+    defaults: [
+        "native_activity_manager_runtime_defaults",
+        "native-core-shared-libc-rust-representation-defaults",
+    ],
+    host_supported: true,
+}
+
+// Consumer-specific local edge. Keeping it out of the AMS runtime avoids the
+// StagingManager -> PackageInstaller -> Package -> ActivityManager dependency cycle.
+rust_library_rlib {
+    name: "libnative_activity_manager_staging_wtf_endpoint",
+    crate_name: "native_activity_manager_staging_wtf_endpoint",
+    srcs: ["src/staging_wtf_endpoint.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_activity_manager_runtime",
+        "libnative_staging_manager",
+    ],
+}
+
+// App-process Framework client for the PendingIntent owner. It reuses the process main Handler,
+// shared Executor contract and the extension on the existing `activity` Binder.
+rust_library_rlib {
+    name: "libnative_pending_intent_client",
+    crate_name: "native_pending_intent_client",
+    srcs: ["src/pending_intent_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_bundle",
+        "libnative_context_abi",
+        "libnative_application_abi",
+        "libnative_binder_death",
+        "libnative_activity_manager_framework_client",
+        "libbinder_rs",
+        "liblog_rust",
+        "libnative_application_thread_client",
+        "libnative_async_task_executor",
+        "libnative_handler_runtime",
+        "libnative_intent",
+        "libnative_compatibility_client",
+        "native_activity_manager_component_aidl-rust",
+        "native_application_thread_aidl-rust",
+
+        "libnative_intent_sdk",
+        "libnative_intent_sdk_owner",
+        "libnative_throwable_sdk",
+    ],
+
+    shared_libs: [
+
+        "libbinder",
+        "libbinder_ndk",
+        "libc++",
+        "libutils",
+    ],
+
+    target: {
+        host: {
+            shared_libs: [
+                "libnative_handler_runtime_owner_host",
+                "libnative_binder_process_bridge_host",
+            ],
+        },
+    },
+
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//packages/modules/Connectivity:__subpackages__",
+    ],
+}
+
+rust_defaults {
+    defaults: ["native-core-thread-rust-link-defaults"],
+    name: "native_activity_manager_service_defaults",
+    crate_name: "native_activity_manager_service",
+    srcs: [
+        "src/binder_service.rs",
+        ":native_core_settings_resource_ids",
+    ],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_future_task_client",
+        "libnative_thread_pool_executor_client",
+        "libnative_file_path_client",
+        "libnative_critical_event_log",
+        "libnative_resource_pressure_util",
+        "libnative_trace_error_logger",
+        "libnative_throwable_print_abi",
+        "native_notification_value_aidl-rust",
+
+        "libnative_decimal_parse",
+
+        "libnative_battery_stats_device_idle",
+
+        "libnative_package_manager_internal_client",
+
+        "libnative_activity_manager_local_client",
+        "libnative_power_manager_internal_client",
+
+        "libnative_uri_grants_internal_client",
+        "libnative_platform_compat_runtime",
+
+        "libnative_stack_traces_dump_helper",
+        "libnative_watchdog",
+        "libonce_cell",
+
+        "libnative_device_identifiers_policy_client",
+        "libnative_device_config_read",
+        "libnative_device_config_system_server",
+
+        "native_strictmode_callback_aidl-rust",
+        "libbinder_rs",
+        "liblibc",
+        "liblog_rust",
+        "libnative_activity_manager_runtime",
+        "libnative_activity_manager_process_launcher",
+        "libnative_activity_task_manager",
+        "libnative_activity_task_manager_internal_client",
+
+        "libnative_backup_ams_agent_adapter",
+
+        "libnative_domain_verification",
+
+        "libparking_lot",
+
+        "libnative_package_installer",
+        "libnative_package_service",
+        "libnative_package_state",
+        "libnative_permission_controller_one_time",
+        "libnative_role_controller_manager",
+        "libnative_storage_process",
+        "libnative_system_config",
+        "libnative_system_service",
+        "libnative_usage_stats_internal_client",
+        "libnative_graphics_fonts_service",
+        "libnative_usage_stats_service",
+        "libnative_thread_client",
+        "libnative_user_client",
+        "native_activity_manager_compat_aidl-rust",
+        "native_application_thread_aidl-rust",
+        "native_backup_agent_aidl-rust",
+        "native_content_aidl-rust",
+
+    ],
+    static_libs: [
+        "libnative_activity_manager_managed_crash_ingress_bridge",
+
+    ],
+    shared_libs: [
+
+        "libbase",
+        "libbinder",
+        "libbinder_ndk",
+        "libc++",
+        "libdebuggerd_client",
+        "liblog",
+
+        "libutils",
+    ],
+
+    target: {
+        android: {
+            dylibs: [
+                "libnative_framework",
+            ],
+            shared_libs: ["libnative_framework_sdk"],
+            rustlibs: [
+                "libnative_network_policy_device_idle",
+                "libnative_timings_trace_and_slog",
+                "libnative_package_watchdog",
+            ],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_key_value_list_parser",
+                "libnative_framework_binder_client",
+                "libnative_activity_manager_framework_client",
+                "libnative_power_manager_interface",
+                "libnative_context_abi",
+                "libnative_package_uid_permission_client",
+                "libnative_log_wtf",
+                "libnative_process_cpu_tracker_client",
+                "libnative_system_properties",
+                "libnative_content_settings_client",
+                "libnative_factory_test",
+                "libnative_framework_binder_dispatch_client",
+                "libnative_log_output",
+                "libnative_binder_death",
+                "libnative_async_task_executor",
+                "libnative_binder_process",
+                "libnative_content_adapter",
+                "libnative_content_runtime",
+                "libnative_handler_runtime",
+                "libnative_application_thread_client",
+                "libnative_intent",
+            ],
+
+            shared_libs: ["libnative_binder_process_bridge_host"],
+        },
+    },
+}
+
+// Original services.jar StackTracesDumpHelper, shared by AMS and WM without
+// introducing WMS -> AMS-runtime or another formatter/Native dump implementation.
+rust_library_rlib {
+    name: "libnative_stack_traces_dump_helper",
+    crate_name: "native_stack_traces_dump_helper",
+    srcs: ["src/stack_traces_dump_helper.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    defaults: [
+        "native-core-thread-rust-link-defaults",
+        "native-core-shared-libc-rust-representation-defaults",
+    ],
+    rustlibs: [
+        "libnative_utf16",
+        "liblibc",
+        "libnative_string_factory_sdk",
+        "libnative_file_path_client",
+        "libnative_thread_client",
+        "libnative_throwable_print_abi",
+        "libonce_cell",
+    ],
+    dylibs: ["libnative_framework"],
+    static_libs: ["libnative_activity_manager_anr_trace_bridge"],
+    shared_libs: ["libbase", "libdebuggerd_client", "liblog", "libutils", "libc++"],
+    visibility: ["//frameworks/base/services:__subpackages__"],
+}
+
+cc_library_static {
+    name: "libnative_activity_manager_anr_trace_bridge",
+    srcs: ["src/anr_trace_bridge.cpp"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+    ],
+    shared_libs: [
+        "libbase",
+        "libdebuggerd_client",
+        "liblog",
+        "libutils",
+    ],
+}
+
+cc_library_static {
+    name: "libnative_activity_manager_binder_extension_bridge",
+    srcs: ["src/binder_extension_bridge.cpp"],
+    shared_libs: ["libbinder_ndk"],
+}
+
+// One API-34 `IActivityManager.handleApplicationCrash` transaction bridge. It wraps the
+// generated Rust prefix in the same published Binder rather than creating a second service.
+cc_library_static {
+    name: "libnative_activity_manager_managed_crash_ingress_bridge",
+    srcs: ["src/managed_crash_ingress_bridge.cpp", "src/hang_shell_bridge.cpp"],
+    // Same non-owning AParcel adapters as the platform Binder dispatch receiver.
+    include_dirs: ["frameworks/native/libs/binder/ndk"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libc++",
+        // Header and link-only view of the existing shared Framework dispatch owner.
+        "libnative_framework_binder_dispatch#1",
+        "libutils",
+    ],
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_activity_manager_service",
+    prefer_rlib: false,
+    defaults: [
+        "native_activity_manager_service_defaults",
+        "native-core-shared-libc-rust-representation-defaults",
+    ],
+}
+
+// P0/P1 clear-data completion checks: exact resolved-user UID payload, one-shot completion,
+// owner-effect barrier, and a fresh Package AppsFilter projection for each completion broadcast.
+rust_test {
+    name: "native_activity_manager_clear_data_device_tests",
+    crate_name: "native_activity_manager_clear_data_device_tests",
+    defaults: ["native_activity_manager_service_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+rust_test_host {
+    name: "native_activity_manager_runtime_host_tests",
+    defaults: ["native_activity_manager_runtime_defaults"],
+    test_suites: ["general-tests"],
+}
+
+rust_test {
+    name: "native_activity_manager_runtime_device_tests",
+    defaults: [
+        "native-core-thread-rust-link-defaults",
+        "native_activity_manager_runtime_defaults",
+    ],
+    rustlibs: ["libnative_runtime_abi"],
+    shared_libs: [],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+// Original CoreSettingsObserver resource, generated from the same framework R.
+genrule {
+    name: "native_core_settings_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["core_settings_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) config_defaultAnalogClockSecondsHandFps",
+}
+
+// Pure API reader; the allocating PendingIntent Framework client above stays in Frame.
+rust_library_rlib {
+    name: "libnative_pending_intent_sdk",
+    crate_name: "native_pending_intent_sdk",
+    srcs: ["src/pending_intent_sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_intent_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

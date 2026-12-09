@@ -1,0 +1,160 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+cc_library_static {
+    name: "libnative_battery_screen_stats",
+    srcs: [
+        "src/screen_stats.cpp",
+        "src/uid_process_state_statslog.cpp",
+    ],
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+    generated_headers: ["statslog.h"],
+    shared_libs: ["libstatslog"],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base/services/core/native/system_server:__pkg__",
+    ],
+}
+
+cc_library_static {
+    name: "libnative_battery_stats_kernel_bridge",
+    srcs: ["src/kernel_stats_bridge.cpp"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+    ],
+    shared_libs: [
+        "android.system.suspend.control.internal-cpp",
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base/services/core/native/system_server:__pkg__",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_battery_stats_device_idle",
+    crate_name: "native_battery_stats_device_idle",
+    srcs: [
+        "src/lib.rs",
+        ":native_battery_stats_resource_ids",
+    ],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+
+        "libnative_file_path_client",
+
+        "libnative_settings_client",
+        "libnative_device_config_read",
+        "libnative_device_config_system_server",
+        "libnative_device_config_properties",
+
+        "libnative_calendar_client",
+
+        "libbinder_rs",
+
+        "libparking_lot",
+        "libonce_cell",
+
+        "libnative_monitor_client",
+
+        "libnative_power_stats_queries",
+        "libnative_power_manager_internal_client",
+        "libnative_count_down_latch_client",
+        "libnative_system_time_client",
+
+        "libnative_usb_state_payload",
+    ],
+
+    static_libs: [
+        "libnative_battery_screen_stats",
+        "libnative_battery_stats_rail_owner",
+        "libnative_battery_stats_kernel_bridge",
+        "libnative_battery_stats_wakeup_owner",
+        "libnative_power_manager_backend",
+    ],
+    shared_libs: [
+        "android.system.suspend.control.internal-cpp",
+        "android.system.suspend.control-V1-cpp",
+        "android.system.suspend-V1-ndk",
+        "libbase",
+        "android.hardware.power.stats@1.0",
+        "libbattery",
+        "libstatslog",
+
+        "libbinder",
+        "libbinder_ndk",
+        "libc++",
+        "libgui",
+        "libhardware_legacy",
+        "libpowermanager",
+        "libprocessgroup",
+        "libcutils",
+        "libutils",
+        "liblog",
+        "libhidlbase",
+        "libtimeinstate",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_battery_stats_history",
+                "libnative_atomic_file",
+                "libnative_battery_stats_level_step",
+                "libnative_build_time",
+                "libnative_process_uid",
+                "libnative_activity_manager_framework_client",
+                "libnative_content_runtime",
+                "libnative_content_settings_client",
+                "libnative_system_resources_client",
+                "libnative_xml_utils_resource_cursor",
+                "libnative_xml",
+                "libnative_log_wtf",
+                "libnative_log_output",
+                "libnative_binder_death",
+                "libnative_framework_binder_dispatch_client",
+                "libnative_framework_service_manager_client",
+                "libnative_framework_binder_client",
+                "libnative_handler_runtime",
+                "libnative_intent",
+                "libnative_power_profile",
+                "libnative_power_manager_interface",
+                "libnative_energy_consumer_stats",
+                "libnative_kernel_cpu_readers",
+                "libnative_system_config_file_commit_logger",
+                "libnative_system_properties",
+            ],
+
+            shared_libs: ["libnative_handler_runtime_owner_host"],
+        },
+    },
+}
+
+genrule {
+    name: "native_battery_stats_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["battery_stats_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) irq_device_map",
+}

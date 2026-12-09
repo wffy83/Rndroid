@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// com.android.internal.policy.AttributeCache is a process-local singleton. Link this owner once
+// into Framework, alongside its original ActivityThread/Context, rather than copying its
+// state into ATMS or ResourcesManager.
+
+// Pure API projection, with no copy of the original process-local singleton.
+rust_library_rlib {
+    name: "libnative_attribute_cache_sdk",
+    crate_name: "native_attribute_cache_sdk",
+    srcs: ["src/sdk_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_application_abi", "libnative_handler_runtime"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

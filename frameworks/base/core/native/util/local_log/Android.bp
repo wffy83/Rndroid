@@ -1,0 +1,54 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// framework-connectivity-shared-srcs compiles the original jarjar LocalLog class
+// into service-connectivity.jar separately from android.util.LocalLog in framework.jar.
+rust_library_rlib {
+    name: "libnative_connectivity_local_log",
+    crate_name: "native_util_local_log",
+    stem: "libnative_util_local_log",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "30",
+    apex_available: ["//apex_available:platform", "com.android.tethering"],
+    visibility: ["//packages/modules/Connectivity:__subpackages__"],
+    rustlibs: [
+        "libchrono",
+        "libnative_handler_runtime",
+        "libparking_lot",
+    ],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_util_local_log",
+    crate_name: "native_util_local_log",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libchrono",
+        "libnative_handler_runtime",
+        "libparking_lot",
+    ],
+
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//frameworks/libs:__subpackages__",
+        "//packages/modules/Connectivity:__subpackages__",
+    ],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}

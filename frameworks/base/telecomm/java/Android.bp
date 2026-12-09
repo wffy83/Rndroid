@@ -1,0 +1,34 @@
+package {
+    // See: http://go/android-license-faq
+    // A large-scale-change added 'default_applicable_licenses' to import
+    // all of the 'license_kinds' from "frameworks_base_license"
+    // to get the below license kinds:
+    //   SPDX-license-identifier-Apache-2.0
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+filegroup {
+    name: "framework-telecomm-sources",
+    srcs: [
+        "**/*.java",
+        "**/*.aidl",
+    ],
+    visibility: ["//frameworks/base"],
+}
+
+// Original Telecom LocalServices capability protocol, shared by the loader and Telecom APK.
+aidl_interface {
+    name: "native_telecom_internal_service_aidl",
+    unstable: true,
+    local_include_dir: ".",
+    srcs: [
+        "com/android/internal/telecom/IInternalServiceRetriever.aidl",
+        "com/android/internal/telecom/IDeviceIdleControllerAdapter.aidl",
+    ],
+    backend: {
+        java: { enabled: false },
+        cpp: { enabled: false },
+        ndk: { enabled: false },
+        rust: { enabled: true },
+    },
+}

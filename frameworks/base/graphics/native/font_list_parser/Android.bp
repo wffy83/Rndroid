@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+// Original class owner, folded once into the framework.jar artifact.
+rust_library_rlib {
+    name: "libnative_font_list_parser",
+    crate_name: "native_font_list_parser",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_font_config",
+        "libnative_xml",
+        "libnative_file_input_stream_client",
+        "libnative_file_path_client",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_thread_abi",
+        "libnative_decimal_parse",
+        "libnative_float_client",
+        "libnative_locale_list_client",
+    ],
+    target: { android: { rlib: { } } },
+    visibility: ["//frameworks/base:__subpackages__"],
+}

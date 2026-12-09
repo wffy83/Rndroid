@@ -1,0 +1,58 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Private access to the same mature libbinder Parcel used by BatteryStatsHistory in AOSP.
+cc_library_static {
+    name: "libnative_battery_stats_history_parcel",
+    srcs: ["src/parcel.cpp"],
+    host_supported: true,
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libutils",
+    ],
+    visibility: [":__pkg__", "//frameworks/base/core/native/framework:__pkg__"],
+}
+
+rust_defaults {
+    name: "native_battery_stats_history_defaults",
+    crate_name: "native_battery_stats_history",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "liblibc",
+        "libnative_atomic_file",
+    ],
+    static_libs: ["libnative_battery_stats_history_parcel"],
+    shared_libs: [
+        "libbinder",
+        "libutils",
+        "libc++",
+    ],
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_battery_stats_history",
+    prefer_rlib: false,
+    defaults: ["native_battery_stats_history_defaults", "native-core-shared-libc-rust-representation-defaults"],
+    host_supported: true,
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Necessary P0 persistence/resource tests, derived from the original History tests.
+rust_test_host {
+    name: "native_battery_stats_history_host_tests",
+    defaults: ["native_battery_stats_history_defaults"],
+    rustlibs: ["libtempfile"],
+    test_suites: ["general-tests"],
+}

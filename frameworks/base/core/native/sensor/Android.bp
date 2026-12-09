@@ -1,0 +1,49 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_sensor_manager_reference",
+    crate_name: "native_sensor_manager_reference",
+    srcs: ["src/reference.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// This bridge owns no manager, cache, Binder endpoint or thread. All native SensorManager
+// state remains in the existing shared libsensor, as in the original JNI implementation.
+cc_library_static {
+    name: "libnative_system_sensor_bridge",
+    srcs: [
+        "sensor_bridge.cpp",
+        "event_queue_bridge.cpp",
+    ],
+    include_dirs: ["frameworks/base/core/native/handler/include"],
+    header_libs: ["libhardware_headers"],
+    shared_libs: [
+        "libsensor",
+        "libutils",
+        "liblog",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    visibility: [":__pkg__", "//frameworks/base/core/native/framework:__pkg__"],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_handler_runtime_owner_host"],
+        },
+    },
+}

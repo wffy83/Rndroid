@@ -1,0 +1,64 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+rust_defaults {
+    name: "native_permission_foreground_thread_defaults",
+    crate_name: "native_permission_foreground_thread",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: ["libnative_handler_runtime"],
+    shared_libs: [],
+
+    target: {
+        android: {
+            shared_libs: [
+                "libbinder",
+                "libc++",
+                "libprocessgroup",
+                "libutils",
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libc++",
+                "libutils",
+                "libnative_handler_runtime_owner_host",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_monitor_client", "libnative_throwable_sdk"],
+    name: "libnative_permission_foreground_thread",
+    prefer_rlib: false,
+    defaults: ["native_permission_foreground_thread_defaults"],
+    host_supported: true,
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+        host: {
+            rustlibs: ["libnative_handler_runtime_platform"],
+        },
+    },
+}
+
+rust_test_host {
+    name: "native_permission_foreground_thread_host_tests",
+    defaults: ["native_permission_foreground_thread_defaults"],
+    test_suites: ["general-tests"],
+}
+
+rust_test {
+    name: "native_permission_foreground_thread_device_tests",
+    defaults: ["native_permission_foreground_thread_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}

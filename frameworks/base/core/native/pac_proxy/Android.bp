@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+
+rust_library_rlib {
+    name: "libnative_pac_proxy_manager_client",
+    crate_name: "native_pac_proxy_manager_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_context_abi",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: [],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_pac_proxy_manager"],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__","//packages/modules/Connectivity:__subpackages__",],
+}

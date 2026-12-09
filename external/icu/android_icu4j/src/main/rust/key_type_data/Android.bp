@@ -1,0 +1,41 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["external_icu_license"], }
+
+// Immutable KeyTypeData construction only. Its live KEYMAP must be owned once
+// by the shared ICU owner; this rlib does not publish a per-consumer singleton.
+rust_library_rlib {
+    name: "libnative_icu_key_type_data",
+    crate_name: "native_icu_key_type_data",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    compile_multilib: "both",
+    visibility: [":__pkg__"],
+}
+
+rust_library_rlib {
+    name: "libnative_icu_key_type_data_abi",
+    crate_name: "native_icu_key_type_data_abi",
+    srcs: ["src/abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    rustlibs: ["libnative_icu_resource_reader_abi"],
+    visibility: ["//external/icu/android_icu4j/src/main/rust:__subpackages__"],
+}
+
+rust_ffi_static {
+    name: "libnative_icu_key_type_data_owner",
+    crate_name: "native_icu_key_type_data_owner",
+    srcs: ["src/runtime.rs"],
+    edition: "2021",
+    flags: ["-C lto=off"],
+    host_supported: true,
+    compile_multilib: "both",
+    prefer_rlib: true,
+    rustlibs: ["libnative_icu_key_type_data", "libnative_icu_key_type_data_abi",
+        "libnative_icu_resource_bundle_abi", "libonce_cell", "libparking_lot"],
+    visibility: ["//external/icu/android_icu4j:__pkg__"],
+}

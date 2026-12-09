@@ -1,0 +1,53 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Development-time Native owner-specific wire. No Java Parcelable/class-loader compatibility
+// or cross-version stability is asserted; Native SDK release must freeze the real contract.
+aidl_interface {
+    name: "native_notification_value_aidl",
+    srcs: ["aidl/android/app/nativenotification/*.aidl"],
+    local_include_dir: "aidl",
+    unstable: true,
+    backend: {
+        java: {
+            enabled: false,
+        },
+        cpp: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: true,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+// One original Notification process static across every Framework/APP image in the process.
+// Value/client rlibs below borrow this state through C ABI rather than copying its storage.
+
+// Original Notification value/Builder projection; service and Context cache stay separate.
+// APP callers use only the C-layout lease/client below; all concrete objects stay in Framework.
+rust_library_rlib {
+    name: "libnative_notification_sdk",
+    crate_name: "native_notification_sdk",
+    srcs: ["src/sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    visibility: ["//visibility:public"],
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_audio_attributes_sdk",
+        "libnative_system_time_client",
+    ],
+}
+
+
+// Original Notification Builder recovery is needed only by the system_server consumer.
+// Core APP values keep the existing SDK boundary and do not acquire Context/Runtime metadata.

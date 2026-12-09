@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Native half of the original anonymous Binder subclass; folded into framework.jar's image.
+cc_library_static {
+    name: "libnative_parceled_list_slice_retriever",
+    srcs: ["src/retriever.cpp"],
+    cpp_std: "c++17",
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+    include_dirs: [
+        "frameworks/native/libs/binder/ndk",
+        "frameworks/base/core/native/binder_process/include",
+        "frameworks/base/core/native/framework_binder_dispatch/include",
+    ],
+    shared_libs: ["libbinder", "libbinder_ndk", "libutils", "libbase"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_test_host {
+    name: "native_broadcast_options_host_tests",
+    crate_name: "native_broadcast_options",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_component_options",
+        "libnative_bundle_merger",
+    ],
+}

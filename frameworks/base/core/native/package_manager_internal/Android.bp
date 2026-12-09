@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Stateless facade for the original process-local PackageManagerInternal interface.
+rust_library_rlib {
+    name: "libnative_package_manager_internal_client",
+    crate_name: "native_package_manager_internal_client",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "native_package_permission_controller_aidl-rust",
+        "libnative_local_services_client",
+        "libnative_resources_read_abi",
+        "libnative_intent",
+        "libnative_context_abi",
+        "libbinder_rs",
+        "libnative_handler_runtime",
+        "libnative_binder_death",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

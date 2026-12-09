@@ -1,0 +1,117 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original forkSystemServer child identity transition, before any service DSO is loaded.
+cc_library_static {
+    name: "libnative_system_server_bootstrap_bridge",
+    srcs: [
+        "system_server_specialize.cpp",
+        "specialize_common.cpp",
+    ],
+    // AID_APP_START belongs to libcutils' platform identity definitions.
+    header_libs: ["libcutils_headers"],
+    shared_libs: [
+        "libbase",
+        "liblog",
+        "libprocessgroup",
+        "libselinux",
+    ],
+    static_libs: ["libseccomp_policy"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+    ],
+}
+
+// Long-lived API-34 Native Zygote replacement. init supplies one SOCK_SEQPACKET per ABI; the
+// daemon remains single-threaded, directly forks/specializes every Native app and reaps it.
+cc_binary {
+    defaults: ["native-core-thread-cc-link-defaults", "native-core-property-init-cc-link-defaults"],
+    name: "native_process_launcher",
+    // Installed only by the Native no-ART product. init starts this owner once; AMS never creates
+    // per-app launchers. Each specialized child loads the Framework host without exec.
+    overrides: ["app_process"],
+    srcs: ["main.cpp"],
+    compile_multilib: "64",
+    multilib: {
+        lib64: {
+            suffix: "64",
+        },
+    },
+    symlink_preferred_arch: true,
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+    ],
+    header_libs: [
+        "libnativeloader-headers",
+        "libandroidio_headers",
+        "bionic_libc_platform_headers",
+        "libcutils_headers",
+        "libnative_activity_manager_process_launcher_headers",
+        "libnative_app_process_headers",
+        "libnative_zygote_preload_headers",
+        "libnative_thread_headers",
+        "libnative_system_output_headers",
+        "libnative_process_name_headers",
+    ],
+    static_libs: [
+        "libnativeloader_lazy",
+        "libandroid_runtime_locale",
+        "libseccomp_policy",
+        "libnative_zygote_fd_utils",
+        "libnative_zygote_process_wait",
+        "libnative_zygote_process_transport",
+        "libnative_system_server_bootstrap_bridge",
+    ],
+    shared_libs: [
+        "libandroidio",
+        "libandroid_runtime_exit",
+
+        "libbinder",
+        "libhidlbase",
+        "libnative_nio_thread",
+
+        // C++ final link consumes the Rust Zygote wait archive's original Log dependencies.
+
+        "libnative_platform_string",
+        "libnative_thread_primitives",
+        "libbase",
+        "libc++",
+        "libcutils",
+        "libdl",
+        "liblog",
+        "libprocessgroup",
+        "libselinux",
+        "libstatssocket",
+        "libnative_framework_sdk",
+    ],
+    init_rc: ["native_zygote.rc"],
+
+    target: {
+        android: {
+            header_libs: ["jni_headers"],
+            shared_libs: [
+                "libhwui",
+                "libnative_framework_sdk",
+                "libnative_stack_capture",
+                "libui",
+                "libvulkan",
+            ],
+        },
+
+        host: {
+            shared_libs: [
+                "libnative_process_name_host",
+                "libnative_runtimeinit_wtf_host",
+                "libnative_line_break_buffered_writer_host",
+            ],
+        },
+    },
+}

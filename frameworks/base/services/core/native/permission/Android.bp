@@ -1,0 +1,589 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+aidl_interface {
+    name: "native_permission_controller_backend_aidl",
+    unstable: true,
+    local_include_dir: "aidl",
+    imports: ["framework-permission-aidl"],
+    srcs: [
+        "aidl/com/android/server/pm/nativepermission/*.aidl",
+    ],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+genrule {
+    name: "native_default_permission_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["default_permission_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) config_defaultSearchSelectorPackageName config_defaultCaptivePortalLoginPackageName config_defaultDockManagerPackageName config_trackerAppNeedsPermissions",
+}
+
+rust_library_rlib {
+    name: "libnative_permission_manager",
+    defaults: ["native-core-shared-libc-rust-representation-defaults"],
+    crate_name: "native_permission_manager",
+    srcs: [
+        "src/manager_lib.rs",
+        ":native_default_permission_resource_ids",
+    ],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "liblibc",
+        "liblog_rust",
+        "libnative_activity_manager_runtime",
+
+        "libnative_device_policy_service",
+
+        "libnative_package_service",
+
+        "libnative_permission_policy_internal_client",
+        "libnative_permission_attribution_service",
+        "libnative_permission_client",
+        "libnative_permission_controller_backend",
+        "libnative_permission_controller_one_time",
+        "libnative_permission_one_time_runtime",
+        "libnative_permission_state",
+        "libnative_permission_thread",
+        "libnative_service_thread",
+        "libnative_settings_client",
+        "libnative_system_config",
+        "libnative_user_client",
+        "libopenssl",
+        "librustutils",
+        "native_permission_attribution_aidl-rust",
+        "native_permission_controller_backend_aidl-rust",
+    ],
+
+    shared_libs: [
+
+        "libbinder",
+        "libc++",
+        "libprocessgroup",
+        "libutils",
+    ],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+
+            shared_libs: ["libnative_framework_sdk"],
+            rustlibs: ["libnative_handler_runtime", "libnative_permission_persistence"],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_activity_manager_framework_client",
+                "libnative_uri",
+                "libnative_intent",
+                "libnative_async_task_executor",
+                "libnative_binder_death",
+                "libnative_binder_process",
+                "libnative_context_abi",
+                "libnative_compat_changes_client",
+                "libnative_log_output",
+                "libnative_log_wtf",
+                "libnative_xml",
+                "libnative_handler_runtime",
+            ],
+
+            shared_libs: [
+                "libnative_handler_runtime_owner_host",
+                "libnative_binder_process_bridge_host",
+            ],
+        },
+    },
+}
+
+// Process-local Backup composition joins the original Binder caller PID/UID to Permission's
+// existing live Context.checkPermission projection. Keeping the adapter separate avoids making
+// the core Permission owner module depend on Backup while satisfying Backup's narrow contract.
+rust_library_rlib {
+    name: "libnative_permission_backup_data_changed_facts",
+    crate_name: "native_permission_backup_data_changed_facts",
+    srcs: ["src/backup_data_changed_facts.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_backup",
+        "libnative_permission_manager",
+    ],
+}
+
+// Process-local RecoverySystem permission adapter. It captures the current Binder identity at
+// Recovery's enforcement point and delegates to Permission's already-composed live Context check;
+// no Recovery policy or grant state is copied into this module.
+rust_library_rlib {
+    name: "libnative_permission_recovery_system_adapter",
+    crate_name: "native_permission_recovery_system_adapter",
+    srcs: ["src/recovery_system_adapter.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_binder_process",
+        "libnative_permission_manager",
+        "libnative_recovery_system",
+    ],
+    shared_libs: [
+
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+
+    target: {
+        android: {
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            shared_libs: ["libnative_binder_process_bridge_host"],
+        },
+    },
+}
+
+// Process-local StorageManager permission handle. It captures the ambient Binder caller at
+// adjustAllocateFlags and enters Permission's existing live Context permission authority; the
+// module owns no Storage flags, AppOps decision, grant cache, Binder service, or thread.
+rust_library_rlib {
+    name: "libnative_permission_storage_allocate_permission",
+    crate_name: "native_permission_storage_allocate_permission",
+    srcs: ["src/storage_allocate_permission.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_binder_process",
+        "libnative_permission_manager",
+    ],
+    shared_libs: [
+
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+
+    target: {
+        android: {
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            shared_libs: ["libnative_binder_process_bridge_host"],
+        },
+    },
+}
+
+genrule {
+    name: "native_permission_indicator_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["permission_indicator_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out)" +
+        " config_systemAmbientAudioIntelligence config_systemUiIntelligence" +
+        " config_systemAudioIntelligence config_systemNotificationIntelligence" +
+        " config_systemTextIntelligence config_systemVisualIntelligence",
+}
+
+rust_library_rlib {
+    name: "libnative_permission_framework_client",
+    crate_name: "native_permission_framework_client",
+    srcs: ["src/framework_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_framework_service_manager_client",
+        "libnative_utf16",
+        "libnative_attribution_source_client",
+
+        "framework-permission-aidl-rust",
+        "libbinder_rs",
+        "native_permission_controller_backend_aidl-rust",
+        "libnative_context_abi",
+        "libnative_resources_read_abi",
+        "libnative_binder_death",
+        "libnative_appops_framework_client",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+
+    ],
+
+    target: {
+        android: {
+            rustlibs: [
+                "libnative_framework_binder_dispatch_client",
+                "libnative_framework_binder_dispatch_owner",
+                "libnative_parcel_owner",
+                "libnative_binder_failure_sdk",
+                "libnative_binder_proxy_owner",
+            ],
+            dylibs: [],
+
+            shared_libs: [],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_context_abi",
+                "libnative_resources_read_abi",
+                "libnative_binder_death",
+            ],
+
+            shared_libs: [
+                "libnative_framework_service_manager",
+                "libnative_activity_thread_package_manager",
+            ],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// PermissionManager's process-shared checkPermission cache and missing-AMS warning flag.
+// This is a Framework client owner, not PermissionManagerService's grant authority.
+
+aidl_interface {
+    name: "native_permission_attribution_aidl",
+    unstable: true,
+    local_include_dir: "aidl_attribution",
+    imports: ["framework-permission-aidl"],
+    srcs: [
+        "aidl_attribution/com/android/server/pm/nativepermission/INativePermissionAttribution.aidl",
+    ],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+rust_defaults {
+    name: "native_permission_state_defaults",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+
+        "libnative_permission_persistence",
+        "libnative_system_config",
+        "libxml_rust",
+    ],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+
+        host: {
+            rustlibs: ["libnative_atomic_file"],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_permission_state",
+    prefer_rlib: false,
+    crate_name: "native_permission_state",
+    defaults: ["native_permission_state_defaults"],
+    host_supported: true,
+}
+
+rust_library_rlib {
+    name: "libnative_permission_client",
+    crate_name: "native_permission_client",
+    srcs: ["src/client_lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_permission_persistence",
+        "libnative_permission_state",
+    ],
+}
+
+rust_test_host {
+    name: "native_permission_state_host_tests",
+    crate_name: "native_permission_state_host_tests",
+    defaults: ["native_permission_state_defaults"],
+    test_suites: ["general-tests"],
+}
+
+rust_test {
+    name: "native_permission_state_device_tests",
+    crate_name: "native_permission_state_device_tests",
+    defaults: ["native_permission_state_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+rust_defaults {
+    name: "native_permission_attribution_service_defaults",
+    crate_name: "native_permission_attribution_service",
+    srcs: ["src/attribution_service.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_activity_manager_runtime",
+        "libbinder_rs",
+
+        "libnative_package_service",
+        "libnative_permission_state",
+        "libnative_user_client",
+        "native_permission_attribution_aidl-rust",
+    ],
+    shared_libs: [
+
+        "libbinder",
+        "libutils",
+    ],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            rustlibs: ["libnative_binder_process"],
+
+            shared_libs: ["libnative_binder_process_bridge_host"],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_permission_attribution_service",
+    prefer_rlib: false,
+    defaults: ["native_permission_attribution_service_defaults"],
+}
+
+rust_test {
+    name: "native_permission_attribution_service_device_tests",
+    defaults: ["native_permission_attribution_service_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+rust_defaults {
+    name: "native_permission_runtime_defaults",
+    srcs: ["src/runtime_lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_handler_runtime",
+        "libnative_permission_client",
+        "libnative_permission_persistence",
+        "libnative_permission_state",
+    ],
+    shared_libs: [],
+
+    target: {
+        android: {
+            shared_libs: [
+                "libbinder",
+                "libc++",
+                "libprocessgroup",
+                "libutils",
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libc++",
+                "libutils",
+                "libnative_handler_runtime_owner_host",
+            ],
+        },
+    },
+}
+
+rust_defaults {
+    name: "native_permission_one_time_runtime_defaults",
+    srcs: ["src/one_time_lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_activity_manager_runtime",
+
+        "libnative_permission_client",
+        "libnative_permission_state",
+        "libnative_permission_thread",
+    ],
+    shared_libs: [],
+
+    target: {
+        android: {
+            static_libs: ["libnative_alarm_client_bridge"],
+            shared_libs: [
+                "libbinder",
+                "libc++",
+                "libprocessgroup",
+                "libutils",
+                "libnative_framework_sdk",
+            ],
+
+            dylibs: ["libnative_framework"],
+        },
+        host: {
+            shared_libs: [
+                "libc++",
+                "libutils",
+                "libnative_handler_runtime_owner_host",
+            ],
+
+            rustlibs: ["libnative_handler_runtime"],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_permission_runtime",
+    crate_name: "native_permission_runtime",
+    defaults: ["native_permission_runtime_defaults"],
+    host_supported: true,
+}
+
+rust_library_rlib {
+    name: "libnative_permission_one_time_runtime",
+    prefer_rlib: false,
+    crate_name: "native_permission_one_time_runtime",
+    defaults: ["native_permission_one_time_runtime_defaults"],
+    host_supported: true,
+}
+
+rust_test_host {
+    name: "native_permission_runtime_host_tests",
+    crate_name: "native_permission_runtime_host_tests",
+    defaults: ["native_permission_runtime_defaults"],
+    test_suites: ["general-tests"],
+}
+
+rust_test {
+    name: "native_permission_runtime_device_tests",
+    crate_name: "native_permission_runtime_device_tests",
+    defaults: ["native_permission_runtime_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+rust_test_host {
+    name: "native_permission_one_time_host_tests",
+    crate_name: "native_permission_one_time_host_tests",
+    defaults: ["native_permission_one_time_runtime_defaults"],
+    test_suites: ["general-tests"],
+}
+
+rust_test {
+    name: "native_permission_one_time_device_tests",
+    crate_name: "native_permission_one_time_device_tests",
+    defaults: ["native_permission_one_time_runtime_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+rust_defaults {
+    name: "native_permission_controller_backend_defaults",
+    srcs: ["src/controller_service.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+
+        "libnative_permission_client",
+        "libnative_permission_state",
+        "native_permission_controller_backend_aidl-rust",
+    ],
+    shared_libs: [
+
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            rustlibs: ["libnative_binder_process"],
+
+            shared_libs: ["libnative_binder_process_bridge_host"],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_permission_controller_backend",
+    prefer_rlib: false,
+    crate_name: "native_permission_controller_backend",
+    defaults: ["native_permission_controller_backend_defaults"],
+}
+
+rust_test {
+    name: "native_permission_controller_backend_device_tests",
+    crate_name: "native_permission_controller_backend_device_tests",
+    defaults: ["native_permission_controller_backend_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+rust_defaults {
+    name: "native_permission_owner_install_test_defaults",
+    srcs: ["src/owner_install_tests.rs"],
+    edition: "2021",
+    rustlibs: [
+        "libnative_async_task_executor",
+        "libnative_handler_runtime",
+        "libnative_log_output",
+        "libnative_permission_state",
+    ],
+}
+
+rust_test_host {
+    name: "native_permission_owner_install_host_tests",
+    defaults: ["native_permission_owner_install_test_defaults"],
+    test_suites: ["general-tests"],
+}
+
+rust_test {
+    name: "native_permission_owner_install_device_tests",
+    defaults: ["native_permission_owner_install_test_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}

@@ -1,0 +1,954 @@
+//
+// Copyright (C) 2017 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// Modified for the Native Android port.
+
+package {
+    default_visibility: ["//visibility:private"],
+    // See: http://go/android-license-faq
+    // A large-scale-change added 'default_applicable_licenses' to import
+    // all of the 'license_kinds' from "external_icu_license"
+    // to get the below license kinds:
+    //   SPDX-license-identifier-Apache-2.0
+    //   SPDX-license-identifier-BSD
+    //   SPDX-license-identifier-ICU
+    //   SPDX-license-identifier-MIT
+    //   SPDX-license-identifier-Unicode-DFS
+    //   legacy_unencumbered
+    default_applicable_licenses: ["external_icu_license"],
+}
+
+//==========================================================
+// build repackaged ICU for target
+//
+// This is done in the libcore/JavaLibraries.mk file as there are circular
+// dependencies between ICU and libcore
+//==========================================================
+// The same resource inputs as core-repackaged-icu4j, carried by the Native ICUData DSO.
+filegroup {
+    name: "native_icu_module_resource_files",
+    srcs: ["resources/**/*"],
+    visibility: ["//external/icu/android_icu4j/src/main/rust/icu_data:__pkg__"],
+}
+
+filegroup {
+    name: "android_icu4j_public_api_files",
+    srcs: [
+        ":android_icu4j_repackaged_src_files",
+    ],
+    path: "src/main/java",
+}
+
+filegroup {
+    name: "android_icu4j_repackaged_src_files",
+    srcs: ["src/main/java/android/icu/**/*.java"],
+    path: "src/main/java",
+}
+
+// The files contains Android-specific codes to expose intra-core APIs
+// from ICU4J/ICU4C to libcore or core platform APIs to the framework.
+// The package is com.android.icu.* and should not expose any public APIs.
+filegroup {
+    name: "libcore_icu_bridge_src_files",
+    srcs: ["libcore_bridge/src/java/**/*.java"],
+    path: "libcore_bridge/src/java",
+}
+
+java_defaults {
+    name: "libcore_icu_bridge_defaults",
+    srcs: [
+        "libcore_bridge/src/java/**/*.java",
+        ":app-compat-annotations-source",
+    ],
+    jarjar_rules: "jarjar-rules.txt",
+    plugins: [
+        "compat-changeid-annotation-processor",
+    ],
+}
+
+// A host library containing time zone related classes. Used for
+// host-side tools and tests that have to deal with Android
+// time zone data.
+java_library_host {
+    name: "timezone-host",
+    visibility: [
+        "//packages/modules/RuntimeI18n/apex",
+        "//system/timezone/input_tools/version",
+    ],
+    srcs: [
+        "libcore_bridge/src/java/com/android/i18n/timezone/TzDataSetVersion.java",
+    ],
+    libs: [
+        "art.module.api.annotations",
+    ],
+}
+
+// Native delivery preserves the original shared module, with distinct owner
+// archives and narrow C calls. No umbrella Rust crate, API forwarding daemon,
+// runtime stub, or copied default/KEYMAP/BUNDLE_CACHE instance is introduced.
+cc_library_shared {
+    name: "libnative_core_icu4j",
+    host_supported: true,
+    compile_multilib: "both",
+    // Select this exported owner API, not a second entire Rust staticlib's
+    // allocator/std members. This declares library surface, not product usage.
+    group_static_libs: true,
+    // Like the device link, discard unreferenced Rust archive sections outside the exported
+    // ICU API. Otherwise unused Thread ABI Drop/Clone adapters fabricate a host dependency.
+    target: {
+        host: {
+            static_libs: [
+                "libnative_icu_resource_bundle",
+                "libnative_icu_ulocale_owner",
+                "libnative_icu_key_type_data_owner",
+                "libnative_icu_olson_owner",
+                "libnative_icu_simple_time_zone_owner",
+                "libnative_icu_time_zone_owner",
+                "libnative_icu_grego_owner",
+                "libnative_icu_zone_meta_owner",
+                "libnative_icu_numbering_system_owner",
+                "libnative_icu_number_format_owner",
+                "libnative_icu_u_resource_owner",
+                "libnative_icu_decimal_format_symbols_owner",
+                "libnative_icu_date_format_symbols_owner",
+                "libnative_icu_date_pattern_owner",
+                "libnative_icu_calendar_owner",
+                "libnative_icu_currency_data_owner",
+                "libnative_icu_currency_display_info_owner",
+                "libnative_icu_currency_owner",
+                "libnative_icu_measure_unit_owner",
+                "libnative_icu_currency_meta_info_owner",
+                "libnative_icu_currency_meta_data_owner",
+                "libnative_icu_service_owner",
+                "libnative_icu_locale_service_owner",
+                "libnative_icu_config_owner",
+            ],
+            ldflags: [
+                "-Wl,--undefined-glob=native_icu_bundle_*",
+                "-Wl,--undefined-glob=native_icu_ulocale_*",
+                "-Wl,--undefined-glob=native_icu_zone_meta_*",
+                "-Wl,--undefined-glob=native_icu_olson_*",
+                "-Wl,--undefined-glob=native_icu_timezone_*",
+                "-Wl,--undefined-glob=native_icu_numbering_*",
+                "-Wl,--undefined-glob=native_icu_number_format_*",
+                "-Wl,--undefined-glob=native_icu_decimal_symbols_*",
+                "-Wl,--undefined-glob=native_icu_date_symbols_*",
+                "-Wl,--undefined-glob=native_icu_date_pattern_*",
+                "-Wl,--undefined-glob=native_icu_calendar_*",
+                "-Wl,--undefined-glob=native_icu_currency_display_*",
+                "-Wl,--undefined-glob=native_icu_currency_spacing_*",
+                "-Wl,--undefined-glob=native_icu_currency_*",
+                "-Wl,--undefined-glob=native_icu_service_*",
+                "-Wl,--undefined-glob=native_icu_locale_service_*",
+                "-Wl,--undefined-glob=native_icu_config_*",
+                "-Wl,--gc-sections",
+            ],
+            shared_libs: [
+                "libnative_icu_resource_reader",
+                "libnative_icu_binary",
+                "libnative_icu_data",
+                "libnative_locale",
+                "libicu",
+                // ULocale's direct resource/likely-subtags calls use the same ICU4C host
+                // provider, not libicu's unversioned SDK facade or an indirect engine edge.
+                "libicuuc",
+                "libnative_icu_number_format_engine",
+                "libnative_icu_simple_fixed_engine",
+                "libnative_icu_decimal_symbols_engine",
+                "libnative_icu_date_symbols_engine",
+                "libnative_icu_date_pattern_engine",
+                "libnative_icu_key_type_bridge",
+                "libnative_time_zone_link_host",
+                "libnative_properties_host",
+                "libnative_system_property_object_host",
+            ],
+        },
+    },
+    stl: "libc++",
+    version_script: "src/main/rust/native_icu4j.map",
+    visibility: [
+        "//packages/modules/RuntimeI18n:__subpackages__",
+        "//external/icu/android_icu4j/src/main/rust:__subpackages__",
+        "//libcore/luni/native/icu:__pkg__",
+        "//libcore/ojluni/native/calendar:__pkg__",
+        "//external/icu/android_icu4j/libcore_bridge/src/rust/extended_time_zone:__pkg__",
+        "//external/icu/android_icu4j/libcore_bridge/src/rust/extended_decimal_format_symbols:__pkg__",
+        "//libcore/luni/native/decimal_format_data:__pkg__",
+        "//libcore/luni/native/locale_data:__pkg__",
+        "//libcore/ojluni/native/gregorian_calendar:__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+    defaults: [
+        "native-core-icu4j-selection-defaults",
+    ],
+}
+
+// core-repackaged-icu4j contains only the repackaged ICU4J that does not
+// use any internal or android specific code. If it ever did then it could depend on
+// art-module-intra-core-api-stubs-system-modules (a superset) instead.
+// It is important that core-icu4j is restricted to only use stable APIs from the ART module
+// since it is in a different APEX module that can be updated independently.
+java_library_static {
+    name: "core-repackaged-icu4j",
+    installable: false,
+    srcs: [":android_icu4j_repackaged_src_files"],
+    libs: ["unsupportedappusage"],
+    // The resource files are generated in the downstream branch master-icu-dev.
+    java_resource_dirs: ["resources"],
+
+    sdk_version: "none",
+    system_modules: "art-module-public-api-stubs-system-modules",
+
+    dxflags: ["--core-library"],
+    apex_available: [
+        "com.android.i18n",
+    ],
+    errorprone: {
+        javacflags: [
+            "-Xep:MissingOverride:OFF", // Ignore missing @Override.
+            "-Xep:ConstantOverflow:WARN", // Known constant overflow in SplittableRandom
+            "-Xep:BoxedPrimitiveEquality:WARN",
+            "-Xep:ComparableType:WARN",
+            "-Xep:EmptyTopLevelDeclaration:WARN",
+        ],
+    },
+    lint: {
+        warning_checks: ["SuspiciousIndentation"],
+    },
+}
+
+// A separated core library that contains ICU4J because ICU4J will be in a different APEX module,
+// not in ART module.
+soong_config_module_type {
+    name: "native_icu4j_java_library",
+    module_type: "java_library",
+    config_namespace: "native_android",
+    bool_variables: ["enabled"],
+    properties: ["installable"],
+}
+
+native_icu4j_java_library {
+    name: "core-icu4j",
+    // Keep Java compilation/API and host comparison consumers, but do not turn the retired
+    // Native-product APEX boot jar into a platform-installed dex library.
+    soong_config_variables: {
+        enabled: {
+            installable: false,
+        },
+    },
+    defaults: ["libcore_icu_bridge_defaults"],
+    visibility: [
+        "//packages/modules/RuntimeI18n/apex",
+    ],
+    apex_available: [
+        "com.android.i18n",
+    ],
+    permitted_packages: [
+        "android.icu",
+        "com.android.icu",
+        "com.android.i18n.system",
+        "com.android.i18n.timezone",
+        "com.android.i18n.util",
+    ],
+    installable: true,
+    hostdex: false,
+
+    static_libs: ["core-repackaged-icu4j"],
+
+    // It is important that core-icu4j is restricted to only use stable APIs from the ART module
+    // since it is in a different APEX module that can be updated independently.
+    sdk_version: "none",
+    system_modules: "art-module-intra-core-api-stubs-system-modules",
+
+    dxflags: ["--core-library"],
+}
+
+// Java library for use on host, e.g. by robolectric.
+java_library {
+    name: "core-icu4j-for-host",
+    visibility: [
+        "//art/build",
+        "//external/robolectric",
+        "//external/robolectric-shadows",
+        "//frameworks/layoutlib",
+        "//packages/modules/RuntimeI18n/apex",
+    ],
+    static_libs: [
+        "core-icu4j",
+    ],
+    sdk_version: "none",
+    system_modules: "none",
+}
+
+platform_compat_config {
+    name: "icu4j-platform-compat-config",
+    src: ":core-icu4j",
+}
+
+java_sdk_library {
+    name: "i18n.module.public.api",
+    visibility: [
+        "//build/soong/java/core-libraries",
+        "//frameworks/base",
+        "//frameworks/base/api",
+        "//packages/modules/RuntimeI18n/apex",
+        // Visibility for prebuilt i18n-module-sdk from the prebuilt of
+        // this module.
+        // TODO(b/155921753): Restrict this when prebuilts are in their proper
+        // locations.
+        "//prebuilts:__subpackages__",
+    ],
+    srcs: [
+        ":android_icu4j_public_api_files",
+    ],
+    droiddoc_options: [
+        "--force-convert-to-warning-nullability-annotations +*:-android.*:+android.icu.*:-dalvik.* ",
+    ],
+    errorprone: {
+        javacflags: [
+            "-Xep:MissingOverride:OFF",
+        ],
+    },
+    lint: {
+        warning_checks: ["SuspiciousIndentation"],
+    },
+
+    public: {
+        enabled: true,
+    },
+    system: {
+        enabled: true,
+    },
+    module_lib: {
+        enabled: true,
+    },
+
+    api_dir: "api/public",
+    api_only: true,
+
+    // Emit nullability annotations from the source to the stub files.
+    annotations_enabled: true,
+
+    sdk_version: "none",
+    system_modules: "art-module-public-api-stubs-system-modules",
+
+    // The base name for the artifacts that are automatically published to the
+    // dist and which end up in one of the sub-directories of prebuilts/sdk.
+    // As long as this matches the name of the artifacts in prebuilts/sdk then
+    // the API will be checked for compatibility against the latest released
+    // version of the API.
+    dist_stem: "runtime-i18n",
+    dist_group: "android",
+}
+
+// Generates stub source files for the intra-core API of the I18N module.
+// i.e. every class/member that is either in the public API or annotated with
+// @IntraCoreApi.
+//
+// The API specification .txt files managed by this only contain the additional
+// classes/members that are in the intra-core API but which are not the public
+// API.
+java_sdk_library {
+    name: "i18n.module.intra.core.api",
+    defaults: ["libcore_icu_bridge_defaults"],
+    srcs: [
+        ":android_icu4j_repackaged_src_files",
+    ],
+    visibility: [
+        "//libcore:__subpackages__",
+        "//packages/modules/RuntimeI18n/apex",
+        // Visibility for prebuilt i18n-module-sdk from the prebuilt of
+        // this module.
+        // TODO(b/155921753): Restrict this when prebuilts are in their proper
+        // locations.
+        "//prebuilts:__subpackages__",
+    ],
+    api_dir: "api/intra",
+    api_only: true,
+    sdk_version: "none",
+    system_modules: "art-module-intra-core-api-stubs-system-modules",
+
+    droiddoc_options: [
+        "--hide-annotation libcore.api.Hide ",
+        "--show-single-annotation libcore.api.IntraCoreApi ",
+    ],
+
+    // Don't copy any output files to the dist.
+    no_dist: true,
+
+    lint: {
+        warning_checks: ["SuspiciousIndentation"],
+    },
+}
+
+// Referenced implicitly from i18n.module.intra.core.api.
+filegroup {
+    name: "i18n.module.intra.core.api.api.public.latest",
+    srcs: [
+        "api/intra/last-api.txt",
+    ],
+}
+
+// Referenced implicitly from i18n.module.intra.core.api.
+filegroup {
+    name: "i18n.module.intra.core.api-removed.api.public.latest",
+    srcs: [
+        "api/intra/last-removed.txt",
+    ],
+}
+
+// Referenced implicitly from i18n.module.intra.core.api.
+filegroup {
+    name: "i18n.module.intra.core.api-incompatibilities.api.public.latest",
+    srcs: [
+        "api/intra/last-incompatibilities.txt",
+    ],
+}
+
+// Referenced implicitly from legacy.i18n.module.platform.api.
+filegroup {
+    name: "legacy.i18n.module.platform.api.api.public.latest",
+    srcs: [
+        "api/legacy_platform/last-api.txt",
+    ],
+}
+
+// Referenced implicitly from legacy.i18n.module.platform.api.
+filegroup {
+    name: "legacy.i18n.module.platform.api-removed.api.public.latest",
+    srcs: [
+        "api/legacy_platform/last-removed.txt",
+    ],
+}
+
+// Referenced implicitly from legacy.i18n.module.platform.api.
+filegroup {
+    name: "legacy.i18n.module.platform.api-incompatibilities.api.public.latest",
+    srcs: [
+        "api/legacy_platform/last-incompatibilities.txt",
+    ],
+}
+
+// Referenced implicitly from stable.i18n.module.platform.api.
+filegroup {
+    name: "stable.i18n.module.platform.api.api.public.latest",
+    srcs: [
+        "api/stable_platform/last-api.txt",
+    ],
+}
+
+// Referenced implicitly from stable.i18n.module.platform.api.
+filegroup {
+    name: "stable.i18n.module.platform.api-removed.api.public.latest",
+    srcs: [
+        "api/stable_platform/last-removed.txt",
+    ],
+}
+
+// Referenced implicitly from stable.i18n.module.platform.api.
+filegroup {
+    name: "stable.i18n.module.platform.api-incompatibilities.api.public.latest",
+    srcs: [
+        "api/stable_platform/last-incompatibilities.txt",
+    ],
+}
+
+// Generates stub source files for the core platform API of the I18N module.
+// i.e. every class/member that is either in the public API or annotated with
+// @CorePlatformApi.
+//
+// The API specification .txt files managed by this only contain the additional
+// classes/members that are in the intra-core API but which are not in the public
+// API.
+//
+// For notes on the legacy and stable versions see mmodules/core_platform_api/Android.bp.
+
+java_sdk_library {
+    name: "legacy.i18n.module.platform.api",
+    defaults: ["libcore_icu_bridge_defaults"],
+    srcs: [
+        ":android_icu4j_repackaged_src_files",
+    ],
+    visibility: [
+        "//build/soong/java/core-libraries",
+        "//packages/modules/RuntimeI18n/apex",
+        // Visibility for prebuilt i18n-module-sdk from the prebuilt of
+        // this module.
+        // TODO(b/155921753): Restrict this when prebuilts are in their proper
+        // locations.
+        "//prebuilts:__subpackages__",
+    ],
+    hostdex: true,
+    api_dir: "api/legacy_platform",
+    api_only: true,
+    sdk_version: "none",
+    system_modules: "art-module-lib-api-stubs-system-modules",
+
+    droiddoc_options: [
+        "--hide-annotation libcore.api.Hide ",
+        "--show-single-annotation libcore.api.CorePlatformApi ",
+    ],
+
+    // Don't copy any output files to the dist.
+    no_dist: true,
+
+    lint: {
+        warning_checks: ["SuspiciousIndentation"],
+    },
+}
+
+java_sdk_library {
+    name: "stable.i18n.module.platform.api",
+    defaults: ["libcore_icu_bridge_defaults"],
+    srcs: [
+        ":android_icu4j_repackaged_src_files",
+    ],
+    visibility: [
+        "//build/soong/java/core-libraries",
+        "//packages/modules/RuntimeI18n/apex",
+        // Visibility for prebuilt i18n-module-sdk from the prebuilt of
+        // this module.
+        // TODO(b/155921753): Restrict this when prebuilts are in their proper
+        // locations.
+        "//prebuilts:__subpackages__",
+    ],
+    hostdex: true,
+    api_dir: "api/stable_platform",
+    api_only: true,
+    sdk_version: "none",
+    system_modules: "art-module-lib-api-stubs-system-modules",
+
+    droiddoc_options: [
+        "--hide-annotation libcore.api.Hide ",
+        "--show-single-annotation libcore.api.CorePlatformApi\\(status=libcore.api.CorePlatformApi.Status.STABLE\\)",
+    ],
+
+    // Don't copy any output files to the dist.
+    no_dist: true,
+
+    lint: {
+        warning_checks: ["SuspiciousIndentation"],
+    },
+}
+
+//==========================================================
+// build repackaged ICU tests
+//
+// Target builds against core-libart and core-oj so that it can access all the
+// repackaged android.icu classes and methods and not just the ones available
+// through the Android API.
+//==========================================================
+java_test {
+    name: "android-icu4j-tests",
+    visibility: [
+        "//cts/tests/tests/icu",
+    ],
+
+    srcs: [
+        "src/main/tests/**/*.java",
+        "testing/src/**/*.java",
+    ],
+    java_resource_dirs: [
+        "src/main/tests",
+        "testing/src",
+    ],
+    libs: [
+        "core-icu4j",
+    ],
+    static_libs: [
+        "junit",
+        "junit-params",
+        "tzdata-testing",
+    ],
+
+    patch_module: "java.base",
+    sdk_version: "none",
+    system_modules: "art-module-intra-core-api-stubs-system-modules",
+
+    errorprone: {
+        javacflags: [
+            "-Xep:EqualsNull:WARN",
+            "-Xep:ArrayToString:WARN",
+            "-Xep:SelfEquals:WARN",
+            "-Xep:SelfComparison:WARN",
+            "-Xep:ReturnValueIgnored:WARN",
+            "-Xep:IdentityBinaryExpression:WARN",
+            "-Xep:BoxedPrimitiveEquality:WARN",
+            "-Xep:ComparableType:WARN",
+        ],
+    },
+}
+
+java_api_contribution {
+    name: "i18n-intra-core-stubs",
+    api_surface: "intra-core",
+    api_file: "api/intra/current.txt",
+    visibility: [
+        "//build/orchestrator/apis",
+    ],
+}
+
+java_api_contribution {
+    name: "i18n-public-stubs",
+    api_surface: "public",
+    api_file: "api/public/current.txt",
+    visibility: [
+        "//build/orchestrator/apis",
+    ],
+}
+
+java_api_contribution {
+    name: "i18n-module-lib-stubs",
+    api_surface: "module-lib",
+    api_file: "api/stable_platform/current.txt",
+    visibility: [
+        "//build/orchestrator/apis",
+    ],
+}
+
+// Original core-icu4j Host/reference assembly stays intact; the selected Native
+// path retains the original default-cache and ZoneInfoDb owners and their existing bridges.
+soong_config_module_type {
+    name: "native_core_icu4j_cc_defaults",
+    module_type: "cc_defaults",
+    config_namespace: "native_android",
+    bool_variables: ["enabled"],
+    properties: [
+        "apex_available",
+        "min_sdk_version",
+        "target.android.enabled",
+        "target.android.stem",
+        "target.android.static_libs",
+        "target.android.version_script",
+        "target.android.ldflags",
+        "target.android.shared_libs",
+    ],
+}
+
+native_core_icu4j_cc_defaults {
+    name: "native-core-icu4j-selection-defaults",
+    soong_config_variables: {
+        enabled: {
+            apex_available: ["//apex_available:platform", "com.android.i18n"],
+            min_sdk_version: "34",
+            target: {
+                android: {
+                    enabled: false,
+                },
+            },
+            conditions_default: {
+                target: {
+                    android: {
+                        static_libs: [
+                            "libnative_icu_resource_bundle",
+                            "libnative_icu_ulocale_owner",
+                            "libnative_icu_key_type_data_owner",
+                            "libnative_icu_olson_owner",
+                            "libnative_icu_simple_time_zone_owner",
+                            "libnative_icu_time_zone_owner",
+                            "libnative_icu_grego_owner",
+                            "libnative_icu_zone_meta_owner",
+                            "libnative_icu_numbering_system_owner",
+                            "libnative_icu_number_format_owner",
+                            "libnative_icu_u_resource_owner",
+                            "libnative_icu_decimal_format_symbols_owner",
+                            "libnative_icu_date_format_symbols_owner",
+                            "libnative_icu_date_pattern_owner",
+                            "libnative_icu_calendar_owner",
+                            "libnative_icu_currency_data_owner",
+                            "libnative_icu_currency_display_info_owner",
+                            "libnative_icu_currency_owner",
+                            "libnative_icu_measure_unit_owner",
+                            "libnative_icu_currency_meta_info_owner",
+                            "libnative_icu_currency_meta_data_owner",
+                            "libnative_icu_service_owner",
+                            "libnative_icu_locale_service_owner",
+                            "libnative_icu_config_owner",
+                        ],
+                        ldflags: [
+                            "-Wl,--undefined-glob=native_icu_bundle_*",
+                            "-Wl,--undefined-glob=native_icu_ulocale_*",
+                            "-Wl,--undefined-glob=native_icu_zone_meta_*",
+                            "-Wl,--undefined-glob=native_icu_olson_*",
+                            "-Wl,--undefined-glob=native_icu_timezone_*",
+                            "-Wl,--undefined-glob=native_icu_numbering_*",
+                            "-Wl,--undefined-glob=native_icu_number_format_*",
+                            "-Wl,--undefined-glob=native_icu_decimal_symbols_*",
+                            "-Wl,--undefined-glob=native_icu_date_symbols_*",
+                            "-Wl,--undefined-glob=native_icu_date_pattern_*",
+                            "-Wl,--undefined-glob=native_icu_calendar_*",
+                            "-Wl,--undefined-glob=native_icu_currency_display_*",
+                            "-Wl,--undefined-glob=native_icu_currency_spacing_*",
+                            "-Wl,--undefined-glob=native_icu_currency_*",
+                            "-Wl,--undefined-glob=native_icu_service_*",
+                            "-Wl,--undefined-glob=native_icu_locale_service_*",
+                            "-Wl,--undefined-glob=native_icu_config_*",
+                        ],
+                        shared_libs: [
+                            "libnative_icu_resource_reader",
+                            "libnative_icu_binary",
+                            "libnative_icu_data",
+                            "libnative_locale",
+                            "libicu",
+                            "libnative_icu_number_format_engine",
+                            "libnative_icu_simple_fixed_engine",
+                            "libnative_icu_decimal_symbols_engine",
+                            "libnative_icu_date_symbols_engine",
+                            "libnative_icu_date_pattern_engine",
+                            "libnative_icu_key_type_bridge",
+                            "libnative_time_zone_link",
+                        ],
+                    },
+                },
+            },
+        },
+    },
+}
+
+// The Native product uses one Rust-metadata-bearing Root, replacing its CC/staticlib form.
+rust_library_dylib {
+    target: {
+        android: { dylib: { trim_runtime_exports: true } },
+    },
+    name: "libnative_core_icu4j_native",
+    crate_name: "native_core_icu4j",
+    stem: "libnative_core_icu4j",
+    defaults: [
+        "native-core-thread-rust-link-defaults",
+        "native-icu-ulocale-archive-rlib-defaults",
+        "native-icu-date-owner-rlib-defaults",
+    ],
+    srcs: ["src/main/rust/native_default_root.rs"],
+    edition: "2021",
+    compile_multilib: "both",
+    prefer_rlib: false,
+    // android.icu.text.Collator stays in the original core-icu4j artifact.
+    // java.text's separate CoreOj wrapper consumes this Root's shared metadata.
+    rlibs: ["libnative_icu_collator", "libnative_icu_uscript",
+        "libnative_icu_break_iterator",
+        "libnative_application_abi",
+        "libnative_future_task_abi",
+        "libnative_handler_failure_client",
+        "libnative_throwable_sdk",
+    ],
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.i18n"],
+    rustlibs: [
+        "libnative_icu_charset_decoder_owner",
+        "libnative_icu_case_map",
+        "libnative_icu_time_zone_default_owner",
+        "libnative_extended_time_zone",
+        "libnative_zone_info_db",
+        "libnative_icu_grego_owner_native",
+        "libnative_icu_date_pattern_owner_native",
+        "libnative_icu_locale_display_names_owner",
+        "libnative_icu_simple_date_format_owner_native",
+        "libnative_icu_alphabetic_index_owner",
+    ],
+    shared_libs: [
+        "libnative_charset_converter",
+        "libexpat",
+        "libnative_platform_string",
+        "liblog",
+        "libnative_framework_sdk",
+        // Same mature ICU engine: direct final-root input for the CaseMap
+        // language edge, not an rlib/APP static engine copy.
+        "libicu",
+        // The same i18n owner supplies the runtime; this is only its existing link view.
+        "libnative_icu_key_type_bridge#1",
+        "libicuuc",
+        "libicui18n",
+        "libnative_icu_date_symbols_engine",
+        "libnative_icu_decimal_symbols_engine",
+        "libnative_icu_number_format_engine",
+        "libnative_icu_date_pattern_engine",
+        "libc++",
+    ],
+    // Rust metadata remains exported. The original 68 C names stay unversioned
+    // on this Native replacement; Host/reference keep their original CC script.
+    ld_flags: [
+        "-Wl,-soname=libnative_core_icu4j.dylib.so",
+        "-Wl,--undefined=native_icu_simple_date_format_sdk_new",
+        "-Wl,--undefined=native_icu_date_pattern_sdk_best",
+        "-Wl,--undefined=native_icu_timezone_set_default",
+        "-Wl,--undefined=native_icu_timezone_default_cached",
+        "-Wl,--undefined=native_extended_time_zone_clear_default",
+        "-Wl,--undefined=native_zone_info_db_acquire",
+        "-Wl,--undefined=native_zone_info_db_acquire_utf16",
+        "-Wl,--undefined=native_zone_info_data_retain",
+        "-Wl,--undefined=native_zone_info_data_release",
+        "-Wl,--undefined=native_zone_info_data_offsets",
+        "-Wl,--undefined=native_zone_info_data_state",
+        "-Wl,--undefined=native_zone_info_data_id",
+        "-Wl,--undefined=native_zone_info_db_failure_retain",
+        "-Wl,--undefined=native_zone_info_db_failure_release",
+        "-Wl,--undefined=native_zone_info_db_failure_message",
+        "-Wl,--undefined=native_zone_info_db_failure_view",
+        "-Wl,--undefined=native_zone_info_db_has_time_zone",
+        "-Wl,--undefined=native_icu_ulocale_legacy_type",
+        "-Wl,--undefined=native_icu_ulocale_view",
+        "-Wl,--undefined=native_icu_ulocale_result_release",
+        "-Wl,--undefined=native_icu_calendar_constructor_week",
+        "-Wl,--undefined=native_icu_calendar_week_cleanup_next",
+        "-Wl,--undefined=native_icu_calendar_week_release",
+        "-Wl,--undefined=native_icu_calendar_week_take_error",
+        "-Wl,--undefined=native_icu_calendar_week_view",
+        "-Wl,--undefined=native_icu_date_symbols_cleanup_next",
+        "-Wl,--undefined=native_icu_date_symbols_gregorian",
+        "-Wl,--undefined=native_icu_date_symbols_release",
+        "-Wl,--undefined=native_icu_date_symbols_strings",
+        "-Wl,--undefined=native_icu_date_symbols_take_error",
+        "-Wl,--undefined=native_icu_date_symbols_view",
+        "-Wl,--undefined=native_icu_decimal_symbols_cleanup_next",
+        "-Wl,--undefined=native_icu_decimal_symbols_create",
+        "-Wl,--undefined=native_icu_decimal_symbols_data_cleanup_next",
+        "-Wl,--undefined=native_icu_decimal_symbols_data_drained",
+        "-Wl,--undefined=native_icu_decimal_symbols_data_for_numbering",
+        "-Wl,--undefined=native_icu_decimal_symbols_data_release",
+        "-Wl,--undefined=native_icu_decimal_symbols_data_take_error",
+        "-Wl,--undefined=native_icu_decimal_symbols_data_view",
+        "-Wl,--undefined=native_icu_decimal_symbols_result_drained",
+        "-Wl,--undefined=native_icu_decimal_symbols_result_release",
+        "-Wl,--undefined=native_icu_decimal_symbols_result_view",
+        "-Wl,--undefined=native_icu_decimal_symbols_take_error",
+        "-Wl,--undefined=native_icu_number_format_decimal_pattern",
+        "-Wl,--undefined=native_icu_number_format_get",
+        "-Wl,--undefined=native_icu_number_format_get_currency",
+        "-Wl,--undefined=native_icu_number_format_get_percent",
+        "-Wl,--undefined=native_icu_number_format_instance_cleanup_next",
+        "-Wl,--undefined=native_icu_number_format_instance_drained",
+        "-Wl,--undefined=native_icu_number_format_instance_release",
+        "-Wl,--undefined=native_icu_number_format_instance_take_data_error",
+        "-Wl,--undefined=native_icu_number_format_instance_view",
+        "-Wl,--undefined=native_icu_number_format_parse_int_value",
+        "-Wl,--undefined=native_icu_number_format_set_integer_only",
+        "-Wl,--undefined=native_icu_numbering_cleanup_next",
+        "-Wl,--undefined=native_icu_numbering_get",
+        "-Wl,--undefined=native_icu_numbering_result_drained",
+        "-Wl,--undefined=native_icu_numbering_result_release",
+        "-Wl,--undefined=native_icu_numbering_take_data_error",
+        "-Wl,--undefined=native_icu_numbering_view",
+        "-Wl,--undefined=native_icu_timezone_for_ulocale",
+        "-Wl,--undefined=native_icu_timezone_result_release",
+        "-Wl,--undefined=native_icu_timezone_result_take_data_error",
+        "-Wl,--undefined=native_icu_timezone_result_view",
+        "-Wl,--undefined=native_icu_ulocale_cleanup_next",
+        "-Wl,--undefined=native_icu_ulocale_default_category",
+        "-Wl,--undefined=native_icu_ulocale_for_locale",
+        "-Wl,--undefined=native_icu_ulocale_result_object",
+        "-Wl,--undefined=native_icu_ulocale_object_release",
+        "-Wl,--undefined=native_icu_ulocale_add_likely_subtags",
+        "-Wl,--undefined=native_icu_alphabetic_index_new",
+        "-Wl,--undefined=native_icu_alphabetic_index_max",
+        "-Wl,--undefined=native_icu_alphabetic_index_add",
+        "-Wl,--undefined=native_icu_alphabetic_index_build",
+        "-Wl,--undefined=native_icu_alphabetic_index_count",
+        "-Wl,--undefined=native_icu_alphabetic_index_lookup",
+        "-Wl,--undefined=native_icu_alphabetic_index_label",
+        "-Wl,--undefined=native_icu_version_info_string",
+        "-Wl,--undefined=native_icu_locale_display_names_get_instance",
+        "-Wl,--undefined=native_icu_locale_display_names_locale_display_name",
+        "-Wl,--undefined=native_icu_ulocale_keyword_value",
+        "-Wl,--undefined=native_icu_ulocale_result_drained",
+        "-Wl,--undefined=native_icu_ulocale_take_data_error",
+    ],
+    visibility: ["//visibility:public"],
+}
+
+
+native_core_icu4j_cc_defaults {
+    name: "native-core-icu4j-link-stem-defaults",
+    defaults_visibility: [":__pkg__"],
+    soong_config_variables: {
+        enabled: {
+            target: {
+                android: {
+                    stem: "libnative_core_icu4j.dylib",
+                },
+            },
+        },
+    },
+}
+
+// Same-product consumers use the existing C declaration view on Native;
+// Host/reference keep their original CC provider and never consume Rust metadata.
+soong_config_module_type {
+    name: "native_icu4j_consumer_rust_defaults",
+    module_type: "rust_defaults",
+    config_namespace: "native_android",
+    bool_variables: ["enabled"],
+    properties: ["target.android.shared_libs", "target.android.cfgs", "target.android.dylibs", "target.android.rlibs"],
+}
+
+native_icu4j_consumer_rust_defaults {
+    name: "native-icu4j-c-consumer-defaults",
+    defaults_visibility: ["//visibility:public"],
+    target: {
+        host: {
+            shared_libs: ["libnative_core_icu4j"],
+        },
+    },
+    soong_config_variables: {
+        enabled: {
+            target: {
+                android: {
+                    shared_libs: ["libnative_core_icu4j_legacy_link"],
+                },
+            },
+            conditions_default: {
+                target: {
+                    android: {
+                        shared_libs: ["libnative_core_icu4j"],
+                    },
+                },
+            },
+        },
+    },
+}
+
+// Restricted declarations for 68 existing C definitions and their reached lease protocol;
+// never a second runtime implementation.
+genrule {
+    name: "libnative_core_icu4j_legacy_stub_source",
+    tools: ["ndkstubgen"],
+    srcs: [
+        "src/main/rust/native_default.existing.map.txt",
+        "src/main/rust/native_default_api_levels.json",
+    ],
+    out: ["native_core_icu4j_legacy.c"],
+    cmd: "$(location ndkstubgen) --arch x86_64 --api 34 --api-map $(location src/main/rust/native_default_api_levels.json) $(location src/main/rust/native_default.existing.map.txt) $(out) $(genDir)/native_core_icu4j_legacy.version.map $(genDir)/native_core_icu4j_legacy.symbols",
+}
+
+cc_library_shared {
+    name: "libnative_core_icu4j_legacy_link",
+    defaults: ["native-core-icu4j-link-stem-defaults"],
+    stem: "libnative_core_icu4j",
+    srcs: [":libnative_core_icu4j_legacy_stub_source"],
+    installable: false,
+    min_sdk_version: "34",
+    stl: "none",
+    compile_multilib: "both",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art",
+        "com.android.art.debug",
+        "com.android.i18n",
+    ],
+    visibility: ["//visibility:public"],
+    stubs: {
+        symbol_file: "src/main/rust/native_default.existing.map.txt",
+        unversioned_native_sdk: true,
+    },
+}

@@ -1,0 +1,102 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: [
+        "packages_modules_Permission_PermissionController_license",
+    ],
+}
+
+aidl_interface {
+    name: "native_role_controller_aidl",
+    visibility: [
+        "//packages/modules/Permission:__subpackages__",
+        "//system/tools/aidl/build",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: [
+        "aidl/com/android/permissioncontroller/role/nativerolecontroller/*.aidl",
+    ],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+rust_defaults {
+    name: "native_permission_controller_role_defaults",
+    srcs: ["src/lib.rs"],
+    crate_name: "native_permission_controller_role",
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_handler_runtime",
+        "libnative_role_controller_model",
+    ],
+    shared_libs: [],
+
+    target: {
+        android: {
+            rustlibs: [
+                "libnative_log_output_sdk",
+                "libbinder_rs",
+                "libnative_appops_framework_client",
+                "libnative_binder_process",
+                "native_activity_manager_compat_aidl-rust",
+                "native_appops_permission_controller_aidl-rust",
+                "native_package_permission_controller_aidl-rust",
+                "native_permission_controller_backend_aidl-rust",
+                "native_role_controller_aidl-rust",
+                "native_role_service_aidl-rust",
+            ],
+            shared_libs: [
+                "libbinder",
+                "libc++",
+                "libprocessgroup",
+                "libutils",
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            rustlibs: ["libnative_log_output"],
+            shared_libs: [
+                "libc++",
+                "libutils",
+                "libnative_handler_runtime_owner_host",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_throwable_sdk"],
+    name: "libnative_permission_controller_role",
+    native_android_size_opt: true,
+    defaults: ["native_permission_controller_role_defaults"],
+    host_supported: true,
+}
+
+rust_test_host {
+    name: "native_permission_controller_role_host_tests",
+    defaults: ["native_permission_controller_role_defaults"],
+    test_suites: ["general-tests"],
+}
+
+rust_test {
+    name: "native_permission_controller_role_device_tests",
+    defaults: ["native_permission_controller_role_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}

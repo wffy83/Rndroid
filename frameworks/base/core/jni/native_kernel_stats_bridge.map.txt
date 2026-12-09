@@ -1,0 +1,22 @@
+{
+  global:
+    native_kernel_cpu_bpf_clusters;
+    native_kernel_cpu_bpf_freqs;
+    native_kernel_cpu_bpf_start;
+    native_kernel_cpu_bpf_supported;
+    native_kernel_cpu_total_bpf_read;
+    native_kernel_cpu_uid_bpf_dimensions;
+    native_kernel_cpu_uid_bpf_read;
+    native_kernel_cpu_uid_bpf_remove;
+    native_kernel_dmabuf_allocations;
+    native_kernel_gpu_allocations;
+    native_single_process_aggregate;
+    native_single_process_error;
+    native_single_process_frequency_count;
+    native_single_process_times;
+    native_single_process_tracking_start;
+    native_single_uid_times_mismatch;
+    native_single_uid_times_ms;
+  local:
+    *;
+};

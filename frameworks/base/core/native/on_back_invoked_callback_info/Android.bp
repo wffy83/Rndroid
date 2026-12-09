@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+// Original android.window.OnBackInvokedCallbackInfo; one class in Framework.
+rust_library_rlib {
+    name: "libnative_on_back_invoked_callback_info",
+    crate_name: "native_on_back_invoked_callback_info",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_binder_death",
+        "libnative_binder_failure_sdk",
+        "libnative_handler_runtime",
+        "libnative_ime_on_back_invoked_dispatcher",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

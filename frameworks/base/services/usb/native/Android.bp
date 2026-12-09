@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+cc_library_static {
+    name: "libnative_usb_gadget_bridge",
+    srcs: ["src/gadget_bridge.cpp"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+    ],
+    shared_libs: [
+        "android.hardware.usb.gadget-V1-ndk",
+        "libbinder_ndk",
+        "liblog",
+    ],
+    visibility: [":__pkg__", "//frameworks/base/services/core/native/system_server"],
+}
+
+rust_library_rlib {
+    name: "libnative_usb_state_payload",
+    crate_name: "native_usb_state_payload",
+    srcs: ["src/state_payload.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+}

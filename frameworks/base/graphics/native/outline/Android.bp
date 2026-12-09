@@ -1,0 +1,42 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// The original Outline Java value is shared only inside framework.jar.
+rust_library_rlib {
+    name: "libnative_graphics_outline",
+    crate_name: "native_graphics_outline",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_rect",
+        "libnative_graphics_path",
+        "libnative_graphics_path_sdk_owner",
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Stateless APP Outline API; the allocation remains in original Framework.
+rust_library_rlib {
+    name: "libnative_outline_client",
+    crate_name: "native_outline_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_graphics_path_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

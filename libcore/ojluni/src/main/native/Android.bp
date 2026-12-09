@@ -1,0 +1,232 @@
+// Copyright (C) 2017 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+// Modified for the Native Android port.
+
+package {
+    // The native sources are GPLv2 with classpath exception.
+    // SPDX-license-identifier-GPL-2.0-with-classpath-exception
+    // For general tips, see http://go/android-license-faq
+    default_applicable_licenses: ["libcore_ojluni_src_main_license"],
+}
+
+cc_library {
+    name: "libnative_system_property_ops",
+    srcs: ["System.c"],
+    cflags: ["-DNATIVE_SYSTEM_PROPERTIES", "-Wall", "-Wextra", "-Werror"],
+    host_supported: true,
+    include_dirs: ["external/zlib"],
+    header_libs: ["libcrypto_headers"],
+    shared_libs: ["liblog"],
+    stl: "none",
+    visibility: [
+        "//libcore/ojluni/native/system:__pkg__",
+        "//art/build/apex:__pkg__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+    min_sdk_version: "34",
+    apex_available: [
+        "com.android.art",
+        "com.android.art.debug",
+        "//apex_available:platform",
+    ],
+
+}
+
+cc_library {
+    name: "libnative_character_ops",
+    srcs: ["Character.cpp"],
+    cflags: ["-DNATIVE_CHARACTER", "-Wall", "-Wextra", "-Werror"],
+    host_supported: true,
+    shared_libs: ["libicu"],
+    stl: "none",
+    visibility: ["//visibility:public"],
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.art", "com.android.art.debug"],
+}
+
+cc_library {
+    name: "libnative_unix_file_system_ops",
+    srcs: ["UnixFileSystem_md.c", "canonicalize_md.c", "io_util_md.c"],
+    cflags: ["-DNATIVE_UNIX_FILE_SYSTEM", "-D_LARGEFILE64_SOURCE", "-Wall", "-Wextra", "-Werror"],
+    header_libs: ["jni_headers"],
+    shared: { shared_libs: ["libnative_openjdk_io"] },
+    host_supported: true,
+    stl: "none",
+    visibility: [
+        "//libcore/native/artifact/core_oj:__pkg__",
+        "//libcore/ojluni/native/file:__pkg__",
+        "//libcore/ojluni/native/unix_file_system:__pkg__",
+        "//art/build/apex:__pkg__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+    min_sdk_version: "34",
+    apex_available: [
+        "com.android.art",
+        "com.android.art.debug",
+        "//apex_available:platform",
+    ],
+
+}
+
+cc_library {
+    name: "libnative_zip_file_ops",
+    srcs: ["ZipFile.c", "zip_util.c", "jni_util_md.c"],
+    cflags: ["-DNATIVE_ZIP_FILE", "-D_LARGEFILE64_SOURCE", "-Wall", "-Wextra",
+        "-Wno-unused-parameter", "-Wno-unused-variable"],
+    host_supported: true,
+    header_libs: ["jni_headers"],
+    shared_libs: ["libz"],
+    shared: { shared_libs: ["libnative_openjdk_io"] },
+    target: { host: { cflags: ["-DLINUX", "-D_GNU_SOURCE"], }, },
+    stl: "none",
+    export_include_dirs: ["include"],
+    visibility: ["//libcore/ojluni/native:__subpackages__", "//frameworks/base/core/native/framework:__pkg__"],
+}
+
+cc_library {
+    name: "libnative_inflater_ops",
+    srcs: ["Inflater.c"],
+    cflags: ["-DNATIVE_INFLATER", "-Wall", "-Wextra", "-Werror"],
+    host_supported: true,
+    header_libs: ["jni_headers"],
+    shared_libs: ["libz"],
+    stl: "none",
+    export_include_dirs: ["include"],
+    visibility: ["//libcore:__subpackages__", "//frameworks/base/core/native/framework:__pkg__"],
+}
+
+// Original Deflater native peer. Its static implementation is linked into Framework;
+// reference JNI compilation of Deflater.c and all Host modules remain unchanged.
+cc_library_static {
+    name: "libnative_deflater_ops",
+    srcs: ["Deflater.c"],
+    cflags: ["-DNATIVE_DEFLATER", "-Wall", "-Wextra", "-Werror"],
+    shared_libs: ["libz"],
+    stl: "none",
+    visibility: ["//libcore:__subpackages__", "//frameworks/base/core/native/framework:__pkg__"],
+}
+
+cc_library {
+    name: "libnative_nio_file",
+    srcs: ["FileDispatcherImpl.c", "FileChannelImpl.c"],
+    cflags: ["-DNATIVE_NIO_FILE", "-D_LARGEFILE64_SOURCE", "-Wall", "-Wextra", "-Werror"],
+    host_supported: true,
+    stl: "none",
+    export_include_dirs: ["include"],
+    visibility: [
+        "//libcore/ojluni/native/file_channel:__pkg__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+}
+
+cc_library_shared {
+    name: "libnative_nio_thread",
+    srcs: ["NativeThread.c"],
+    cflags: ["-DNATIVE_NIO_THREAD", "-Wall", "-Wextra", "-Werror"],
+    host_supported: true,
+    target: { host: { host_ldlibs: ["-lpthread"], }, },
+    stl: "none",
+    export_include_dirs: ["include"],
+    visibility: [
+        "//frameworks/base/cmds/native_process_launcher:__pkg__",
+        "//libcore/ojluni/native/file_channel:__pkg__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+}
+
+filegroup {
+    name: "libopenjdk_native_srcs",
+    visibility: [
+        "//libcore",
+    ],
+    srcs: [
+        "ZipFile.c",
+        "Inflater.c",
+        "Deflater.c",
+        "CRC32.c",
+        "Adler32.c",
+        "zip_util.c",
+        "jni_util.c",
+        "jni_util_md.c",
+        "io_util.c",
+        "canonicalize_md.c",
+        "FileDescriptor_md.c",
+        "DatagramChannelImpl.c",
+        "DatagramDispatcher.c",
+        "Console_md.c",
+        "IOUtil.c",
+        "PollArrayWrapper.c",
+        "SocketChannelImpl.c",
+        "FileChannelImpl.c",
+        "FileDispatcherImpl.c",
+        "FileInputStream.c",
+        "FileSystemPreferences.c",
+        "EPoll.c",
+        "EPollPort.c",
+        "UnixAsynchronousServerSocketChannelImpl.c",
+        "UnixAsynchronousSocketChannelImpl.c",
+        "io_util_md.c",
+        "NativeThread.c",
+        "FileKey.c",
+        "UnixFileSystem_md.c",
+        "ObjectStreamClass.c",
+        "ObjectOutputStream.c",
+        "ObjectInputStream.c",
+        "LinuxNativeDispatcher.c",
+        "LinuxWatchService.c",
+        "UnixCopyFile.c",
+        "UnixNativeDispatcher.c",
+        "InetAddress.c",
+        "net_util.c",
+        "net_util_md.c",
+        "Net.c",
+        "MappedByteBuffer.c",
+        "Inet6Address.c",
+        "Inet4Address.c",
+        "linux_close.cpp",
+        "ServerSocketChannelImpl.c",
+        "SocketInputStream.c",
+        "SocketOutputStream.c",
+        "Float.c",
+        "Double.c",
+        "StrictMath.c",
+        "Math.c",
+        "ProcessEnvironment_md.c",
+        "System.c",
+        "Runtime.c",
+        "UNIXProcess_md.c",
+        "Character.cpp",
+        "socket_tagger_util.cpp",
+        "OnLoad.cpp",
+        "JniConstants.cpp",
+        "UnixDomainSockets.c",
+        "jdk_internal_misc_VM.cpp",
+    ],
+}
+cc_library_static {
+    name: "libnative_file_input_stream_ops",
+    srcs: ["FileInputStream.c"],
+    cflags: ["-DNATIVE_FIS_FILE", "-Wall", "-Wextra", "-Werror"],
+    host_supported: true,
+    visibility: [
+        "//libcore/native/artifact/core_oj:__pkg__",
+        "//libcore/ojluni/native/file_input_stream:__pkg__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art", "com.android.art.debug",
+    ],
+}

@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+// Original BiometricContext-owned AuthSessionCoordinator state, in services.jar.
+// It is not an authentication service, HAL provider, thread or separately installed DSO.
+
+// Original services.jar sensor registry, scheduler, client monitors and persisted
+// user-state package. It is a source component, not an installed service/DSO.
+// Framework and CoreOj state remains in their existing shared products; SDK
+// clients and immutable HAL parcelables are the only direct representations here.

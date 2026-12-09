@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original framework.jar biometric AIDL/value contracts. The service/sensor registries
+// remain in services; these original package contracts are not another installed DSO.
+
+aidl_interface {
+    name: "native_iudfps_refresh_rate_callback_aidl",
+    unstable: true,
+    srcs: [":native_iudfps_refresh_rate_callback_aidl_sources"],
+    include_dirs: ["frameworks/base/core/java"],
+    flags: ["--rust-platform-wire", "--rust-platform-method=onRequestEnabled",
+        "--rust-platform-method=onRequestDisabled", "--rust-platform-method=onAuthenticationPossible"],
+    gen_trace: false,
+    backend: {
+        cpp: { enabled: false }, java: { enabled: false }, ndk: { enabled: false },
+        rust: { enabled: true, additional_rustlibs: ["libnative_binder_constructor_abi",
+            "libnative_binder_failure_sdk", "libnative_binder_death", "libnative_handler_runtime",
+            "libnative_throwable_sdk"] },
+    },
+    visibility: ["//frameworks/base:__subpackages__", "//system/tools/aidl/build"],
+}

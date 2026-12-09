@@ -1,0 +1,118 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+aidl_interface {
+    name: "native_platform_compat_aidl",
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: ["aidl/com/android/server/compat/nativecompat/*.aidl"],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+cc_library_static {
+    name: "libnative_platform_compat_bridge",
+    srcs: ["src/platform_compat_bridge.cpp"],
+    export_include_dirs: ["include"],
+    shared_libs: [
+        "lib-platform-compat-native-api",
+        "libbase",
+        "libbinder",
+        "liblog",
+        "libutils",
+    ],
+}
+
+cc_library_static {
+    name: "libnative_compat_report_bridge",
+    srcs: ["src/compat_report_bridge.cpp"],
+    generated_headers: ["statslog.h"],
+    shared_libs: ["libstatslog"],
+}
+
+rust_defaults {
+    name: "native_platform_compat_runtime_defaults",
+    crate_name: "native_platform_compat_runtime",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_utf16",
+
+        "libbinder_rs",
+        "liblog_rust",
+        "libnative_activity_manager_runtime",
+
+        "libnative_throwable_print_abi",
+        "libnative_package_state",
+        "libparking_lot",
+        "libxml_rust",
+        "native_platform_compat_aidl-rust",
+    ],
+    static_libs: [
+
+        "libnative_compat_report_bridge",
+        "libnative_platform_compat_bridge",
+    ],
+    shared_libs: [
+
+        "lib-platform-compat-native-api",
+        "libbase",
+        "libbinder",
+        "libc++",
+        "liblog",
+        "libstatslog",
+        "libutils",
+    ],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_content_runtime",
+                "libnative_content_settings_client",
+                "libnative_handler_runtime",
+                "libnative_binder_process",
+                "libnative_compat_changes_client",
+                "libnative_framework_binder_client",
+            ],
+
+            shared_libs: ["libnative_binder_process_bridge_host"],
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_platform_compat_runtime",
+    prefer_rlib: false,
+    defaults: ["native_platform_compat_runtime_defaults"],
+}
+
+rust_test {
+    name: "native_platform_compat_runtime_device_tests",
+    defaults: ["native_platform_compat_runtime_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}

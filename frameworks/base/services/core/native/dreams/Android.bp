@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+genrule {
+    name: "native_dream_constructor_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["dream_constructor_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "config_resetScreenTimeoutOnUnexpectedDreamExit config_loggable_dream_prefixes " +
+        "config_dreamsOnlyEnabledForDockUser config_dismissDreamOnActivityStart " +
+        "config_dreamsEnabledByDefault config_dreamsActivatedOnSleepByDefault " +
+        "config_dreamsActivatedOnDockByDefault config_keepDreamingWhenUnplugging " +
+        "config_dreamsDisabledByAmbientModeSuppressionConfig",
+}

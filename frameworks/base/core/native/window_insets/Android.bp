@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original WindowInsets immutable value / consumed flags. No controller state or IPC.
+rust_library_rlib {
+    name: "libnative_window_insets",
+    crate_name: "native_window_insets",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_application_abi",
+        "libonce_cell",
+        "libnative_graphics_insets",
+        "libnative_display_geometry_value_client",
+        "libnative_privacy_indicator_bounds",
+        "libnative_rect",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

@@ -1,0 +1,208 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+python_binary_host {
+    name: "native_contacts_provider_artifact_metadata_generator",
+    main: "tools/generate_artifact_metadata.py",
+    srcs: ["tools/generate_artifact_metadata.py"],
+}
+
+genrule {
+    name: "native_contacts_provider_artifact_metadata_x86_64",
+    srcs: [
+        "image_identity_x86_64.json",
+        "//packages/providers/ContactsProvider:ContactsProvider{.export-package.apk}",
+    ],
+    tools: [
+        "aapt2",
+        "native_contacts_provider_artifact_metadata_generator",
+    ],
+    out: ["native_contacts_provider_artifact_metadata.rs"],
+    cmd: "$(location native_contacts_provider_artifact_metadata_generator)" +
+        " --identity $(location image_identity_x86_64.json)" +
+        " --apk $(location //packages/providers/ContactsProvider:ContactsProvider{.export-package.apk})" +
+        " --aapt2 $(location aapt2) --out $(out)",
+}
+
+genrule {
+    name: "native_contacts_provider_artifact_metadata_arm64",
+    srcs: [
+        "image_identity_arm64.json",
+        "//packages/providers/ContactsProvider:ContactsProvider{.export-package.apk}",
+    ],
+    tools: [
+        "aapt2",
+        "native_contacts_provider_artifact_metadata_generator",
+    ],
+    out: ["native_contacts_provider_artifact_metadata.rs"],
+    cmd: "$(location native_contacts_provider_artifact_metadata_generator)" +
+        " --identity $(location image_identity_arm64.json)" +
+        " --apk $(location //packages/providers/ContactsProvider:ContactsProvider{.export-package.apk})" +
+        " --aapt2 $(location aapt2) --out $(out)",
+}
+
+// Named IDs only, extracted from the same actual generated R sources.
+genrule {
+    name: "native_contacts_provider_resource_ids",
+    srcs: [
+        "//frameworks/base/core/res:framework-res{.aapt.srcjar}",
+        "//packages/providers/ContactsProvider:ContactsProvider{.aapt.srcjar}",
+    ],
+    tool_files: [":native_resources_id_generator"],
+    out: [
+        "native_contacts_framework_resource_ids.rs",
+        "native_contacts_app_resource_ids.rs",
+    ],
+    cmd: "python3 $(location :native_resources_id_generator)" +
+        " $(location //frameworks/base/core/res:framework-res{.aapt.srcjar})" +
+        " $(genDir)/native_contacts_framework_resource_ids.rs" +
+        " config_rawContactsLocalAccountName config_rawContactsLocalAccountType" +
+        " common_name_prefixes common_last_name_prefixes common_name_suffixes common_name_conjunctions" +
+        " config_use_strict_phone_number_comparation config_use_strict_phone_number_comparation_for_russia" +
+        " config_use_strict_phone_number_comparation_for_kazakhstan config_phonenumber_compare_min_match &&" +
+        " python3 $(location :native_resources_id_generator)" +
+        " $(location //packages/providers/ContactsProvider:ContactsProvider{.aapt.srcjar})" +
+        " $(genDir)/native_contacts_app_resource_ids.rs --r-source com/android/providers/contacts/R.java" +
+        " voicemail_from_column default_directory local_invisible_directory",
+}
+
+// Original APP plus original android-common static helper; no shared engine or
+// Framework/libcore owner is copied into this archive.
+rust_ffi_static {
+    name: "libnative_contacts_provider_image_runtime",
+    crate_name: "native_contacts_provider_image_runtime",
+    srcs: [
+        "app/src/lib.rs",
+        ":native_contacts_provider_resource_ids",
+    ],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_account_sdk",
+        "libnative_activity_manager_user_sdk",
+        "libnative_alphabetic_index_client",
+        "libnative_app_cloning_sdk",
+        "libnative_application_abi",
+        "libnative_binder_failure_sdk",
+        "libnative_build_time",
+        "libnative_bundle_object_client",
+        "libnative_content_error",
+        "libnative_content_provider_abi",
+        "libnative_content_provider_client",
+        "libnative_content_provider_image_abi",
+        "libnative_content_resolver_abi",
+        "libnative_content_resolver_sdk",
+        "libnative_content_types",
+        "libnative_content_values_abi",
+        "libnative_content_values_client",
+        "libnative_context_sdk",
+        "libnative_count_down_latch_client",
+        "libnative_database_cursor_client",
+        "libnative_device_config_read",
+        "libnative_file_path_client",
+        "libnative_handler_runtime",
+        "libnative_integer_client",
+        "libnative_locale_client",
+        "libnative_locale_list_client",
+        "libnative_log_output_sdk",
+        "libnative_long_sdk",
+        "libnative_mem_info_reader_client",
+        "libnative_message_digest_sdk",
+        "libnative_monitor_client",
+        "libnative_nio_file_client",
+        "libnative_print_writer_output_sdk",
+        "libnative_process_uid",
+        "libnative_provider_access_stats_client",
+        "libnative_regex_client",
+        "libnative_settings_app_sdk",
+        "libnative_shared_preferences_client",
+        "libnative_sqlite_runtime_client",
+        "libnative_stats_event_sdk",
+        "libnative_strict_mode_client",
+        "libnative_string_case_client",
+        "libnative_sync_state_helper",
+        "libnative_system_clock_client",
+        "libnative_system_properties_read_sdk",
+        "libnative_system_resources_client",
+        "libnative_system_time_client",
+        "libnative_thread_abi",
+        "libnative_thread_client",
+        "libnative_thread_pool_executor_client",
+        "libnative_throwable_sdk",
+        "libnative_ulocale_client",
+        "libnative_uri_client",
+        "libonce_cell",
+    ],
+    compile_multilib: "64",
+    arch: {
+        arm: {
+            enabled: false,
+        },
+        x86: {
+            enabled: false,
+        },
+        riscv64: {
+            enabled: false,
+        },
+    },
+    visibility: [":__pkg__"],
+}
+
+cc_library_shared {
+    name: "libnative_contacts_provider_image",
+    version_script: "native_app_image_exports.map.txt",
+    srcs: ["image.cpp"],
+    defaults: [
+        "native-core-locale-cc-link-defaults",
+        "native-core-thread-cc-link-defaults",
+        "native-core-future-task-cc-link-defaults",
+        "native-core-thread-pool-cc-link-defaults",
+    ],
+    whole_static_libs: ["libnative_contacts_provider_image_runtime"],
+    shared_libs: [
+        "libbase",
+        "libbinder",
+        "libbinder_ndk",
+        "libc++",
+        "libcutils",
+        "libicu",
+        "liblog",
+        "libnative_platform_string",
+        "libnative_stack_capture",
+        "libnative_thread_primitives",
+        "libprotoutil",
+        "libutils",
+        "libnative_framework_sdk",
+        "libnative_core_icu4j_legacy_link",
+    ],
+    include_dirs: ["frameworks/base/core/native/activitythread/include"],
+    cpp_std: "c++17",
+    cflags: ["-Werror"],
+    ldflags: [
+        "-Wl,-z,defs",
+        "-Wl,--error-limit=0",
+        "-Wl,-u,native_contacts_provider_instantiate_provider_v2",
+    ],
+    compile_multilib: "64",
+    arch: {
+        x86_64: {
+            ldflags: ["-Wl,--build-id=0xf39857ec32984968a10a9cb9086c1cc783061e72a4924861bdf64ace9a3b08d2"],
+        },
+        arm64: {
+            ldflags: ["-Wl,--build-id=0x4dfe1e9ca3ad4bbcab9ff0d4c1f6db5a9bb5299473de8a6f767286b347afb7ca"],
+        },
+        arm: {
+            enabled: false,
+        },
+        x86: {
+            enabled: false,
+        },
+        riscv64: {
+            enabled: false,
+        },
+    },
+}

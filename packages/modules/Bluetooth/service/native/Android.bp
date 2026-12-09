@@ -1,0 +1,10 @@
+// Copyright (C) 2026 The Android Open Source Project
+// SPDX-License-Identifier: Apache-2.0
+
+rust_test_host {
+    name: "native_bluetooth_device_config_change_tracker_tests",
+    crate_name: "native_bluetooth_device_config_change_tracker_tests",
+    srcs: ["src/device_config_change_tracker.rs"],
+    edition: "2021",
+    rustlibs: ["liblog_rust"],
+}

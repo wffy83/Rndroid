@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "package_name": "com.android.server.telecom",
+  "selected_isa": "x86_64",
+  "image_id_hex": "5e4c2a7f1d9b638045a8f2c6e173b94d6a0c51e88f3b27d49c6a1057e2d9f431",
+  "install_path": "/system/lib64/telecom/images/libnative_telecom_image.so"
+}

@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+// Implementations in the original com.android.internal.util package. Fold into
+// Framework; this is not an installed library, registry or forwarding umbrella.
+rust_library_rlib {
+    name: "libnative_internal_util_primitives",
+    crate_name: "native_internal_util_primitives",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: ["libnative_utf16", "libnative_handler_runtime", "libnative_throwable_sdk", "libnative_array_set", "libnative_map_collections", "libnative_log_output", "libnative_system_clock_client", "libparking_lot"],
+    static_libs: ["libnative_virtual_ref_base_ptr_bridge"],
+    shared_libs: ["libutils"],
+    visibility: ["//frameworks/base:__subpackages__"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}

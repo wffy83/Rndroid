@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "package_name": "com.android.providers.contacts",
+  "selected_isa": "x86_64",
+  "image_id_hex": "f39857ec32984968a10a9cb9086c1cc783061e72a4924861bdf64ace9a3b08d2",
+  "install_path": "/system/lib64/libnative_contacts_provider_image.so",
+  "package_code_path": "/system/priv-app/ContactsProvider",
+  "apk_install_path": "/system/priv-app/ContactsProvider/ContactsProvider.apk",
+  "launcher_runtime_path": "/system/lib64/libnative_app_process_image.so"
+}

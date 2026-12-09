@@ -1,0 +1,116 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// The API-34 DataLoaderManager Binder wire is the framework's canonical
+// android.content.pm/android.os.incremental AIDL surface.  Keep its Rust backend under the
+// native owner module name; the implementation must not generate a parallel owner-local wire.
+aidl_interface {
+    name: "native_data_loader_aidl",
+    host_supported: true,
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//system/tools/aidl/build",
+    ],
+    unstable: true,
+    srcs: [
+        ":dataloader_aidl",
+        // FileSystemControlParcel imports these canonical Incremental types.  They belong to
+        // the same generated Rust crate so the Binder wire has one source of truth.
+        ":incremental_aidl",
+    ],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+rust_defaults {
+    name: "native_data_loader_defaults",
+    crate_name: "native_data_loader",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+
+        "native_data_loader_aidl-rust",
+    ],
+
+    shared_libs: [
+
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_binder_process",
+                "libnative_handler_runtime",
+            ],
+
+            shared_libs: [
+                "libnative_handler_runtime_owner_host",
+                "libnative_binder_process_bridge_host",
+            ],
+        },
+    },
+}
+
+
+rust_test_host {
+    name: "native_data_loader_host_tests",
+    defaults: ["native_data_loader_defaults"],
+    test_suites: ["general-tests"],
+}
+
+rust_test {
+    name: "native_data_loader_device_tests",
+    defaults: ["native_data_loader_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}
+
+rust_defaults {
+    name: "native_data_loader_client_defaults",
+    crate_name: "native_data_loader_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+        "native_data_loader_aidl-rust",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_data_loader_client",
+    prefer_rlib: false,
+    defaults: ["native_data_loader_client_defaults"],
+}

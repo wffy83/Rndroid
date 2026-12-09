@@ -1,0 +1,8 @@
+# Existing Native C definitions only; original source/ABI/owner is unchanged.
+NATIVE_EXISTING {
+  global:
+    native_system_log_error;
+    native_system_special_properties;
+  local:
+    *;
+};

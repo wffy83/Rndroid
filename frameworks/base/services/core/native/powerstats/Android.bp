@@ -1,0 +1,67 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Only the current file-recovery/record P0 gap; original owner's source, no HAL mock/service host.
+rust_test_host {
+    dylibs: ["libnative_core_libart"],
+    name: "native_power_stats_storage_host_tests",
+    crate_name: "native_power_stats_storage_host_tests",
+    srcs: ["src/storage.rs"],
+    edition: "2021",
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_throwable_text_abi",
+        "libnative_system_time_client",
+        "libnative_log_println",
+        "libnative_file_rotator",
+        "libnative_file_path_client",
+        "libnative_reentrant_lock",
+        "libnative_thread_client",
+        "libnative_log_wtf",
+        "libnative_handler_runtime",
+        "libnative_linked_blocking_queue",
+        "libnative_process_signal_client",
+    ],
+    shared_libs: [
+        "liblog",
+    ],
+    test_suites: ["general-tests"],
+
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+
+        host: {
+            shared_libs: [
+                "libnative_core_oj_legacy_link_host",
+                "libnative_core_libart_legacy_link_host",
+            ],
+        },
+    },
+}
+
+// The original typed PowerStats query owner for the standalone BatteryStats build.
+// The device Services image includes the same owner module directly.
+rust_library_rlib {
+    name: "libnative_power_stats_queries",
+    crate_name: "native_power_stats_queries",
+    srcs: ["src/queries.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    dylibs: ["libnative_framework"],
+    rustlibs: [
+        "android.hardware.power.stats-V2-rust",
+        "libbinder_rs",
+        "libnative_monitor_client",
+    ],
+    static_libs: ["libnative_power_stats_hal_hidl"],
+    shared_libs: ["android.hardware.power.stats@1.0", "libhidlbase", "libutils", "liblog"],
+    visibility: ["//frameworks/base/services/core/native/batterystats:__pkg__"],
+}

@@ -1,0 +1,132 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+rust_ffi_shared {
+    defaults: ["native-core-old-class-provider-defaults"],
+    name: "libnative_thread",
+    crate_name: "native_thread",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    host_supported: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_system_output_abi",
+        "libnative_thread_abi",
+        "libnative_throwable_text_abi",
+        "libnative_throwable_print_abi",
+        "libnative_application_abi",
+    ],
+    shared_libs: [
+        "libnative_thread_primitives",
+        "libnative_stack_capture",
+    ],
+    visibility: ["//visibility:public"],
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_throwable_text_host",
+            ],
+        },
+    },
+}
+
+// ABI declarations and lifetime adapters only; original Thread state stays in one DSO.
+rust_library_rlib {
+    name: "libnative_thread_abi",
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.configinfrastructure",
+        "com.android.tethering",
+        "com.android.art", "com.android.art.debug",
+        "com.android.i18n",
+    ],
+    crate_name: "native_thread_abi",
+    srcs: ["src/abi.rs"],
+    rustlibs: [
+        "libnative_system_output_abi",
+        "libnative_throwable_text_abi",
+        "libnative_throwable_print_abi",
+        "libnative_application_abi",
+    ],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    visibility: [
+        "//visibility:public",
+    ],
+}
+
+rust_library_rlib {
+    defaults: ["native-core-thread-rust-link-defaults"],
+    name: "libnative_thread_client",
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_throwable_text_host",
+            ],
+        },
+    },
+    crate_name: "native_thread_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    rustlibs: [
+        "libnative_thread_abi",
+        "libnative_throwable_text_abi",
+        "libnative_throwable_print_abi",
+        "libnative_application_abi",
+    ],
+    shared_libs: [
+        "libnative_thread_primitives",
+        "libnative_stack_capture",
+    ],
+    visibility: ["//visibility:public"],
+}
+
+cc_library_headers {
+    name: "libnative_thread_headers",
+    host_supported: true,
+    export_include_dirs: ["include"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Native device Thread stays once in its original core-oj product; Host/reference unchanged.
+rust_library_rlib {
+    name: "libnative_thread_owner_native",
+    crate_name: "native_thread",
+    defaults: ["native-core-internal-owner-defaults", "native-core-shared-owner-std-defaults"],
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    cfgs: ["native_core_shared_owners"],
+    prefer_rlib: false,
+    compile_multilib: "both",
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.art", "com.android.art.debug"],
+    rlibs: ["libnative_system_output_abi", "libnative_thread_abi",
+        "libnative_throwable_text_abi", "libnative_application_abi"],
+    rustlibs: [
+        "libnative_utf16","libnative_throwable_print_abi"],
+    shared_libs: ["libnative_thread_primitives", "libnative_stack_capture",
+        "libnative_framework_sdk"],
+    visibility: [
+        "//libcore:__subpackages__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+}

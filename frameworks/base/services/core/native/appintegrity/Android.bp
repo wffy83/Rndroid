@@ -1,0 +1,100 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// App Integrity's two FrameworkStatsLog atoms. The bridge is stateless and delegates to the
+// generated AOSP writer; it owns no buffering, retry policy, thread, or telemetry authority.
+cc_library_static {
+    name: "libnative_app_integrity_stats_bridge",
+    srcs: ["src/stats_bridge.cpp"],
+    generated_headers: ["statslog.h"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+    ],
+    shared_libs: ["libstatslog"],
+}
+
+// This is deliberately an owner-specific system-server Binder surface.  It replaces the
+// in-process Java AppIntegrityManagerService boundary; app-facing API shape remains the API 34
+// android.content.integrity API and is not exposed as a Rust ABI.
+aidl_interface {
+    name: "native_app_integrity_aidl",
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//system/tools/aidl/build",
+    ],
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: [
+        "aidl/com/android/server/integrity/nativeappintegrity/*.aidl",
+    ],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+rust_defaults {
+    name: "native_app_integrity_defaults",
+    crate_name: "native_app_integrity",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+        "liblog_rust",
+
+        "libopenssl",
+        "native_app_integrity_aidl-rust",
+    ],
+    static_libs: [
+        "libnative_app_integrity_stats_bridge",
+
+    ],
+    shared_libs: [
+
+        "libbinder",
+        "libc++",
+        "liblog",
+        "libutils",
+        "libstatslog",
+    ],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_binder_process",
+                "libnative_handler_runtime",
+            ],
+
+            shared_libs: ["libnative_binder_process_bridge_host"],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_app_integrity",
+    prefer_rlib: false,
+    defaults: ["native_app_integrity_defaults"],
+}

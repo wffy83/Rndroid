@@ -1,0 +1,87 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+// Stateless LocalDateTime/Clock projection. The default remains java.util.TimeZone's shared
+// state; ICU4C owns the same Android ICU rules/data, never its global default time zone.
+rust_library_rlib {
+    name: "libnative_java_time",
+    crate_name: "native_java_time",
+    visibility: [
+        "//libcore:__subpackages__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libchrono",
+        "libnative_time_zone_client",
+        "libnative_throwable_sdk",
+        "libnative_handler_runtime",
+        "libnative_throwable_reference_sdk",
+        "libnative_throwable_sdk_owner",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_thread_abi",
+        "libnative_time_zone_abi",
+    ],
+    shared_libs: [
+        "libnative_icu_core_adapters",
+    ],
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art", "com.android.art.debug",
+    ],
+    target: {
+    host: {
+    shared_libs: [
+        "libnative_time_zone_host",
+    ],
+},
+},
+}
+
+rust_library_rlib {
+    name: "libnative_java_time_sdk",
+    crate_name: "native_java_time_sdk",
+    srcs: ["src/sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.tethering", "com.android.art", "com.android.art.debug"],
+    rustlibs: [
+        "libnative_handler_runtime",
+    ],
+    visibility: ["//visibility:public"],
+    host_supported: true,
+    target: {
+        android: { shared_libs: ["libnative_framework_sdk"] },
+        host: { shared_libs: ["libnative_core_oj_sdk"] },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_java_time_sdk_owner",
+    crate_name: "native_java_time_sdk_owner",
+    srcs: ["src/sdk_owner.rs"],
+    edition: "2021",
+    device_supported: false,
+    prefer_rlib: false,
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.art", "com.android.art.debug"],
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_java_time",
+        "libnative_java_time_sdk",
+        "libnative_handler_runtime",
+    ],
+    host_supported: true,
+    visibility: ["//libcore:__subpackages__"],
+}

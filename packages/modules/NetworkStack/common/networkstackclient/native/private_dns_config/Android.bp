@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["Android-Apache-2.0"] }
+
+// NetworkStack's value owner is linked into the platform Services image.
+rust_library_rlib {
+    name: "libnative_private_dns_config",
+    crate_name: "native_private_dns_config",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    visibility: ["//packages/modules/Connectivity/service/native:__pkg__"],
+}

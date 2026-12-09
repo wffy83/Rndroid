@@ -1,0 +1,10 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Framework UriGrantsManager, distinct from the system-server grant authority.
+// This batch has one process image consumer. Keep it private to that image's NMS
+// graph: adding another DSO consumer requires preserving the same process singleton.

@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+// Same ParcelFileDescriptor owner inside the original Framework artifact.
+// FD, Os policies and CloseGuard stay in their original shared core artifacts.
+rust_library_rlib {
+    name: "libnative_parcel_file_descriptor", crate_name: "native_parcel_file_descriptor",
+    srcs: ["src/lib.rs"], edition: "2021", prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs", "liblibc", "libnative_binder_death", "libnative_binder_failure_sdk",
+        "libnative_handler_runtime", "libnative_throwable_sdk", "libnative_throwable_print_abi",
+        "libnative_file_utils_modes", "libnative_log_wtf", "libnative_errno_exception_message",
+        "libnative_handler_runtime_owner",
+        "libnative_thread_abi", "libnative_block_guard_abi",
+        "libnative_log_output", "libnative_system_sdk",
+    ],
+    rlib: { dylib_std_dylibs: ["liblibc"], },
+    shared_libs: ["libnative_string_utf8"],
+    visibility: ["//frameworks/base:__subpackages__"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+        host: {
+            rustlibs: ["libnative_vm_runtime_compat_client"],
+        },
+    },
+}

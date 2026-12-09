@@ -1,0 +1,124 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+// Same Android 14 declaration and IDs. This functional batch emits only the
+// actual implemented CommandQueue calls; metadata retains all declared methods.
+// Deferred methods are explicit failures and never successful empty replies.
+aidl_interface {
+    name: "native_istatusbar_aidl",
+    unstable: true,
+    srcs: [":native_istatusbar_aidl_sources"],
+    include_dirs: [
+        "frameworks/base/core/java",
+        "frameworks/base/graphics/java",
+        "frameworks/base/media/java",
+    ],
+    flags: [
+        "--rust-platform-wire",
+        "--rust-platform-method=setIcon",
+        "--rust-platform-method=removeIcon",
+        "--rust-platform-parcelable=com.android.internal.statusbar.StatusBarIcon=native_status_bar_icon_sdk::StatusBarIcon",
+        "--rust-platform-method=setBiometicContextListener",
+        "--rust-platform-method=setUdfpsRefreshRateCallback",
+        "--rust-platform-method=onSystemBarAttributesChanged",
+        "--rust-platform-parcelable=com.android.internal.view.AppearanceRegion[]=native_status_bar_icon_sdk::arrays::AppearanceRegions",
+        "--rust-platform-parcelable=com.android.internal.statusbar.LetterboxDetails[]=native_status_bar_icon_sdk::arrays::Letterboxes",
+        "--rust-platform-method=disable",
+        "--rust-platform-method=setImeWindowStatus",
+        "--rust-platform-method=setWindowState",
+        "--rust-platform-method=showRecentApps",
+        "--rust-platform-method=hideRecentApps",
+        "--rust-platform-method=toggleRecentApps",
+        "--rust-platform-method=preloadRecentApps",
+        "--rust-platform-method=cancelPreloadRecentApps",
+        "--rust-platform-method=appTransitionPending",
+        "--rust-platform-method=appTransitionCancelled",
+        "--rust-platform-method=appTransitionStarting",
+        "--rust-platform-method=appTransitionFinished",
+        "--rust-platform-method=setTopAppHidesStatusBar",
+        "--rust-platform-method=onProposedRotationChanged",
+        "--rust-platform-method=onDisplayReady",
+        "--rust-platform-method=onRecentsAnimationStateChanged",
+        "--rust-platform-method=showTransient",
+        "--rust-platform-method=abortTransient",
+    ],
+    gen_trace: false,
+    backend: {
+        cpp: { enabled: false },
+        java: { enabled: false },
+        ndk: { enabled: false },
+        rust: {
+            enabled: true,
+            additional_rustlibs: [
+                "libnative_binder_constructor_abi", "libnative_binder_failure_sdk",
+                "libnative_binder_death", "libnative_handler_runtime", "libnative_throwable_sdk",
+                "libnative_status_bar_icon_sdk",
+            ],
+        },
+    },
+    visibility: ["//frameworks/base:__subpackages__", "//system/tools/aidl/build"],
+}
+
+// Same original protocol for Framework/services Rust consumers. Parcelable
+// bindings call their actual Frame owners directly, without an inter-owner C ABI.
+aidl_interface {
+    name: "native_istatusbar_owner_aidl",
+    unstable: true,
+    srcs: [":native_istatusbar_aidl_sources"],
+    include_dirs: ["frameworks/base/core/java", "frameworks/base/graphics/java", "frameworks/base/media/java"],
+    flags: [
+        "--rust-platform-wire",
+        "--rust-platform-method=setIcon",
+        "--rust-platform-method=removeIcon",
+        "--rust-platform-method=disable",
+        "--rust-platform-method=setImeWindowStatus",
+        "--rust-platform-method=setWindowState",
+        "--rust-platform-method=appTransitionPending",
+        "--rust-platform-method=appTransitionCancelled",
+        "--rust-platform-method=appTransitionStarting",
+        "--rust-platform-method=appTransitionFinished",
+        "--rust-platform-method=setTopAppHidesStatusBar",
+        "--rust-platform-method=onProposedRotationChanged",
+        "--rust-platform-method=onSystemBarAttributesChanged",
+        "--rust-platform-method=abortTransient",
+        "--rust-platform-method=setBiometicContextListener",
+        "--rust-platform-method=setUdfpsRefreshRateCallback",
+        "--rust-platform-method=showGlobalActionsMenu",
+        "--rust-platform-method=showRecentApps",
+        "--rust-platform-method=hideRecentApps",
+        "--rust-platform-method=toggleRecentApps",
+        "--rust-platform-method=preloadRecentApps",
+        "--rust-platform-method=cancelPreloadRecentApps",
+        "--rust-platform-parcelable=com.android.internal.statusbar.StatusBarIcon=native_status_bar_icon::StatusBarIconReference",
+        "--rust-platform-parcelable=com.android.internal.view.AppearanceRegion[]=native_status_bar_icon::arrays::AppearanceRegions",
+        "--rust-platform-parcelable=com.android.internal.statusbar.LetterboxDetails[]=native_status_bar_icon::arrays::Letterboxes",
+    ],
+    gen_trace: false,
+    backend: {
+        cpp: { enabled: false }, java: { enabled: false }, ndk: { enabled: false },
+        rust: { enabled: true, additional_rustlibs: ["libnative_binder_constructor_abi",
+            "libnative_binder_failure_sdk", "libnative_binder_death", "libnative_handler_runtime",
+            "libnative_throwable_sdk", "libnative_status_bar_icon"] },
+    },
+    visibility: ["//frameworks/base:__subpackages__", "//system/tools/aidl/build"],
+}
+
+aidl_interface {
+    name: "native_istatusbarservice_owner_aidl",
+    unstable: true,
+    srcs: [":native_istatusbarservice_aidl_sources"],
+    include_dirs: ["frameworks/base/core/java", "frameworks/base/graphics/java", "frameworks/base/media/java"],
+    flags: ["--rust-platform-wire", "--rust-platform-method=registerStatusBar",
+        "--rust-platform-method=setUdfpsRefreshRateCallback",
+        "--rust-platform-parcelable=com.android.internal.statusbar.RegisterStatusBarResult=native_status_bar_icon::register_result::RegisterStatusBarResult"],
+    gen_trace: false,
+    backend: {
+        cpp: { enabled: false }, java: { enabled: false }, ndk: { enabled: false },
+        rust: { enabled: true, additional_rustlibs: ["libnative_binder_constructor_abi",
+            "libnative_binder_failure_sdk", "libnative_binder_death", "libnative_handler_runtime",
+            "libnative_throwable_sdk", "libnative_status_bar_icon"] },
+    },
+    visibility: ["//frameworks/base:__subpackages__", "//system/tools/aidl/build"],
+}

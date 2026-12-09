@@ -1,0 +1,182 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Stateless Drawable/ColorDrawable Android API views, not APP-linked owner state.
+rust_library_rlib {
+    name: "libnative_drawable_client",
+    crate_name: "native_drawable_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_canvas_sdk",
+        "libnative_graphics_color_filter_client",
+        "libnative_outline_client",
+
+        "libnative_resources_read_abi",
+    
+        "libnative_graphics_path_sdk",
+        "libnative_throwable_sdk",
+        "libnative_bitmap_client",
+        "libnative_display_metrics_object_client",
+        "libnative_canvas_sdk_abi",
+        "libnative_color_state_list_client",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+rust_defaults {
+    name: "native_graphics_drawable_dependencies",
+    rustlibs: [
+        "libnative_rect",
+        "libnative_framework_resources",
+        "libnative_color_state_list_client",
+        "libnative_graphics_paint",
+        "libnative_graphics_path",
+        "libnative_graphics_outline",
+        "libnative_path_parser",
+        "libnative_graphics_path_effect",
+        "libnative_graphics_color_filter",
+        "libnative_state_set",
+        "libnative_activity_info_config",
+        "libnative_view_gravity",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+    ],
+    shared_libs: [
+        "libhwui",
+
+        "libandroidfw",
+        "libbase",
+        "liblog",
+        "libutils",
+        "libz",
+    ],
+    lints: "android",
+
+    target: {
+        host: {
+            shared_libs: [
+                "libnative_graphics_compatibility",
+                "libnative_value_animator",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_graphics_drawable",
+    defaults: ["native_graphics_drawable_dependencies"],
+    crate_name: "native_graphics_drawable",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    // Legacy renderer is not part of the shared Native owner or its acceptance evidence.
+    static_libs: ["libnative_graphics_drawable_bridge"],
+}
+
+rust_library_rlib {
+    name: "libnative_graphics_drawable_owner",
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_application_abi",
+        "libnative_drawable_factory_client",
+        "libnative_value_animator",
+        "libonce_cell",
+        "libnative_color_state_list",
+        "libnative_render_node",
+        "libnative_bitmap",
+        "libnative_canvas",
+        "libnative_canvas_sdk_abi",
+        "libnative_graphics_matrix_client",
+        "libnative_graphics_region_client",
+        "libnative_graphics_shader",
+        "libnative_system_resources_client",
+        "libnative_graphics_path_sdk_owner",
+        "libnative_nine_patch",
+        "libnative_log_output",
+        "libnative_handler_runtime_owner",
+        "libnative_interpolator_owner",
+        "libnative_choreographer_client",
+        "libnative_choreographer",
+        "libnative_thread_client",
+        "libnative_thread_abi",
+        "libnative_throwable_print_abi",
+
+        "libnative_resources_read_abi",
+        "libnative_graphics_drawable_r",
+        "libnative_activity_thread_package_manager",
+        "libnative_application_activity_facet",
+    ],
+    features: ["owner_abi"],
+    defaults: ["native_graphics_drawable_dependencies"],
+    crate_name: "native_graphics_drawable",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    // Only original factory operations exported by owner_abi are reachable. Do not link
+    // the legacy renderer/codec bridge or a second static Skia into this artifact.
+
+    visibility: ["//frameworks/base:__subpackages__"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}
+
+cc_library_static {
+    name: "libnative_graphics_drawable_bridge",
+    srcs: ["drawable_bridge.cpp"],
+    export_include_dirs: ["include"],
+    cpp_std: "experimental",
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+        "-Wno-inconsistent-missing-override",
+        "-Wno-unused-parameter",
+        "-Wthread-safety",
+    ],
+    header_libs: [
+        "libarect_headers",
+        "libnativewindow_headers",
+    ],
+    static_libs: ["libskia"],
+    shared_libs: [
+        "libandroidfw",
+        "libbase",
+        "liblog",
+        "libutils",
+        "libz",
+    ],
+}
+
+// AdaptiveIconDrawable uses the original internal Framework mask resource ID.
+genrule {
+    name: "native_graphics_drawable_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["native_graphics_drawable_r.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) --resource=string/config_icon_mask=CONFIG_ICON_MASK",
+}
+
+rust_library_rlib {
+    name: "libnative_graphics_drawable_r",
+    crate_name: "native_graphics_drawable_r",
+    srcs: ["src/resource_ids.rs", ":native_graphics_drawable_resource_ids"],
+    edition: "2021",
+    prefer_rlib: false,
+    visibility: ["//frameworks/base:__subpackages__"],
+}

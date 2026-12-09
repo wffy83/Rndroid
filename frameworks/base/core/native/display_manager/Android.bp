@@ -1,0 +1,113 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original system_server LocalServices view; no display state or query policy lives here.
+
+// Curve is a value with two original array references, not a display authority or cache.
+
+rust_library_rlib {
+    name: "libnative_device_product_info",
+    crate_name: "native_device_product_info",
+    srcs: ["src/device_product_info.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_binder_death",
+        "libnative_binder_failure_sdk",
+        "libnative_handler_runtime",
+        "libnative_parcel_owner",
+        "libnative_throwable_sdk",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// DisplayManagerGlobal's original process-wide instance, cache and constructor values.
+rust_library_rlib {
+    name: "libnative_display_manager_global",
+    crate_name: "native_display_manager_global",
+    srcs: ["src/global.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_framework_service_manager_client",
+        "libnative_utf16",
+        "libnative_display",
+        "libnative_display_adjustments",
+        "libnative_display_client",
+        "libbinder_rs",
+        "libnative_display_manager_interface",
+        "libnative_display_info",
+        "libnative_display_info_sdk",
+        "libnative_color_space_client",
+        "libnative_display_mode",
+        "libnative_overlay_properties",
+        "libnative_property_invalidated_cache_client",
+        "libnative_context_abi",
+        "libnative_binder_death",
+        "libnative_monitor_client",
+        "libonce_cell",
+        "libnative_display_manager_client",
+        "libnative_application_abi",
+        "libnative_display_metrics_value",
+        "libnative_handler_runtime",
+        "libnative_default_compatibility_info_client",
+        "libnative_binder_failure_sdk",
+        "libnative_thread_abi",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_sdk",
+    ],
+    shared_libs: [],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_framework_service_manager"],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Listener dispatch and error types shared with standalone platform targets.
+rust_library_rlib {
+    name: "libnative_display_manager_client",
+    crate_name: "native_display_manager_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_display_client",
+        "libnative_color_space_client",
+        "libnative_display_info",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Owner-specific Native Binder contract for the reached DisplayManagerGlobal queries.
+rust_library_rlib {
+    name: "libnative_display_manager_interface",
+    crate_name: "native_display_manager_interface",
+    srcs: ["src/interface.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_display_info",
+        "libnative_overlay_properties",
+        "libnative_binder_death",
+        "libnative_framework_binder_dispatch_client",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}

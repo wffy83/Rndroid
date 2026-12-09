@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// SensorPrivacyManager.getInstance owns one process-wide instance, separate from each
+// ContextImpl CachedServiceFetcher. The shared artifact prevents per-image copies.
+
+
+// SensorPrivacyManagerInternal is the original LocalServices interface. The stateless
+// client leases SensorPrivacyService's published object and carries no privacy state.

@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// The original RegionIterator class and libhwui allocator, no copied Skia implementation.
+rust_library_rlib {
+    name: "libnative_graphics_region_iterator",
+    crate_name: "native_graphics_region_iterator",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_graphics_region_client",
+        "libnative_rect",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_application_abi",
+    ],
+    shared_libs: ["libhwui"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

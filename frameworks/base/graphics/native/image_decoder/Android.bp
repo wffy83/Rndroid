@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+// Original ImageDecoder class lives once inside framework, backed by its HWUI owner.
+rust_library_rlib {
+    name: "libnative_image_decoder",
+    crate_name: "native_image_decoder",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16","libnative_bitmap", "libnative_color_space", "libnative_color_space_client",
+        "libnative_handler_runtime", "libnative_throwable_sdk", "libnative_throwable_print_abi",
+        "libnative_trace_client",
+        "libnative_graphics_drawable_owner",
+        "libnative_framework_resources",
+        "libnative_drawable_factory_client",
+        "libnative_nine_patch",
+        "libnative_graphics_compatibility",
+        "libnative_monitor_client",
+        "libnative_file_descriptor_abi",
+        "libnative_file_input_stream_client",
+        "libnative_file_path_client",
+    ],
+    shared_libs: ["libhwui"],
+    visibility: ["//frameworks/base:__subpackages__"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}

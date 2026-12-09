@@ -1,0 +1,72 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["art_license"],
+}
+
+cc_library_shared {
+    name: "libnative_thread_primitives",
+    // APEX consumers import the same platform monitor owner, never an APEX Runtime copy.
+    // Keep implementation exports unchanged for existing platform-only Thread/TLS clients.
+    stubs: {
+        symbol_file: "native_monitor.map.txt",
+        versions: ["1"],
+    },
+    srcs: [
+        "thread_primitives.cc",
+        "runtime_state.cc",
+    ],
+    export_include_dirs: ["include"],
+    host_supported: true,
+    header_libs: [
+        "libartpalette-headers",
+        "libdexfile_all_headers",
+        "jni_headers",
+    ],
+    shared_libs: [
+        "libbase",
+        "libartbase",
+        "libartpalette",
+    ],
+    target: {
+        host: {
+            host_ldlibs: ["-lpthread"],
+        },
+    },
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    visibility: ["//visibility:public"],
+}
+
+// Stateless Rust ownership/ABI adapter; all identity and wait state stays in the C++ DSO.
+rust_library_rlib {
+    name: "libnative_monitor_client",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.tethering",
+        "com.android.art",
+        "com.android.art.debug",
+    ],
+    min_sdk_version: "30",
+    crate_name: "native_monitor_client",
+    srcs: ["client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    visibility: ["//visibility:public"],
+    target: {
+        android: {
+            shared_libs: ["libnative_thread_primitives"],
+        },
+        host: {
+            shared_libs: [
+                "libnative_thread_primitives",
+            ],
+        },
+    },
+}
+

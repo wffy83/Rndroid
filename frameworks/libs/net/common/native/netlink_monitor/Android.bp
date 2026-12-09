@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["Android-Apache-2.0"], }
+
+soong_config_module_type_import {
+    from: "libcore/native/artifact/Android.bp",
+    module_types: ["native_core_owner_rust_defaults"],
+}
+
+// Per-instance original net-common reader hierarchy. The only reached product consumer is
+// NetworkStatsService; no process-static map, Handler, poll thread, or second socket owner.
+rust_library_rlib {
+    name: "libnative_netlink_monitor",
+    defaults: ["native-core-shared-libc-rust-representation-defaults"],
+    target: { android: { dylibs: ["libnative_framework"], } },
+    crate_name: "native_netlink_monitor",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "liblibc",
+        "libnative_handler_runtime",
+        "libnative_thread_client",
+        "libnative_throwable_print_abi",
+    ],
+    visibility: ["//packages/modules/Connectivity/service-t/native/networkstats:__pkg__"],
+}

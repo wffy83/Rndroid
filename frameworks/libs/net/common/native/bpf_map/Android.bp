@@ -1,0 +1,46 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// BpfMap.java's one process-wide sFdCache is linked exactly once into this original net-module
+// C++ owner. APEX consumers and platform callers of its stubs reach the same implementation.
+rust_ffi_static {
+    name: "libnative_bpf_map_state",
+    crate_name: "native_bpf_map_state",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    rustlibs: ["libnative_monitor_client", "libonce_cell"],
+    shared_libs: ["libnative_thread_primitives"],
+    apex_available: ["com.android.tethering"],
+    min_sdk_version: "30",
+    visibility: [":__pkg__"],
+}
+
+cc_library_shared {
+    name: "libnative_bpf_map",
+    srcs: ["NativeBpfMap.cpp"],
+    whole_static_libs: ["libnative_bpf_map_state"],
+    header_libs: ["bpf_headers"],
+    shared_libs: ["libbase", "libnative_thread_primitives"],
+    export_include_dirs: ["include"],
+    stubs: { symbol_file: "native_bpf_map.map.txt", versions: ["1"] },
+    apex_available: ["com.android.tethering"],
+    min_sdk_version: "30",
+}
+
+// Stateless Rust methods for the real NetworkStats BpfMap consumers. No cache or FD ownership
+// lives in this rlib; all instances enter the one APEX DSO above.
+rust_library_rlib {
+    name: "libnative_bpf_map_client",
+    crate_name: "native_bpf_map_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    dylibs: ["libnative_framework"],
+    shared_libs: ["libnative_bpf_map"],
+    min_sdk_version: "30",
+    visibility: ["//packages/modules/Connectivity/service-t/native/networkstats:__pkg__"],
+}

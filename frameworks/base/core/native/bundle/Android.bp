@@ -1,0 +1,324 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+cc_library {
+    name: "libnative_persistable_bundle_bridge",
+    srcs: ["persistable_bridge.cpp"],
+    host_supported: true,
+    cpp_std: "c++17",
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libutils",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+
+    target: {
+        android: {
+            shared: {
+                enabled: false,
+            },
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_persistable_bundle_abi",
+    crate_name: "native_persistable_bundle_abi",
+    srcs: ["src/persistable_abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_persistable_bundle_client",
+    crate_name: "native_persistable_bundle_client",
+    srcs: ["src/persistable_sdk.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_handler_runtime",
+        "libbinder_rs",
+        "libnative_persistable_bundle_abi",
+        "libnative_application_abi",
+    ],
+    shared_libs: [],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_persistable_bundle_host"],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_persistable_bundle",
+    crate_name: "native_persistable_bundle",
+    srcs: ["src/persistable.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_bundle",
+        "libnative_handler_runtime",
+        "libnative_xml",
+        "libnative_persistable_bundle_abi",
+        "libnative_binder_death",
+        "libnative_monitor_client",
+        "libnative_throwable_sdk",
+        "libnative_log_output",
+        "libnative_log_wtf",
+        "libnative_throwable_print_abi",
+    ],
+    shared_libs: [],
+
+    target: {
+        android: {
+            rustlibs: [
+                "libnative_bundle_object",
+                "libnative_indenting_print_writer",
+            ],
+        },
+        host: {
+            shared_libs: ["libnative_persistable_bundle_bridge"],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_ffi_shared {
+    name: "libnative_persistable_bundle_host",
+    crate_name: "native_persistable_bundle",
+    srcs: ["src/persistable.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    host_supported: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_bundle",
+        "libnative_handler_runtime",
+        "libnative_xml",
+        "libnative_persistable_bundle_abi",
+        "libnative_binder_death",
+        "libnative_monitor_client",
+        "libnative_throwable_sdk",
+        "libnative_log_output",
+        "libnative_log_wtf",
+        "libnative_throwable_print_abi",
+    ],
+    shared_libs: ["libnative_persistable_bundle_bridge"],
+
+    device_supported: false,
+}
+
+rust_library_rlib {
+    name: "libnative_bundle",
+    target: {
+        android: {
+            rustlibs: ["libnative_os_exceptions"],
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_throwable_text_host",
+            ],
+        },
+    },
+    crate_name: "native_bundle",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_binder_death",
+        "libnative_log_output",
+        "libnative_log_wtf",
+    ],
+    shared_libs: [
+        "libnative_stack_capture",
+    ],
+    defaults: ["native_bundle_metadata_dependencies"],
+
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//packages/modules/ExtServices:__subpackages__",
+    ],
+}
+
+rust_defaults {
+    name: "native_bundle_metadata_dependencies",
+    rustlibs: [
+        "libnative_monitor_client",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_float_sdk",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+    ],
+}
+
+rust_test_host {
+    name: "native_bundle_host_tests",
+    crate_name: "native_bundle",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_binder_death",
+        "libnative_log_output",
+        "libnative_log_wtf",
+    ],
+    test_suites: ["general-tests"],
+    defaults: ["native_bundle_metadata_dependencies"],
+    shared_libs: [
+        "libnative_stack_capture",
+    ],
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_throwable_text_host",
+            ],
+        },
+    },
+}
+
+// Original Bundle object identity across framework images, separate from the stateless codec.
+rust_library_rlib {
+    name: "libnative_bundle_object_abi",
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.configinfrastructure",
+        "com.android.tethering",
+        "com.android.art",
+    ],
+    crate_name: "native_bundle_object_abi",
+    srcs: ["src/object_abi.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+
+    visibility: [
+        "//visibility:public",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_bundle_object",
+    target: {
+        android: {
+            rustlibs: [
+                "libnative_abs_saved_state",
+                "libnative_bundle_object_client",
+                "libnative_sparse_array",
+                "libnative_indenting_print_writer",
+            ],
+        },
+    },
+    crate_name: "native_bundle_object",
+    srcs: ["src/object_owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_bundle",
+        "libnative_array_map",
+        "libnative_monitor_client",
+        "libnative_bundle_object_abi",
+        "libnative_application_abi",
+        "libnative_binder_death",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_throwable_print_abi",
+        "libnative_log_output",
+        "libnative_log_wtf",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_ffi_shared {
+    name: "libnative_bundle_object_host",
+    crate_name: "native_bundle_object",
+    srcs: ["src/object_owner.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    host_supported: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_bundle",
+        "libnative_array_map",
+        "libnative_monitor_client",
+        "libnative_bundle_object_abi",
+        "libnative_application_abi",
+        "libnative_binder_death",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_throwable_print_abi",
+        "libnative_log_output",
+        "libnative_log_wtf",
+    ],
+
+    device_supported: false,
+}
+
+rust_library_rlib {
+    name: "libnative_bundle_object_client",
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.configinfrastructure",
+        "com.android.tethering",
+        "com.android.art",
+    ],
+    crate_name: "native_bundle_object_client",
+    srcs: ["src/object_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_bundle_object_abi",
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: [],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_bundle_object_host"],
+        },
+    },
+
+    visibility: [
+        "//visibility:public",
+    ],
+}

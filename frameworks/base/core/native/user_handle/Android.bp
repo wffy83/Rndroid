@@ -1,0 +1,68 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_user_handle",
+    crate_name: "native_user_handle",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+
+    prefer_rlib: false,
+
+    visibility: ["//visibility:public"],
+}
+
+// Original UserHandle class state, folded only once into Framework.
+rust_library_rlib {
+    name: "libnative_user_handle_object",
+    crate_name: "native_user_handle_object",
+    srcs: ["src/object.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_sparse_array",
+        "libnative_throwable_sdk",
+        "libnative_java_random_client",
+        "libnative_user_handle",
+        "libnative_user_handle_sdk",
+        "libonce_cell",
+        "libnative_monitor_client",
+        "libnative_parcel_value_io",
+        "libnative_binder_failure_sdk",
+        "libnative_binder_process",
+        "libnative_process_uid",
+        "libbinder_rs",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}
+
+// Stateless original UserHandle API reader.
+rust_library_rlib {
+    name: "libnative_user_handle_sdk",
+    crate_name: "native_user_handle_sdk",
+    srcs: ["src/sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_array_map_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

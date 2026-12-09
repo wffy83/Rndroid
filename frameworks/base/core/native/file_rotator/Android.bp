@@ -1,0 +1,47 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original Framework per-instance utility. Shared stream/filesystem/runtime owners remain DSOs;
+// no lock, registry, filesystem implementation or process-global state is copied into this client.
+rust_library_rlib {
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+        host: { dylibs: ["libnative_core_oj"] },
+    },
+    name: "libnative_file_rotator",
+    crate_name: "native_file_rotator",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "liblibz_sys", "libnative_system_time_client",
+        "libnative_handler_runtime",
+        "libnative_thread_abi",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_throwable_sdk",
+        "libnative_file_path_client",
+        "libnative_long_client",
+        "libnative_file_input_stream_sdk",
+        "libnative_file_output_stream_sdk",
+        "libnative_buffered_input_stream_sdk",
+        "libnative_buffered_output_stream_sdk",
+        "libnative_file_descriptor_sdk",
+    ],
+    shared_libs: [
+        "libz",
+        "libnative_stack_capture",
+    ],
+    visibility: [
+        "//packages/modules/Connectivity/service-t/native/networkstats:__pkg__",
+        "//frameworks/base:__subpackages__",
+        "//packages/modules/Connectivity:__subpackages__",
+    ],
+}

@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["external_icu_license"], }
+
+soong_config_module_type_import {
+    from: "external/icu/android_icu4j/Android.bp",
+    module_types: ["native_icu4j_consumer_rust_defaults"],
+}
+// Original bridge is immutable instance arguments plus delegation; it owns no cache.
+rust_library_rlib {
+    name: "libnative_extended_decimal_format_symbols",
+    defaults: ["native-icu4j-c-consumer-defaults", "native-icu-shared-std-defaults"],
+    crate_name: "native_extended_decimal_format_symbols",
+    srcs: ["src/lib.rs"], edition: "2021", host_supported: true, prefer_rlib: true,
+    rustlibs: ["libnative_icu_decimal_format_symbols_abi"],
+    visibility: [
+        "//libcore/luni/native/decimal_format_data:__pkg__",
+        "//libcore/native/artifact/core_libart:__pkg__",
+        "//libcore/native/artifact/core_oj:__pkg__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+}

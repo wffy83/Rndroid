@@ -1,0 +1,32 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+genrule {
+    name: "native_relative_layout_styleable",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["native_relative_layout_styleable.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) --array=RelativeLayout --array=RelativeLayout_Layout --index=RelativeLayout_gravity --index=RelativeLayout_ignoreGravity --index=RelativeLayout_Layout_layout_toLeftOf --index=RelativeLayout_Layout_layout_toRightOf --index=RelativeLayout_Layout_layout_above --index=RelativeLayout_Layout_layout_below --index=RelativeLayout_Layout_layout_alignBaseline --index=RelativeLayout_Layout_layout_alignLeft --index=RelativeLayout_Layout_layout_alignTop --index=RelativeLayout_Layout_layout_alignRight --index=RelativeLayout_Layout_layout_alignBottom --index=RelativeLayout_Layout_layout_alignParentLeft --index=RelativeLayout_Layout_layout_alignParentTop --index=RelativeLayout_Layout_layout_alignParentRight --index=RelativeLayout_Layout_layout_alignParentBottom --index=RelativeLayout_Layout_layout_centerInParent --index=RelativeLayout_Layout_layout_centerHorizontal --index=RelativeLayout_Layout_layout_centerVertical --index=RelativeLayout_Layout_layout_alignWithParentIfMissing --index=RelativeLayout_Layout_layout_toStartOf --index=RelativeLayout_Layout_layout_toEndOf --index=RelativeLayout_Layout_layout_alignStart --index=RelativeLayout_Layout_layout_alignEnd --index=RelativeLayout_Layout_layout_alignParentStart --index=RelativeLayout_Layout_layout_alignParentEnd",
+}
+
+// Original owner or stateless API client; no separate installed artifact.
+
+// Original owner or stateless API client; no separate installed artifact.
+rust_library_rlib {
+    name: "libnative_relative_layout_client",
+    crate_name: "native_relative_layout_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_system_resources_client",
+        "libnative_view_client",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

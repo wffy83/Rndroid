@@ -1,0 +1,8 @@
+LIBMEDIANDK_IMAGE {
+    global:
+        extern "C++" {
+            android::media::ndk::*;
+        };
+    local:
+        *;
+};

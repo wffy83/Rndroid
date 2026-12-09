@@ -1,0 +1,443 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original Shell recents AIDL and stateless Parcelable codecs used by SysUI and Quickstep.
+rust_library_rlib {
+    name: "libnative_shell_split_screen_wire",
+    crate_name: "native_shell_split_screen_wire",
+    srcs: ["src/split_screen_wire.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_binder_failure_sdk",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//frameworks/base:__subpackages__", "//packages/apps/Launcher3:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_shell_recent_tasks_wire",
+    crate_name: "native_shell_recent_tasks_wire",
+    srcs: ["src/recent_tasks_wire.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_activity_task_manager_sdk",
+        "libnative_binder_failure_sdk",
+        "libnative_bundle_object_client",
+        "libnative_handler_runtime",
+        "libnative_intent_sdk",
+        "libnative_pending_intent_sdk",
+        "libnative_task_organizer_sdk",
+        "libnative_throwable_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//frameworks/base:__subpackages__", "//packages/apps/Launcher3:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_shell_transitions_wire",
+    crate_name: "native_shell_transitions_wire",
+    srcs: ["src/shell_transitions_wire.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_binder_failure_sdk",
+        "libnative_handler_runtime",
+        "libnative_remote_transition_client",
+        "libnative_throwable_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//frameworks/base:__subpackages__", "//packages/apps/Launcher3:__subpackages__"],
+}
+
+genrule {
+    name: "native_shell_compat_configuration_resource_ids",
+    srcs: [":SystemUI{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["compat_configuration_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--r-source com/android/wm/shell/R.java " +
+        "config_letterboxIsRestartDialogEnabled config_letterboxIsReachabilityEducationEnabled",
+}
+
+// Original wm_shell static library owner boundary within SystemUI's artifact.
+// Runtime/CoreOj/SurfaceControl owners remain in their original shared product.
+genrule {
+    name: "native_shell_concurrency_resource_ids",
+    srcs: [":SystemUI{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["shell_concurrency_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--r-source com/android/wm/shell/R.java config_enableShellMainThread",
+}
+
+genrule {
+    name: "native_shell_base_resource_ids",
+    srcs: [":SystemUI{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["shell_base_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--r-source com/android/wm/shell/R.java " +
+        "config_registerShellTaskOrganizerOnInit config_registerShellTransitionsOnInit config_enableShellDragDrop",
+}
+
+rust_library_rlib {
+    name: "libnative_wm_shell_sysui",
+    native_android_size_opt: true,
+    crate_name: "native_wm_shell_sysui",
+    srcs: [
+        "src/lib.rs",
+        ":native_shell_display_layout_resource_ids",
+        ":native_shell_default_transition_resource_ids",
+        ":native_shell_transitions_resource_ids",
+        ":native_shell_compat_configuration_resource_ids",
+        ":native_shell_pip_resource_ids",
+        ":native_shell_pip_framework_resource_ids",
+        ":native_shell_pip_media_resource_ids",
+        ":native_shell_split_layout_resource_ids",
+        ":native_shell_split_layout_framework_resource_ids",
+        ":native_shell_stage_coordinator_resource_ids",
+        ":native_shell_split_screen_controller_resource_ids",
+        ":native_shell_concurrency_resource_ids",
+        ":native_shell_base_resource_ids",
+        ":native_shell_bubble_resource_ids",
+        ":native_shell_bubble_framework_resource_ids",
+        ":native_shell_one_handed_resource_ids",
+        ":native_shell_one_handed_framework_resource_ids",
+        ":native_shell_display_policy_resource_ids",
+        ":native_shell_starting_surface_resource_ids",
+        ":native_shell_starting_surface_framework_resource_ids",
+    ],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_view_client",
+        "libnative_frame_layout_client",
+        "libnative_drawable_client",
+        "libnative_graphics_color_filter_client",
+        "libnative_bitmap_client",
+        "libnative_canvas_sdk",
+        "libnative_canvas_sdk_abi",
+        "libnative_graphics_paint_client",
+        "libnative_graphics_matrix_sdk",
+        "libnative_graphics_path_sdk",
+        "libnative_contrast_color_util_sdk",
+        "libnative_window_layout_params_sdk",
+        "libnative_window_insets_controller_client",
+        "libnative_graphics_color_client",
+        "libnative_hash_map_sdk",
+        "libnative_hash_set_sdk",
+        "libnative_atomic_file_sdk",
+        "libnative_file_path_client",
+        "libnative_layout_inflater_client",
+        "libnative_framework_service_manager_client",
+        "libnative_activity_manager_user_sdk",
+        "libnative_java_math_sdk",
+        "libnative_input_manager_global_client",
+        "libnative_input_monitor_sdk",
+        "libnative_input_event_receiver_sdk",
+        "libnative_input_event_receiver_client",
+        "libnative_accessibility_manager_client",
+        "libnative_interaction_jank_monitor_sdk",
+        "libnative_array_map_sdk",
+        "libnative_array_map",
+        "libnative_divider_snap_algorithm_sdk",
+        "libnative_windowless_window_manager_sdk",
+        "libnative_toast_sdk",
+        "libnative_instance_id_sequence_sdk",
+        "libnative_attribute_cache_sdk",
+        "libnative_ui_event_logger_sdk",
+        "libnative_iconloader_base_sysui",
+        "libnative_device_config_read",
+        "libnative_size_sdk",
+        "libnative_icon_sdk",
+        "libnative_remote_action_sdk",
+        "libnative_float_parse_client",
+        "libnative_decimal_parse",
+        "libnative_rotation_utils_sdk",
+        "libnative_display_metrics_object_client",
+        "libnative_shared_preferences_client",
+        "libnative_transition_animation_sdk",
+        "libnative_surface_session_sdk",
+        "libnative_transition_player_sdk",
+        "libnative_context_content_sdk",
+        "libnative_trace_buffer_client",
+        "libnative_binder_death",
+        "libnative_binder_failure_sdk",
+        "libnative_rect_client",
+        "libnative_choreographer_client",
+        "libbinder_rs",
+        "libnative_binder_constructor_sdk",
+        "libnative_task_organizer_sdk",
+        "libnative_display_area_organizer_sdk",
+        "libnative_resources_manager_sdk",
+        "libnative_task_stack_listener_sdk",
+        "libnative_activity_task_manager_sdk",
+        "libnative_shell_recent_tasks_wire",
+        "libnative_shell_split_screen_wire",
+        "libnative_wm_shell_starting_window_listener",
+        "libnative_shell_transitions_wire",
+        "libnative_remote_transition_client",
+        "libnative_trace_client",
+        "libnative_graphics_point_sdk",
+        "libnative_display_window_insets_sdk",
+        "libnative_display_window_listener_sdk",
+        "libnative_array_set_sdk",
+        "libnative_configuration_client",
+        "libnative_bundle_object_client",
+        "libnative_display_client",
+        "libnative_display_info_sdk",
+        "libnative_insets_state_sdk",
+        "libnative_insets_source_sdk",
+        "libnative_insets_source_control_sdk",
+        "libnative_value_animator_client",
+        "libnative_interpolator_client",
+        "libnative_event_log_client",
+        "libnative_input_method_manager_client",
+        "libnative_system_resources_client",
+        "libnative_resources_read_abi",
+        "libnative_system_properties_read_sdk",
+        "libnative_settings_app_sdk",
+        "libnative_system_bar_utils_sdk",
+        "libnative_protolog_base_sdk",
+        "libnative_display_change_sdk",
+        "libnative_window_manager_service_sdk",
+        "libnative_pinned_task_listener_sdk",
+        "libnative_window_session_sdk",
+        "libnative_log_output_sdk",
+        "libnative_monitor_client",
+        "libnative_application_abi",
+        "libnative_application_client",
+        "libnative_context_sdk",
+        "libnative_component_name_sdk",
+        "libnative_build_time",
+        "libnative_count_down_latch_client",
+        "libnative_handler_runtime",
+        "libnative_print_writer_output_sdk",
+        "libnative_surface_control_sdk",
+        "libnative_system_clock_client",
+        "libnative_system_time_client",
+        "libnative_throwable_sdk",
+        "libonce_cell",
+
+        "libnative_message_client",
+    ],
+    shared_libs: [
+        "libnative_framework_sdk",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+genrule {
+    name: "native_shell_split_layout_resource_ids",
+    srcs: [":SystemUI{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["split_layout_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--r-source com/android/wm/shell/R.java config_dimNonImeAttachedSide split_divider_bar_width",
+}
+
+// Original OneHanded constructor/onInit resource reads, from the actual products.
+genrule {
+    name: "native_shell_one_handed_resource_ids",
+    srcs: [":SystemUI{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["one_handed_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--r-source com/android/wm/shell/R.java " +
+        "accessibility_action_start_one_handed accessibility_action_stop_one_handed " +
+        "config_one_handed_offset config_one_handed_translate_animation_duration " +
+        "config_one_handed_enable_round_corner",
+}
+
+genrule {
+    name: "native_shell_one_handed_framework_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["one_handed_framework_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "rounded_corner_radius_adjustment rounded_corner_radius",
+}
+
+genrule {
+    name: "native_shell_display_policy_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["display_policy_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "config_device_state_postures config_deviceTabletopRotations config_hideDisplayCutoutWithDisplayArea",
+}
+
+genrule {
+    name: "native_shell_starting_surface_resource_ids",
+    srcs: [":SystemUI{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["starting_surface_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--r-source com/android/wm/shell/R.java " +
+        "starting_surface_brand_image_width starting_surface_brand_image_height " +
+        "starting_surface_exit_animation_window_shift_length splash_window_background_default",
+}
+
+genrule {
+    name: "native_shell_starting_surface_framework_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["starting_surface_framework_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "starting_surface_icon_size starting_surface_default_icon_size config_icon_mask " +
+        "--resource=style/Theme.DeviceDefault.DayNight=THEME_DEVICE_DEFAULT_DAY_NIGHT " +
+        "--index=Window_windowSplashScreenBackground " +
+        "--index=Window_windowSplashScreenAnimatedIcon " +
+        "--index=Window_windowSplashScreenBrandingImage " +
+        "--index=Window_windowSplashScreenIconBackgroundColor " +
+        "--index=Window_windowSplashscreenContent",
+}
+
+// Original BubblePositioner resource reads use the merged SystemUI Shell R,
+// not fabricated geometry or the standalone Shell resource carrier.
+genrule {
+    name: "native_shell_bubble_resource_ids",
+    srcs: [":SystemUI{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["bubble_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--r-source com/android/wm/shell/R.java " +
+        "bubble_size bubble_spacing bubble_expanded_view_padding bubble_padding_top " +
+        "bubble_stack_offscreen bubble_stack_offset bubblebar_size " +
+        "bubble_expanded_view_largescreen_landscape_padding bubble_expanded_view_overflow_width " +
+        "bubble_pointer_width bubble_pointer_height bubble_pointer_margin bubble_pointer_overlap " +
+        "bubble_manage_button_total_height bubble_expanded_default_height bubble_overflow_height " +
+        "bubbles_flyout_min_width_large_screen bubbles_max_rendered " +
+        "bubble_overflow_icon_inset bubbles_max_overflow bubble_badge_size important_conversation",
+}
+
+genrule {
+    name: "native_shell_bubble_framework_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["bubble_framework_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) importance_ring_stroke_width",
+}
+
+genrule {
+    name: "native_shell_split_layout_framework_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["split_layout_framework_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) docked_stack_divider_insets",
+}
+
+genrule {
+    name: "native_shell_stage_coordinator_resource_ids",
+    srcs: [":SystemUI{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["stage_coordinator_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--r-source com/android/wm/shell/R.java dock_non_resizeble_failed_to_dock_text",
+}
+
+genrule {
+    name: "native_shell_split_screen_controller_resource_ids",
+    srcs: [":SystemUI{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["split_screen_controller_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--r-source com/android/wm/shell/R.java config_appsSupportMultiInstancesSplit",
+}
+
+genrule {
+    name: "native_shell_pip_media_resource_ids",
+    srcs: [":SystemUI{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["pip_media_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--r-source com/android/wm/shell/R.java " +
+        "pip_pause pip_play pip_skip_to_next pip_skip_to_prev " +
+        "pip_ic_pause_white pip_ic_play_arrow_white pip_ic_skip_next_white pip_ic_skip_previous_white",
+}
+
+genrule {
+    name: "native_shell_pip_resource_ids",
+    srcs: [":SystemUI{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["pip_shell_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--r-source com/android/wm/shell/R.java " +
+        "pip_stash_offset pip_keep_clear_areas_padding default_minimal_size_pip_resizable_task " +
+        "overridable_minimal_size_pip_resizable_task config_defaultPictureInPictureScreenEdgeInsets " +
+        "config_pipLargeScreenOptimizedAspectRatio config_pictureInPictureAspectRatioLimitForMinSize " +
+        "config_pictureInPictureDefaultSizePercent config_pipShortestEdgePercent " +
+        "config_pictureInPictureDefaultAspectRatio config_defaultPictureInPictureGravity",
+}
+
+genrule {
+    name: "native_shell_pip_framework_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["pip_framework_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "config_pictureInPictureMinAspectRatio config_pictureInPictureMaxAspectRatio",
+}
+
+genrule {
+    name: "native_shell_transitions_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["transitions_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) config_appTransitionAnimationDurationScaleDefault",
+}
+
+genrule {
+    name: "native_shell_default_transition_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["default_transition_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "ic_corp_badge rotation_animation_enter screen_rotate_0_exit " +
+        "screen_rotate_plus_90_enter screen_rotate_plus_90_exit " +
+        "screen_rotate_minus_90_enter screen_rotate_minus_90_exit " +
+        "screen_rotate_180_enter screen_rotate_180_exit screen_rotate_alpha",
+}
+
+genrule {
+    name: "native_shell_display_layout_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["display_layout_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "config_allowSeamlessRotationDespiteNavBarMoving config_navBarCanMove " +
+        "config_reverseDefaultRotation config_showNavigationBar " +
+        "navigation_bar_height_landscape_car_mode navigation_bar_height_car_mode " +
+        "navigation_bar_width_car_mode navigation_bar_height_landscape " +
+        "navigation_bar_height navigation_bar_width navigation_bar_frame_height_landscape " +
+        "navigation_bar_frame_height config_hasRecents",
+}
+
+// Original wm_shell-aidls static fragment; not the SystemUI process owner above.
+rust_library_rlib {
+    name: "libnative_wm_shell_starting_window_listener",
+    crate_name: "native_wm_shell_starting_window_listener",
+    srcs: ["src/starting_window_listener.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_binder_constructor_abi",
+        "libnative_binder_constructor_sdk",
+        "libnative_handler_runtime",
+        "libnative_binder_failure_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

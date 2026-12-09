@@ -1,0 +1,63 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Framework's original IWindowSession interface; the sole Session authority stays WMS.
+rust_library_rlib {
+    name: "libnative_window_session_client",
+    crate_name: "native_window_session_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_binder_constructor_abi",
+        "libnative_framework_binder_client",
+        "libnative_window_session_sdk",
+        "libnative_binder_death",
+        "libnative_binder_failure_sdk",
+        "libnative_framework_binder_dispatch_client",
+        "libnative_parcel_owner",
+        "libnative_handler_runtime",
+        "libnative_log_output",
+        "libnative_value_animator_client",
+        "libnative_throwable_sdk",
+        "libnative_framework_input_channel",
+        "libnative_client_window_frames",
+        "libnative_configuration",
+        "libnative_bundle_object",
+        "libnative_bundle_object_client",
+        "libnative_surface_control_client",
+        "libnative_insets_state",
+        "libnative_insets_source_control",
+        "libnative_window_manager_layout_params",
+        "libnative_rect",
+        "libnative_graphics_region_client",
+        "libnative_on_back_invoked_callback_info",
+        "libnative_ime_tracker_token",
+    ],
+    target: {
+        android: {
+            rustlibs: ["libnative_framework_binder_dispatch_owner"],
+        },
+    },
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Stateless Android API view; the Session and callback holder stay in Framework.
+rust_library_rlib {
+    name: "libnative_window_session_sdk",
+    crate_name: "native_window_session_sdk",
+    srcs: ["src/sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_application_abi", "libnative_handler_runtime"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

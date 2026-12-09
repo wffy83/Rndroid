@@ -1,0 +1,133 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_defaults {
+    name: "native_system_service_defaults",
+    crate_name: "native_system_service",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_utf16",
+        "liblog_rust",
+
+        "libnative_system_server_init_thread_pool",
+
+        "libnative_throwable_print_abi",
+
+    ],
+
+    target: {
+        android: {
+            rustlibs: [
+                "libnative_timings_trace_and_slog",
+            ],
+            shared_libs: [
+                "libc++",
+                "libcutils",
+                "liblog",
+                "libprocessgroup",
+                "libutils",
+                "libnative_framework_sdk",
+            ],
+
+            dylibs: ["libnative_framework"],
+        },
+        host: {
+            shared_libs: [
+                "libc++",
+                "libutils",
+                "libnative_handler_runtime_owner_host",
+            ],
+
+            rustlibs: [
+                "libnative_handler_runtime",
+                "libnative_runtime_shutdown",
+                "libnative_process_priority",
+                "libnative_event_log_client",
+                "libnative_log_wtf",
+                "libnative_log_output",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_system_service",
+    prefer_rlib: false,
+    defaults: ["native_system_service_defaults"],
+    host_supported: true,
+}
+
+// Original services.jar singleton, linked once by its system_server artifact.
+// Consumers call the Rust owner directly; no independent provider DSO or C bridge.
+rust_library_rlib {
+    name: "libnative_system_server_init_thread_pool",
+    crate_name: "native_system_server_init_thread_pool",
+    srcs: ["src/init_pool_owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    rlibs: [
+        "liblog_rust",
+        "libnative_monitor_client",
+        "libonce_cell",
+        "libnative_future_task_abi",
+        "libnative_thread_client",
+        "libnative_throwable_text_abi",
+    ],
+    rustlibs: [
+        "libnative_utf16","libnative_throwable_print_abi"],
+    shared_libs: [
+        "libnative_stack_capture",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+            rustlibs: [
+                "libnative_timings_trace_and_slog",
+                "libnative_watchdog",
+                "libnative_stack_traces_dump_helper",
+            ],
+
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_handler_runtime",
+                "libnative_runtime_shutdown",
+                "libnative_process_priority",
+                "libnative_concurrent_utils_client",
+                "libnative_thread_pool_executor_client",
+            ],
+
+            shared_libs: [
+                "libnative_handler_runtime_owner_host",
+                "libnative_throwable_text_host",
+            ],
+        },
+    },
+}
+
+rust_test_host {
+    name: "native_system_service_host_tests",
+    defaults: ["native_system_service_defaults"],
+    test_suites: ["general-tests"],
+}
+
+rust_test {
+    name: "native_system_service_device_tests",
+    defaults: ["native_system_service_defaults"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}

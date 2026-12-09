@@ -1,0 +1,120 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["external_icu_license"],
+}
+
+filegroup {
+    name: "native_icu_time_zone_engine_src",
+    srcs: ["src/engine.cpp"],
+    visibility: ["//external/icu/android_icu4j/libcore_bridge/src/native:__pkg__"],
+}
+
+rust_library_rlib {
+    name: "libnative_icu_time_zone_abi",
+    crate_name: "native_icu_time_zone_abi",
+    srcs: ["src/abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    rustlibs: ["libnative_thread_abi"],
+    visibility: [
+        "//external/icu:__subpackages__",
+        "//libcore:__subpackages__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+    defaults: [
+        "native-core-sdk-floor-defaults", "native-icu-shared-std-defaults"],
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.i18n",
+    ],
+}
+
+rust_ffi_static {
+    name: "libnative_icu_time_zone_owner",
+    crate_name: "native_icu_time_zone_owner",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    host_supported: true,
+    compile_multilib: "both",
+    flags: ["-C lto=off"],
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_icu_time_zone_abi",
+        "libnative_icu_grego_abi",
+        "libparking_lot",
+        "libonce_cell",
+        "libnative_icu_olson_abi",
+        "libnative_icu_zone_meta_abi",
+        "libnative_icu_simple_time_zone_abi",
+        "libnative_time_zone_abi",
+        "libnative_icu_ulocale_abi",
+        "libnative_icu_time_zone_default_owner",
+    ],
+    visibility: ["//external/icu/android_icu4j:__pkg__", "//external/icu/android_icu4j/libcore_bridge/src/rust/timezone:__pkg__"],
+}
+
+soong_config_module_type_import {
+    from: "external/icu/android_icu4j/src/main/rust/ulocale/Android.bp",
+    module_types: ["native_icu_ulocale_rust_defaults"],
+}
+
+// Same original factory owner, compiled only for the selected Native Rust archive.
+native_icu_ulocale_rust_defaults {
+    name: "native-icu-time-zone-internal-rlib-defaults",
+    defaults_visibility: [":__pkg__"],
+    enabled: false,
+    soong_config_variables: {
+        enabled: {
+            enabled: true,
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_icu_time_zone_owner_native",
+    crate_name: "native_icu_time_zone_owner",
+    defaults: ["native-icu-date-core-defaults", "native-icu-time-zone-internal-rlib-defaults", "native-icu-shared-std-defaults"],
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    flags: ["-C lto=off"],
+    compile_multilib: "both",
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "com.android.i18n"],
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_icu_time_zone_abi",
+        "libnative_icu_time_zone_default_owner",
+        "libnative_time_zone_abi",
+        "libnative_icu_grego_abi",
+        "libnative_icu_ulocale_abi",
+        "libnative_icu_number_format_abi",
+        "libnative_block_guard_abi",
+        "libnative_throwable_reference_sdk",
+        "libonce_cell",
+    ],
+    visibility: ["//external/icu/android_icu4j:__pkg__", "//external/icu/android_icu4j/libcore_bridge/src/rust/timezone:__pkg__"],
+}
+
+// Canonical class monitor/default cache. Only one archive in each original product holds it.
+rust_library_rlib {
+    name: "libnative_icu_time_zone_default_owner",
+    crate_name: "native_icu_time_zone_default_owner",
+    srcs: ["src/default.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    host_supported: true,
+    defaults: ["native-core-sdk-floor-defaults", "native-icu-shared-std-defaults"],
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.i18n",
+    ],
+    rustlibs: [
+        "libnative_icu_time_zone_abi",
+        "libparking_lot",
+    ],
+    visibility: ["//external/icu/android_icu4j:__subpackages__"],
+}

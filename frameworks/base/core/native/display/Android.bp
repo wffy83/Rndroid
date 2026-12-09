@@ -1,0 +1,100 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+genrule {
+    name: "native_ambient_display_configuration_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["ambient_display_configuration_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "config_dozeAlwaysOnEnabled config_dozePickupGestureEnabled config_dozeComponent " +
+        "config_dozeAlwaysOnDisplayAvailable config_pulseOnNotificationsAvailable " +
+        "config_dozeLongPressSensorType config_dozeWakeLockScreenSensorAvailable " +
+        "config_dozePulsePickup config_dozeTapSensorPostureMapping config_dozeTapSensorType " +
+        "config_dozeDoubleTapSensorType config_quickPickupSensorType config_dozeUdfpsLongPressSensorType",
+}
+
+// Framework AmbientDisplayConfiguration, not a DreamManager/Power-owned resource snapshot.
+// Only the current system_server consumer is admitted; this is not an APP-facing Rust ABI.
+
+// Stateless ABI/client; the original Global image supplies the Display entry points. Do not
+// depend on that image here: Resources also uses this callback ABI, without a linker cycle.
+rust_library_rlib {
+    name: "libnative_display_client",
+    crate_name: "native_display_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_context_abi",
+        "libnative_color_space_client",
+        "libnative_handler_runtime",
+        "libnative_application_abi",
+        "libnative_display_info_sdk",
+    ],
+
+    visibility: ["//visibility:public"],
+}
+
+// Internal original DisplayAdjustments/Resources parent operations. APP references retain
+// opaque resources but must not pull Configuration and its Log implementation into an image.
+rust_library_rlib {
+    name: "libnative_display_adjustments",
+    crate_name: "native_display_adjustments",
+    srcs: ["src/adjustments.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_configuration",
+        "libnative_display_client",
+        "libnative_default_compatibility_info_client",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_display",
+    crate_name: "native_display",
+    srcs: ["src/display.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_display_client",
+        "libnative_display_adjustments",
+        "libnative_display_info",
+        "libnative_configuration",
+        "libnative_monitor_client",
+        "libnative_display_metrics_value",
+        "libnative_default_compatibility_info_client",
+        "libnative_display_manager_client",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_display_mode",
+    crate_name: "native_display_mode",
+    srcs: ["src/mode.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_float_client",
+        "libbinder_rs",
+        "libnative_binder_death",
+        "libnative_binder_failure_sdk",
+        "libnative_handler_runtime",
+        "libnative_parcel_owner",
+        "libnative_throwable_sdk",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}

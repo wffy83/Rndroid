@@ -1,0 +1,156 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_time_zone_client",
+    crate_name: "native_time_zone_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_zone_info_data_client",
+        "libnative_time_zone_abi",
+        "libnative_system_time_client",
+        "libnative_handler_runtime",
+        "libnative_block_guard_abi",
+        "libnative_throwable_sdk",
+        "libnative_throwable_print_abi",
+        "libnative_thread_abi",
+    ],
+    shared_libs: [],
+    visibility: ["//visibility:public"],
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_time_zone_host",
+            ],
+        },
+    },
+}
+
+// Single TimeZone class monitor and lazy custom pattern per process, including loaded images.
+
+rust_library_rlib {
+    name: "libnative_time_zone_abi",
+    crate_name: "native_time_zone_abi",
+    srcs: ["src/abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_block_guard_abi",
+        "libnative_io_utils_abi",
+    ],
+    visibility: [
+        "//frameworks/base/core/native/framework:__pkg__",
+        ":__pkg__",
+        "//libcore/dalvik/native/runtime_hooks:__pkg__",
+        "//libcore/ojluni/native/gregorian_calendar:__pkg__",
+        "//libcore/ojluni/native/java_time:__pkg__",
+        "//external/icu/android_icu4j/src/main/rust/time_zone:__pkg__",
+        "//libcore/ojluni/native/calendar:__pkg__",
+        "//libcore:__subpackages__",
+    ],
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art", "com.android.art.debug",
+    ],
+    min_sdk_version: "34",
+}
+
+// Link-only declarations break original core-libart/core-oj/ICU dependency
+// cycles. Never installed or packaged. DT_NEEDED names the real TimeZone owner.
+// The symbol file is architecture-neutral and uses only numeric API levels.
+genrule {
+    name: "native_time_zone_link_source",
+    tools: ["ndkstubgen"],
+    srcs: [
+        "link.map.txt",
+        "link-api-levels.json",
+    ],
+    out: ["time_zone_stub.c"],
+    cmd: "$(location ndkstubgen) --api 34 --arch x86_64 " +
+        "--api-map $(location link-api-levels.json) $(location link.map.txt) " +
+        "$(out) $(genDir)/version.map $(genDir)/symbols.abi",
+}
+
+cc_library_shared {
+    name: "libnative_time_zone_link",
+    stem: "libnative_core_oj.dylib",
+    host_supported: false,
+    compile_multilib: "both",
+    srcs: [":native_time_zone_link_source"],
+    installable: false,
+    stl: "none",
+    visibility: [
+        "//libcore/dalvik/native/runtime_hooks:__pkg__",
+        "//external/icu/android_icu4j:__pkg__",
+    ],
+    min_sdk_version: "34",
+    stubs: {
+        symbol_file: "link.map.txt",
+        unversioned_native_sdk: true,
+    },
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art",
+        "com.android.i18n",
+    ],
+}
+
+// The original Host-only provider; no device class DSO is emitted.
+rust_ffi_shared {
+    name: "libnative_time_zone_host",
+    crate_name: "native_time_zone",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_decimal_parse",
+        "libonce_cell",
+        "libparking_lot",
+        "libnative_time_zone_abi",
+        "libnative_runtime_hooks_abi",
+        "libnative_io_utils_abi",
+        "libnative_extended_time_zone_abi",
+    ],
+    shared_libs: [
+        "libnative_icu_core_adapters",
+        "libnative_runtime_hooks_host",
+        "libnative_io_utils_host",
+        "libnative_extended_time_zone_host",
+    ],
+    device_supported: false,
+    visibility: [
+        "//visibility:public",
+    ],
+    dylibs: [
+        "libnative_core_libart",
+    ],
+}
+
+// Original Host link declaration, not an installed provider.
+cc_library_shared {
+    name: "libnative_time_zone_link_host",
+    stem: "libnative_time_zone_host",
+    host_supported: true,
+    compile_multilib: "both",
+    srcs: [":native_time_zone_link_source"],
+    installable: false,
+    stl: "none",
+    visibility: [
+        "//visibility:public",
+    ],
+    device_supported: false,
+}

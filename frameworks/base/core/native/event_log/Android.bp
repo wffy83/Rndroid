@@ -1,0 +1,50 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// android.util.EventLog's native writeEvent(int, Object[]) path, backed by the
+// original liblog event-list encoder. One shared owner serves Framework clients.
+cc_library {
+    name: "libnative_event_log",
+    host_supported: true,
+    srcs: ["src/owner.cpp"],
+    shared_libs: ["liblog"],
+    cpp_std: "c++17",
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//packages/modules/Connectivity/service-t/native/networkstats:__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+
+    target: {
+        android: {
+            shared: {
+                enabled: false,
+            },
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_event_log_client",
+    host_supported: true,
+    crate_name: "native_event_log_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    shared_libs: [],
+    visibility: ["//visibility:public"],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_event_log"],
+        },
+    },
+}

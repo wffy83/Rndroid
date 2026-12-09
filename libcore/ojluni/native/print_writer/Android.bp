@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+// Original PrintWriter StringWriter consumer, folded in the existing core-oj product.
+
+// SDK representation only; the one PrintWriter remains in shared CoreOj.
+rust_library_rlib {
+    name: "libnative_print_writer_output_sdk",
+    crate_name: "native_print_writer_output_sdk",
+    srcs: ["src/output_sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_handler_runtime", "libnative_throwable_sdk", "libnative_throwable_print_abi",
+        "libnative_application_abi", "libnative_file_writer_client"],
+    target: {
+        android: {
+            rlib: {
+                // Match the Throwable carrier used by the shared Handler SDK.
+            },
+        },
+    },
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

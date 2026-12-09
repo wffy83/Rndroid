@@ -1,0 +1,157 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+cc_library_static {
+    name: "libnative_system_properties_parse",
+    srcs: ["parse.cpp"],
+    shared_libs: [
+        "libbase",
+        "libc++",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_system_properties",
+    crate_name: "native_system_properties",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "librustutils",
+        "libnative_system_properties_write",
+        "libnative_handler_runtime",
+    ],
+    static_libs: ["libnative_system_properties_parse"],
+    shared_libs: [
+        "libbase",
+        "libc++",
+    ],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_system_properties_callbacks_host"],
+        },
+    },
+
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//packages/apps/Settings:__subpackages__",
+        "//packages/modules/Connectivity:__subpackages__",
+    ],
+}
+
+// Original Framework property reads exposed to APPs without copying this owner.
+rust_library_rlib {
+    name: "libnative_system_properties_read_sdk",
+    crate_name: "native_system_properties_read_sdk",
+    srcs: ["src/read_sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_handler_runtime", "libnative_throwable_sdk"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+cc_library_static {
+    name: "libnative_system_properties_callback_bridge",
+    srcs: ["callback_bridge.cpp"],
+    shared_libs: ["libutils"],
+}
+
+
+rust_ffi_shared {
+    name: "libnative_system_properties_callbacks_host",
+    crate_name: "native_system_properties_callbacks",
+    srcs: ["src/callback_owner.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_thread_abi", "libnative_throwable_sdk",
+        "libnative_utf16",
+        "libnative_monitor_client",
+        "libnative_binder_process",
+        "libnative_log_output",
+        "libnative_throwable_print_abi",
+        "libnative_thread_client",
+        "libnative_handler_runtime_platform",
+    ],
+    static_libs: ["libnative_system_properties_callback_bridge"],
+    shared_libs: [
+        "libutils",
+        "libc++",
+    ],
+
+    device_supported: false,
+}
+
+// Write-only projection of the same SystemProperties owner. Host cache tests need this path,
+// not the device-only rustutils property watcher/read graph. No mutable state is copied.
+cc_library_static {
+    name: "libnative_system_properties_write_backend",
+    srcs: ["set.cpp"],
+    host_supported: true,
+    shared_libs: ["libbase"],
+    visibility: [
+        ":__pkg__",
+        "//packages/apps/Settings/native:__pkg__",
+        "//packages/apps/Settings:__subpackages__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_system_properties_write",
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_throwable_text_host",
+            ],
+        },
+    },
+    crate_name: "native_system_properties_write",
+    srcs: ["src/set.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    rustlibs: [
+        "libnative_handler_runtime", "libnative_throwable_sdk",
+        "libnative_throwable_text_abi",
+        "libnative_throwable_print_abi",
+    ],
+    static_libs: ["libnative_system_properties_write_backend"],
+    shared_libs: [
+        "libbase",
+        "libc++",
+        "libnative_stack_capture",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Complete value/native members of the original SystemProperties class. Only Frame
+// links this implementation; platform callers use Rust, APPs use the API SDK.
+rust_library_rlib {
+    name: "libnative_system_properties_values_owner",
+    crate_name: "native_system_properties_values_owner",
+    srcs: ["src/property_owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_throwable_print_abi", "libnative_utf16", "libnative_handler_runtime", "libnative_throwable_sdk", "libnative_system_properties_write"],
+    static_libs: ["libnative_system_properties_parse", "libnative_system_properties_write_backend"],
+    shared_libs: ["libbase", "libc++", "libnative_platform_string"],
+    visibility: ["//frameworks/base:__subpackages__"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}

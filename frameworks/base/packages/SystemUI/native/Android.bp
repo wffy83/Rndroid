@@ -1,0 +1,574 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_packages_SystemUI_license"],
+}
+
+genrule {
+    name: "native_systemui_navigation_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["systemui_navigation_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--resource=integer/config_navBarInteractionMode=NAV_BAR_INTERACTION_MODE " +
+        "--resource=bool/config_imeDrawsImeNavBar=IME_DRAWS_IME_NAV_BAR " +
+        "--resource=string/config_recentsComponentName=RECENTS_COMPONENT_NAME " +
+        "--resource=bool/config_navBarCanMove=NAV_BAR_CAN_MOVE " +
+        "--resource=bool/config_navBarNeedsScrim=NAV_BAR_NEEDS_SCRIM " +
+        "--resource=bool/config_navBarTapThrough=NAV_BAR_TAP_THROUGH " +
+        "--resource=dimen/navigation_bar_frame_height=NAV_BAR_FRAME_HEIGHT " +
+        "--resource=dimen/navigation_bar_height=NAV_BAR_HEIGHT " +
+        "--resource=dimen/navigation_bar_width=NAV_BAR_WIDTH " +
+        "--resource=dimen/navigation_bar_gesture_height=NAV_BAR_GESTURE_HEIGHT",
+}
+
+genrule {
+    name: "native_systemui_navigation_layout_resource_ids",
+    srcs: [":SystemUI{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["systemui_navigation_layout_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--r-source com/android/systemui/R.java " +
+        "--resource=string/nav_bar=NAV_BAR_TITLE --resource=attr/keyCode=KEY_CODE " +
+        "--resource=attr/playSound=PLAY_SOUND --resource=attr/isVertical=IS_VERTICAL " +
+        "--resource=attr/lightIconTheme=LIGHT_ICON_THEME --resource=attr/darkIconTheme=DARK_ICON_THEME " +
+        "--resource=attr/homeHandleColor=HOME_HANDLE_COLOR " +
+        "--resource=dimen/navigation_handle_radius=HANDLE_RADIUS --resource=dimen/navigation_handle_bottom=HANDLE_BOTTOM " +
+        "--resource=string/config_navBarLayout=LAYOUT_DEFAULT --resource=string/config_navBarLayoutQuickstep=LAYOUT_QUICKSTEP " +
+        "--resource=string/config_navBarLayoutHandle=LAYOUT_HANDLE " +
+        "--resource=layout/navigation_bar=NAVIGATION_BAR --resource=layout/navigation_bar_window=NAVIGATION_BAR_WINDOW " +
+        "--resource=layout/navigation_layout=HORIZONTAL_LAYOUT " +
+        "--resource=layout/navigation_layout_vertical=VERTICAL_LAYOUT " +
+        "--resource=id/horizontal=HORIZONTAL --resource=id/vertical=VERTICAL --resource=id/nav_buttons=NAV_BUTTONS " +
+        "--resource=id/navigation_inflater=NAVIGATION_INFLATER --resource=id/ends_group=ENDS_GROUP " +
+        "--resource=id/center_group=CENTER_GROUP --resource=layout/home=HOME --resource=layout/back=BACK " +
+        "--resource=layout/recent_apps=RECENT_APPS --resource=layout/menu_ime=MENU_IME " +
+        "--resource=layout/nav_key_space=KEY_SPACE --resource=layout/clipboard=CLIPBOARD " +
+        "--resource=layout/contextual=CONTEXTUAL --resource=layout/home_handle=HOME_HANDLE " +
+        "--resource=layout/ime_switcher=IME_SWITCHER --resource=layout/custom_key=CUSTOM_KEY " +
+        "--resource=drawable/nav_background=NAV_BACKGROUND " +
+        "--resource=bool/config_navigation_bar_enable_auto_dim_no_visible_wallpaper=ALLOW_AUTO_DIM_NO_WALLPAPER " +
+        "--resource=id/navigation_bar_view=BAR_VIEW --resource=id/back=BACK_BUTTON " +
+        "--resource=id/home=HOME_BUTTON --resource=id/recent_apps=RECENTS_BUTTON --resource=id/home_handle=HANDLE_BUTTON " +
+        "--resource=id/ime_switcher=IME_BUTTON --resource=id/accessibility_button=ACCESSIBILITY_BUTTON " +
+        "--resource=id/menu_container=MENU_CONTAINER " +
+        "--resource=attr/singleToneColor=SINGLE_TONE_COLOR " +
+        "--resource=drawable/ic_sysbar_back=ICON_BACK --resource=drawable/ic_sysbar_back_quick_step=ICON_QUICKSTEP_BACK " +
+        "--resource=drawable/ic_sysbar_home=ICON_HOME --resource=drawable/ic_sysbar_home_quick_step=ICON_QUICKSTEP_HOME " +
+        "--resource=drawable/ic_sysbar_recent=ICON_RECENTS --resource=drawable/ic_sysbar_docked=ICON_DOCKED " +
+        "--resource=drawable/ic_ime_switcher_default=ICON_IME --resource=drawable/ic_sysbar_accessibility_button=ICON_ACCESSIBILITY " +
+        "--resource=dimen/nav_key_button_shadow_offset_x=SHADOW_X --resource=dimen/nav_key_button_shadow_offset_y=SHADOW_Y " +
+        "--resource=dimen/nav_key_button_shadow_radius=SHADOW_RADIUS --resource=color/nav_key_button_shadow_color=SHADOW_COLOR " +
+        "--resource=dimen/navbar_back_button_ime_offset=BACK_IME_OFFSET " +
+        "--resource=integer/navigation_bar_deadzone_hold=DEAD_ZONE_HOLD " +
+        "--resource=integer/navigation_bar_deadzone_decay=DEAD_ZONE_DECAY " +
+        "--resource=dimen/navigation_bar_deadzone_size=DEAD_ZONE_MIN " +
+        "--resource=dimen/navigation_bar_deadzone_size_max=DEAD_ZONE_MAX " +
+        "--resource=integer/navigation_bar_deadzone_orientation=DEAD_ZONE_ORIENTATION",
+}
+
+genrule {
+    name: "native_systemui_status_bar_content_resource_ids",
+    srcs: [":SystemUI{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["systemui_status_bar_content_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--r-source com/android/systemui/R.java config_enablePrivacyDot " +
+        "rounded_corner_content_padding ongoing_appops_dot_min_padding " +
+        "ongoing_appops_dot_diameter ongoing_appops_chip_max_width status_bar_padding_top " +
+        "status_bar_padding_start status_bar_padding_end display_cutout_margin_consumption " +
+        "--id=status_bar_contents=STATUS_BAR_CONTENTS --id=cutout_space_view=CUTOUT_SPACE_VIEW " +
+        "--id=notification_lights_out=NOTIFICATION_LIGHTS_OUT " +
+        "--layout=status_bar=STATUS_BAR --id=status_bar=STATUS_BAR_VIEW " +
+        "--id=heads_up_status_bar_view=HEADS_UP_STATUS_BAR_VIEW --id=icon_placeholder=ICON_PLACEHOLDER " +
+        "--id=text=HEADS_UP_TEXT --id=notification_icon_area=NOTIFICATION_ICON_AREA " +
+        "--id=ongoing_call_chip=ONGOING_CALL_CHIP --id=ongoing_call_chip_background=ONGOING_CALL_CHIP_BACKGROUND " +
+        "--id=ongoing_call_chip_time=ONGOING_CALL_CHIP_TIME --id=current_user_name=CURRENT_USER_NAME " +
+        "--id=current_user_avatar=CURRENT_USER_AVATAR --id=status_bar_start_side_except_heads_up=START_SIDE_EXCEPT_HEADS_UP " +
+        "--id=status_bar_start_side_content=STATUS_BAR_START_SIDE_CONTENT " +
+        "--id=status_bar_end_side_content=STATUS_BAR_END_SIDE_CONTENT " +
+        "--resource=drawable/status_background=STATUS_BACKGROUND " +
+        "--resource=dimen/status_bar_icon_drawing_alpha=STATUS_BAR_ICON_DRAWING_ALPHA " +
+        "--resource=color/system_bar_background_opaque=BAR_BACKGROUND_OPAQUE " +
+        "--resource=color/system_bar_background_transparent=BAR_BACKGROUND_TRANSPARENT " +
+        "--resource=color/light_mode_icon_color_single_tone=LIGHT_MODE_ICON_COLOR " +
+        "--resource=color/dark_mode_icon_color_single_tone=DARK_MODE_ICON_COLOR " +
+        "--resource=integer/config_lockScreenDisplayTimeout=LOCKSCREEN_DISPLAY_TIMEOUT " +
+        "--resource=integer/config_keyguardRefreshRate=KEYGUARD_REFRESH_RATE " +
+        "--resource=integer/config_keyguardMaxRefreshRate=KEYGUARD_MAX_REFRESH_RATE " +
+        "--layout=super_notification_shade=SUPER_NOTIFICATION_SHADE " +
+        "--resource=bool/config_use_large_screen_shade_header=USE_LARGE_SCREEN_SHADE_HEADER " +
+        "--resource=attr/ignoreRightInset=SHADE_IGNORE_RIGHT_INSET " +
+        "--id=scrim_behind=SHADE_SCRIM_BEHIND --id=scrim_notifications=SHADE_SCRIM_NOTIFICATIONS " +
+        "--id=scrim_in_front=SHADE_SCRIM_IN_FRONT " +
+        "--id=keyguard_message_area_container=KEYGUARD_MESSAGE_AREA_CONTAINER " +
+        "--id=keyguard_message_area=KEYGUARD_MESSAGE_AREA --id=light_reveal_scrim=LIGHT_REVEAL_SCRIM " +
+        "--resource=bool/config_enableLockScreenRotation=LOCKSCREEN_ROTATION " +
+        "--layout=super_status_bar=SUPER_STATUS_BAR --id=status_bar_container=STATUS_BAR_CONTAINER " +
+        "--id=status_bar_launch_animation_container=STATUS_BAR_LAUNCH_ANIMATION_CONTAINER " +
+        "--resource=array/config_statusBarIconsToExclude=STATUS_BAR_ICONS_TO_EXCLUDE " +
+        "--resource=dimen/status_bar_icon_padding=STATUS_BAR_ICON_PADDING " +
+        "--resource=dimen/status_bar_icon_scale_factor=STATUS_BAR_ICON_SCALE_FACTOR " +
+        "--resource=dimen/status_bar_icon_size=STATUS_BAR_DOT_FRAME_SIZE " +
+        "--resource=dimen/status_bar_system_icon_spacing=STATUS_BAR_SYSTEM_ICON_SPACING " +
+        "--resource=dimen/overflow_dot_radius=OVERFLOW_DOT_RADIUS " +
+        "--resource=attr/amPmStyle=CLOCK_AM_PM_STYLE " +
+        "--resource=array/batterymeter_color_levels=BATTERY_COLOR_LEVELS " +
+        "--resource=array/batterymeter_color_values=BATTERY_COLOR_VALUES " +
+        "--resource=color/batterymeter_saver_color=BATTERY_SAVER_COLOR " +
+        "--resource=color/meter_background_color=BATTERY_FRAME_COLOR " +
+        "--resource=attr/frameColor=BATTERY_FRAME_COLOR_ATTR " +
+        "--resource=attr/textAppearance=BATTERY_PERCENT_TEXT_APPEARANCE_ATTR " +
+        "--layout=battery_percentage_view=BATTERY_PERCENT_VIEW " +
+        "--resource=attr/darkIconTheme=DARK_ICON_THEME --resource=attr/lightIconTheme=LIGHT_ICON_THEME " +
+        "--resource=attr/singleToneColor=SINGLE_TONE_COLOR --resource=attr/iconBackgroundColor=ICON_BACKGROUND_COLOR " +
+        "--resource=attr/fillColor=ICON_FILL_COLOR " +
+        "--resource=string/config_batterymeterShieldPath=BATTERY_SHIELD_PATH " +
+        "--resource=bool/flag_battery_shield_icon=BATTERY_SHIELD_ENABLED " +
+        "--resource=dimen/status_bar_battery_icon_width=BATTERY_ICON_WIDTH " +
+        "--resource=dimen/status_bar_battery_icon_height=BATTERY_ICON_HEIGHT " +
+        "--resource=dimen/status_bar_battery_extra_vertical_spacing=BATTERY_EXTRA_SPACING " +
+        "--resource=dimen/battery_margin_bottom=BATTERY_MARGIN_BOTTOM " +
+        "--resource=string/accessibility_battery_level=BATTERY_LEVEL_DESCRIPTION " +
+        "--resource=string/accessibility_battery_unknown=BATTERY_UNKNOWN_DESCRIPTION " +
+        "--resource=string/accessibility_battery_level_charging=BATTERY_CHARGING_DESCRIPTION " +
+        "--resource=string/accessibility_battery_level_charging_paused=BATTERY_PAUSED_DESCRIPTION " +
+        "--resource=drawable/ic_battery_unknown=BATTERY_UNKNOWN_DRAWABLE --id=battery=BATTERY --id=clock=CLOCK " +
+        "--id=icon_is_grayscale=ICON_IS_GRAYSCALE --id=statusIcons=STATUS_ICONS",
+}
+
+genrule {
+    name: "native_systemui_system_bar_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["systemui_system_bar_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) display_cutout_touchable_region_size " +
+        "--resource=array/config_statusBarIcons=STATUS_BAR_ICON_SLOTS " +
+        "--resource=attr/colorError=COLOR_ERROR " +
+        "--resource=color/system_bar_background_semi_transparent=BAR_BACKGROUND_SEMI_TRANSPARENT " +
+        "--resource=dimen/status_bar_icon_size=STATUS_BAR_ICON_SIZE " +
+        "--resource=dimen/status_bar_system_icon_size=STATUS_BAR_SYSTEM_ICON_SIZE " +
+        "--resource=dimen/status_bar_system_icon_intrinsic_size=STATUS_BAR_SYSTEM_ICON_INTRINSIC_SIZE " +
+        "--resource=string/config_batterymeterPerimeterPath=BATTERY_PERIMETER_PATH " +
+        "--resource=string/config_batterymeterErrorPerimeterPath=BATTERY_ERROR_PERIMETER_PATH " +
+        "--resource=string/config_batterymeterFillMask=BATTERY_FILL_MASK " +
+        "--resource=string/config_batterymeterBoltPath=BATTERY_BOLT_PATH " +
+        "--resource=string/config_batterymeterPowersavePath=BATTERY_POWERSAVE_PATH " +
+        "--resource=bool/config_batterymeterDualTone=BATTERY_DUAL_TONE " +
+        "--resource=bool/config_battery_percentage_setting_available=BATTERY_PERCENT_AVAILABLE " +
+        "--resource=dimen/notification_small_icon_size=NOTIFICATION_SMALL_ICON_SIZE " +
+        "--resource=dimen/notification_small_icon_size_low_ram=NOTIFICATION_SMALL_ICON_SIZE_LOW_RAM",
+}
+
+genrule {
+    name: "native_systemui_application_resource_ids",
+    srcs: [":SystemUI{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["systemui_application_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--r-source com/android/systemui/R.java --style=Theme_SystemUI=THEME_SYSTEMUI " +
+        "notification_channel_battery notification_channel_alerts " +
+        "notification_channel_instant notification_channel_setup " +
+        "notification_channel_storage notification_channel_hints " +
+        "notification_channel_screenshot notification_channel_tv_pip " +
+        "config_systemUIFactoryComponent config_enableShellMainThread " +
+        "config_systemUIVendorServiceComponent config_showNotificationForUnknownBatteryState",
+}
+
+// The original resource carrier supplies real build-selected IDs; no APP ID constants.
+genrule {
+    name: "native_systemui_keyguard_resource_ids",
+    srcs: [":SystemUI{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["systemui_keyguard_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--r-source com/android/systemui/R.java physical_power_button_center_screen_location_y " +
+        "--resource=id/notification_panel=NOTIFICATION_PANEL --resource=id/keyguard_status_view=KEYGUARD_STATUS_VIEW " +
+        "--resource=id/keyguard_header=KEYGUARD_HEADER --resource=id/keyguard_bouncer_container=KEYGUARD_BOUNCER_CONTAINER " +
+        "--resource=layout/super_notification_shade_basic=BASIC_NOTIFICATION_SHADE " +
+        "basic_notification_content basic_notification_list basic_empty_shade " +
+        "--resource=id/lockscreen_clock_view_large=KEYGUARD_DEFAULT_CLOCK --resource=id/lock_icon=KEYGUARD_LOCK_ICON_VIEW " +
+        "--resource=drawable/ic_lock=KEYGUARD_LOCK_ICON --resource=drawable/ic_unlocked=KEYGUARD_UNLOCK_ICON " +
+        "clock_12hr_format clock_24hr_format " +
+        "--resource=layout/keyguard_pin_view=KEYGUARD_PIN_VIEW --resource=id/pinEntry=PIN_ENTRY " +
+        "--resource=id/key0=PIN_KEY_0 --resource=id/key1=PIN_KEY_1 --resource=id/key2=PIN_KEY_2 " +
+        "--resource=id/key3=PIN_KEY_3 --resource=id/key4=PIN_KEY_4 --resource=id/key5=PIN_KEY_5 " +
+        "--resource=id/key6=PIN_KEY_6 --resource=id/key7=PIN_KEY_7 --resource=id/key8=PIN_KEY_8 " +
+        "--resource=id/key9=PIN_KEY_9 --resource=id/delete_button=PIN_DELETE --resource=id/key_enter=PIN_ENTER " +
+        "--resource=id/bouncer_message_area=PIN_MESSAGE_AREA keyguard_enter_your_pin kg_wrong_pin kg_primary_auth_locked_out_pin " +
+        "password_dot_size password_char_padding scaled_password_text_size " +
+        "--resource=id/pin_container=PIN_CONTAINER --resource=id/row0=PIN_ENTRY_ROW " +
+        "--resource=id/flow1=PIN_FLOW --resource=id/pin_pad_top_guideline=PIN_GUIDELINE " +
+        "--resource=layout/keyguard_num_pad_key=PIN_KEY_LAYOUT --resource=id/digit_text=PIN_DIGIT_TEXT " +
+        "--resource=id/klondike_text=PIN_KLONDIKE_TEXT --resource=array/lockscreen_num_pad_klondike=PIN_KLONDIKE " +
+        "--resource=drawable/num_pad_key_background=PIN_KEY_BACKGROUND --resource=attr/digit=PIN_DIGIT_ATTR " +
+        "--resource=attr/numPadKeyStyle=PIN_KEY_STYLE --resource=layout/bouncer_message_view=BOUNCER_MESSAGE_LAYOUT " +
+        "--resource=id/bouncer_primary_message_area=BOUNCER_PRIMARY_MESSAGE " +
+        "--resource=id/bouncer_secondary_message_area=BOUNCER_SECONDARY_MESSAGE " +
+        "--resource=layout/keyguard_security_container_view=KEYGUARD_SECURITY_CONTAINER_LAYOUT " +
+        "--resource=id/view_flipper=KEYGUARD_SECURITY_FLIPPER " +
+        "keyguard_security_width keyguard_host_view_translation_y keyguard_host_view_gravity " +
+        "num_pad_key_width num_pad_key_ratio num_pad_key_margin_end num_pad_entry_row_margin_bottom unlock_falsing_threshold",
+}
+
+genrule {
+    name: "native_systemui_keyguard_slice_resource_ids",
+    srcs: [":SystemUI{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["systemui_keyguard_slice_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--r-source com/android/systemui/R.java --resource=id/title=TITLE --resource=id/row=ROW " +
+        "system_ui_aod_date_pattern " +
+        "music_controls_no_title accessibility_quick_settings_dnd ic_access_alarms_big stat_sys_dnd " +
+        "widget_icon_size header_icon_size widget_horizontal_padding widget_icon_padding " +
+        "config_face_unlock_bypass_override config_face_auth_supported_posture",
+}
+
+genrule {
+    name: "native_systemui_startup_resource_ids",
+    srcs: [":SystemUI{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["systemui_startup_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--r-source androidx/startup/R.java androidx_startup",
+}
+
+// Original SystemUI package/component compilation boundary, not a separate DSO,
+// test root or placeholder image. The complete SystemUI image will retain this
+// actual receiver; the unfinished Application/Mediator graph is not made runnable.
+// Only the R.array read by the actual UnfoldLatencyTracker/FoldStateListener.
+genrule {
+    name: "native_systemui_initialization_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["sysui_initialization_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--r-source com/android/internal/R.java config_foldedDeviceStates " +
+        "config_faceAuthDismissesKeyguard config_device_state_postures",
+}
+
+rust_defaults {
+    name: "native_systemui_component_rust_defaults",
+    srcs: [
+        "src/keyguard_lifecycle.rs",
+        ":native_systemui_application_resource_ids",
+        ":native_systemui_keyguard_resource_ids",
+        ":native_systemui_keyguard_slice_resource_ids",
+        ":native_systemui_initialization_resource_ids",
+        ":native_systemui_startup_resource_ids",
+        ":native_systemui_system_bar_resource_ids",
+        ":native_systemui_status_bar_content_resource_ids",
+        ":native_systemui_navigation_resource_ids",
+        ":native_systemui_navigation_layout_resource_ids",
+    ],
+    edition: "2021",
+    rlibs: ["native_istatusbar_aidl-rust", "libparking_lot", "libonce_cell", "libzeroize"],
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_binder_constructor_sdk",
+        "libnative_framework_binder_client",
+        "libnative_user_handle",
+        "libnative_component_name_sdk",
+        "libnative_screen_decorations_utils_sdk",
+        "libnative_systemui_overview_wire",
+        "libnative_bitmap_client",
+        "libnative_application_client",
+        "libnative_androidx_startup_runtime",
+        "libnative_androidx_lifecycle_process",
+        "libnative_androidx_core_file_provider_client",
+        "libnative_content_provider_client",
+        "libnative_content_provider_abi",
+        "libnative_content_provider_image_abi",
+        "libnative_content_values_abi",
+        "libnative_database_cursor_client",
+        "libnative_activity_manager_user_sdk",
+        "libnative_activity_manager_graphics_sdk",
+        "libnative_activity_task_manager_sdk",
+        "libnative_input_manager_global_client",
+        "libnative_input_event_receiver_sdk",
+        "libnative_input_monitor_sdk",
+        "libnative_choreographer_client",
+        "libnative_system_gesture_exclusion_listener_sdk",
+        "libnative_key_event_client",
+        "libnative_view_configuration_client",
+        "libnative_velocity_tracker_client",
+        "libnative_array_blocking_queue_client",
+        "libnative_build_time",
+        "libnative_activity_thread_current_abi",
+        "libnative_audio_attributes_sdk",
+        "libnative_audio_manager_client",
+        "libnative_metrics_logger_sdk",
+        "libnative_configuration_client",
+        "libnative_content_error",
+        "libnative_context_sdk",
+        "libnative_subscription_listener_sdk",
+        "libnative_intent_sdk",
+        "libnative_system_bar_utils_sdk",
+        "libnative_window_layout_params_sdk",
+        "libnative_window_manager_service_sdk",
+        "libnative_wm_shell_sysui",
+        "libnative_transition_player_sdk",
+        "libnative_systemui_shared",
+        "libnative_interaction_jank_monitor_sdk",
+        "libnative_ui_event_logger_sdk",
+        "libnative_iconloader_base_sysui",
+        "libnative_frame_layout_client",
+        "libnative_fragment_client",
+        "libnative_layout_inflater_client",
+        "libnative_interpolator_client",
+        "libnative_value_animator_client",
+        "libnative_image_view_client",
+        "libnative_text_view_client",
+        "libnative_linear_layout_client",
+        "libnative_relative_layout_client",
+        "libnative_space_client",
+        "libnative_drawable_client",
+        "libnative_graphics_paint_client",
+        "libnative_graphics_region_sdk",
+        "libnative_graphics_path_sdk",
+        "libnative_graphics_matrix_sdk",
+        "libnative_graphics_color_filter_client",
+        "libnative_graphics_shader_client",
+        "libnative_settingslib_themed_battery_drawable",
+        "libnative_string_format_client",
+        "libnative_canvas_sdk",
+        "libnative_canvas_sdk_abi",
+        "libnative_color_state_list_client",
+        "libnative_icon_sdk",
+        "libnative_alarm_listener_sdk",
+        "libnative_pending_intent_sdk",
+        "libnative_slice_sdk",
+        "libnative_androidx_slice_builders",
+        "libnative_motion_event_client",
+        "libnative_count_down_latch_client",
+        "libnative_debug_callers",
+        "libnative_decimal_parse",
+        "libnative_device_config_read",
+        "libnative_display_metrics_object_client",
+        "libnative_display_client",
+        "libnative_display_info_sdk",
+        "libnative_rect_client",
+        "libnative_handler_runtime",
+        "libnative_message_client",
+        "libnative_status_bar_icon_sdk",
+        "libnative_integer_client",
+        "libnative_object_sdk",
+        "libnative_some_args_sdk",
+        "libnative_framework_service_manager_client",
+        "libnative_file_path_client",
+        "libnative_icu_simple_date_format_client",
+        "libnative_icu_date_pattern_client",
+        "libnative_simple_date_format_client",
+        "libnative_time_zone_client",
+        "libnative_keyguard_client",
+        "libnative_lock_pattern_utils_constructor",
+        "libnative_locksettings_client",
+        "libnative_binder_death",
+        "libnative_async_task_executor",
+        "libnative_json_sdk",
+        "libnative_log_output_sdk",
+        "libnative_latency_tracker_sdk",
+        "libnative_locale_client",
+        "libnative_locale_list_client",
+        "libnative_system_resources_client",
+        "libnative_thread_pool_executor_client",
+        "libnative_notification_channel_sdk",
+        "libnative_notification_assistant_sdk",
+        "libnative_status_bar_notification_sdk",
+        "libnative_protolog_client",
+        "libnative_print_writer_output_sdk",
+        "libnative_string_format_client",
+        "libnative_settings_app_sdk",
+        "libnative_service_context_client",
+        "libnative_surface_control_sdk",
+        "libnative_hardware_renderer_sdk",
+        "libnative_system_clock_client",
+        "libnative_system_time_client",
+        "libnative_system_properties_read_sdk",
+        "libnative_timings_trace_log_client",
+        "libnative_thread_client",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_sdk",
+        "libnative_trace_client",
+        "libnative_trace_buffer_client",
+        "libnative_wallpaper_service_client",
+        "libnative_wallpaper_service_sdk",
+        "libnative_wallpaper_manager_client",
+        "libnative_contrast_color_util_sdk",
+        "libnative_uri_client",
+        "libnative_view_client",
+        "libnative_bundle_object_client",
+        "libnative_binder_failure_sdk",
+        "libnative_activity_task_manager_sdk",
+        "liblibc",
+    ],
+    shared_libs: [
+        "libnative_framework_sdk",
+    ],
+    target: {
+        android: {
+            rlib: {
+                // Same readout type/carrier as Thread, Throwable SDK and Native I18n.
+            },
+        },
+    },
+}
+
+python_binary_host {
+    name: "native_systemui_artifact_metadata_generator",
+    main: "tools/generate_artifact_metadata.py",
+    srcs: ["tools/generate_artifact_metadata.py"],
+}
+
+genrule {
+    name: "native_systemui_artifact_metadata_x86_64",
+    srcs: [
+        "image_identity_x86_64.json",
+        ":SystemUI{.export-package.apk}",
+    ],
+    tools: [
+        "aapt2",
+        "native_systemui_artifact_metadata_generator",
+    ],
+    out: ["native_systemui_artifact_metadata.rs"],
+    cmd: "$(location native_systemui_artifact_metadata_generator)" +
+        " --identity $(location image_identity_x86_64.json)" +
+        " --apk $(location :SystemUI{.export-package.apk})" +
+        " --aapt2 $(location aapt2) --out $(out)",
+}
+
+genrule {
+    name: "native_systemui_artifact_metadata_arm64",
+    srcs: [
+        "image_identity_arm64.json",
+        ":SystemUI{.export-package.apk}",
+    ],
+    tools: [
+        "aapt2",
+        "native_systemui_artifact_metadata_generator",
+    ],
+    out: ["native_systemui_artifact_metadata.rs"],
+    cmd: "$(location native_systemui_artifact_metadata_generator)" +
+        " --identity $(location image_identity_arm64.json)" +
+        " --apk $(location :SystemUI{.export-package.apk})" +
+        " --aapt2 $(location aapt2) --out $(out)",
+}
+
+python_binary_host {
+    name: "native_systemui_image_descriptor_generator",
+    main: "tools/generate_image_descriptor.py",
+    srcs: ["tools/generate_image_descriptor.py"],
+}
+
+genrule {
+    name: "native_systemui_image_descriptor_x86_64",
+    srcs: ["image_identity_x86_64.json"],
+    tools: ["native_systemui_image_descriptor_generator"],
+    out: ["native_systemui_image_descriptor_x86_64.cpp"],
+    cmd: "$(location native_systemui_image_descriptor_generator) --identity $(in) --out $(out)",
+}
+
+genrule {
+    name: "native_systemui_image_descriptor_arm64",
+    srcs: ["image_identity_arm64.json"],
+    tools: ["native_systemui_image_descriptor_generator"],
+    out: ["native_systemui_image_descriptor_arm64.cpp"],
+    cmd: "$(location native_systemui_image_descriptor_generator) --identity $(in) --out $(out)",
+}
+
+// One actual original SystemUI APP. Its diagnostic build profile does not compile
+// the two incomplete broad Root modules or depend on WMShell; no helper image/DSO.
+rust_ffi_static {
+    name: "libnative_systemui_image_runtime",
+    native_android_size_opt: true,
+    defaults: [
+        "native-core-shared-libc-rust-representation-defaults",
+        "native_systemui_component_rust_defaults",
+    ],
+    crate_name: "native_systemui_image_runtime",
+    features: ["wallpaper-diagnostic-image"],
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_systemui_unfold",
+    ],
+    compile_multilib: "64",
+    arch: {
+        arm: {
+            enabled: false,
+        },
+        x86: {
+            enabled: false,
+        },
+        riscv64: {
+            enabled: false,
+        },
+    },
+    visibility: [":__pkg__"],
+}
+
+cc_library_shared {
+    defaults: [
+        "native-core-locale-cc-link-defaults",
+        "native-core-thread-cc-link-defaults",
+        "native-core-future-task-cc-link-defaults",
+        "native-core-thread-pool-cc-link-defaults",
+    ],
+    name: "libnative_systemui",
+    version_script: "native_app_image_exports.map.txt",
+    whole_static_libs: ["libnative_systemui_image_runtime"],
+    static_libs: ["libnative_trace_bridge"],
+    shared_libs: [
+        "libbase",
+        "libbinder",
+        "libbinder_ndk",
+        "libc++",
+        "libcutils",
+        "libicu",
+        "liblog",
+        "libnative_framework_sdk",
+        "libnative_core_icu4j_legacy_link",
+        "libnative_androidx_core_file_provider",
+        "libnative_androidx_lifecycle_runtime",
+        "libnative_platform_string",
+        "libnative_stack_capture",
+        "libnative_thread_primitives",
+        "libprotoutil",
+        "libutils",
+    ],
+    include_dirs: ["frameworks/base/core/native/activitythread/include"],
+    cpp_std: "c++17",
+    cflags: ["-Werror"],
+    ldflags: [
+        "-Wl,-z,defs",
+        "-Wl,--error-limit=0",
+        "-Wl,-u,native_systemui_instantiate_application_v2",
+        "-Wl,-u,native_systemui_instantiate_service_v2",
+        "-Wl,-u,native_systemui_instantiate_provider_v2",
+    ],
+    compile_multilib: "64",
+    arch: {
+        x86_64: {
+            ldflags: ["-Wl,--build-id=0xed1aee8009add3b00e2a54e6440afa479564f99b215ccd0aaed7897c7863f181"],
+            generated_sources: ["native_systemui_image_descriptor_x86_64"],
+        },
+        arm64: {
+            ldflags: ["-Wl,--build-id=0x6b937f1264f88abd4285619fd09e0b9542663a925c262ca690883a8b2b1e7957"],
+            generated_sources: ["native_systemui_image_descriptor_arm64"],
+        },
+        arm: {
+            enabled: false,
+        },
+        x86: {
+            enabled: false,
+        },
+        riscv64: {
+            enabled: false,
+        },
+    },
+    system_ext_specific: true,
+    relative_install_path: "systemui/images",
+    installable: true,
+    required: ["SystemUI"],
+}

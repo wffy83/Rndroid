@@ -1,0 +1,321 @@
+/*
+ * Copyright (C) 2022 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+// Modified for the Native Android port.
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// The service's Java R constants came from this APK's aapt output, not framework-res. Keep
+// Native numeric IDs tied to that exact build artifact so resource overlays remain selected by
+// the retained package ResourcesImpl at runtime.
+genrule {
+    name: "native_connectivity_service_resource_ids",
+    srcs: [":native_connectivity_resources_r_srcjar"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["connectivity_service_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "--r-source com/android/connectivity/resources/R.java " +
+        "config_cellular_radio_timesharing_capable config_networkWakeupPacketMark " +
+        "config_networkWakeupPacketMask config_protectedNetworks " +
+        "config_networkSupportedKeepaliveCount config_reservedPrivilegedKeepaliveSlots " +
+        "config_allowedUnprivilegedKeepalivePerUid config_networkAvoidBadWifi " +
+        "config_networkMeteredMultipathPreference config_vehicleInternalNetworkAlwaysRequested",
+}
+
+rust_library_rlib {
+    name: "libnative_connectivity_service",
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+                "libnative_framework_binder_dispatch#1",
+            ],
+        },
+        host: {
+            rustlibs: ["libnative_power_manager_client"],
+            shared_libs: ["libnative_framework_binder_dispatch"],
+        },
+    },
+    crate_name: "native_connectivity_service",
+    srcs: [
+        "src/lib.rs",
+        ":native_connectivity_service_resource_ids",
+    ],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "30",
+    apex_available: ["//apex_available:platform", "com.android.tethering"],
+    visibility: [
+        "//frameworks/base/services/core/native/system_server:__pkg__",
+        "//packages/modules/Connectivity:__subpackages__",
+    ],
+    dylibs: ["libnative_framework"],
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_settings_config_sdk",
+        "libnative_context_sdk",
+        "libnative_context_sdk_abi",
+        "libnative_binder_failure_sdk",
+        "libnative_connectivity_resources",
+        "libnative_decimal_parse",
+        "libnative_settings_int_sdk",
+        "libnative_subscription_listener_sdk",
+        "libnative_appops_framework_client",
+        "libnative_alarm_listener_sdk",
+        "libnative_connectivity_bpf_client",
+        "libnative_binder_death",
+        "libnative_binder_process",
+        "libnative_framework_binder_client",
+        "libnative_framework_service_manager_client",
+        "libnative_context_abi",
+        "libnative_device_config_read",
+        "libnative_device_config_system_server",
+        "libnative_net_device_config_utils_client",
+        "libnative_handler_runtime",
+        "libnative_log_wtf_sdk",
+        "libnative_monitor_client",
+        "libnative_network_request_client",
+        "libnative_pac_proxy_manager_client",
+        "libnative_network_policy_manager_client",
+        "libnative_connectivity_network_values_client",
+        "libnative_connectivity_manager_client",
+        "libnative_network_client",
+        "libnative_system_properties",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_netd_client",
+        "libnative_stats_manager_client",
+        "libnative_stats_event_sdk",
+        "libnative_thread_abi",
+        "libnative_inet_address_utils_client",
+        "libnative_private_dns_config",
+        "libnative_system_resources_client",
+        "libnative_log_output_sdk",
+        "libnative_connectivity_local_log",
+        "libonce_cell",
+        "libnative_throwable_sdk",
+    ],
+    shared_libs: [
+        "libnative_connectivity_bpf_net_maps",
+    ],
+}
+
+// Original ConnectivityResources shared by CS and NetworkStats. Its cache is per instance;
+// package selection, Context and ResourcesImpl remain with their existing shared owners.
+rust_library_rlib {
+    name: "libnative_connectivity_resources",
+    crate_name: "native_connectivity_resources",
+    srcs: ["src/connectivity_resources.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "30",
+    apex_available: ["//apex_available:platform", "com.android.tethering"],
+    rustlibs: [
+        "libnative_context_sdk",
+        "libnative_handler_runtime",
+        "libnative_monitor_client",
+        "libnative_system_resources_client",
+        "libnative_net_device_config_utils_client",
+        "libnative_throwable_sdk",
+    ],
+    visibility: ["//packages/modules/Connectivity:__subpackages__"],
+    shared_libs: [],
+    target: {
+        android: {
+            rustlibs: ["libnative_binder_failure_sdk", "libbinder_rs"],
+        },
+    },
+}
+
+// Shared BpfNetMaps client facade. It owns no map: CS and NetworkStatsFactory link the same
+// client while all pinned maps and TrafficController remain in one C++ shared library.
+rust_library_rlib {
+    name: "libnative_connectivity_bpf_client",
+    crate_name: "native_connectivity_bpf_client",
+    srcs: ["src/bpf.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    min_sdk_version: "30",
+    apex_available: ["//apex_available:platform", "com.android.tethering"],
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_context_sdk",
+        "libnative_log_wtf_sdk",
+        "libnative_log_output_sdk",
+        "libnative_throwable_sdk",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: [
+        "libnative_connectivity_bpf_net_maps",
+    ],
+    visibility: ["//packages/modules/Connectivity:__subpackages__"],
+}
+
+// IDnsResolver's original systemReady listener uses its own frozen AIDL owner interface.
+cc_library_static {
+    name: "libnative_connectivity_dns_resolver_listener",
+    min_sdk_version: "30",
+    apex_available: ["//apex_available:platform", "com.android.tethering"],
+    srcs: ["NativeDnsResolverListener.cpp"],
+    static_libs: ["dnsresolver_aidl_interface-V11-ndk"],
+    shared_libs: [
+        "libbinder_ndk",
+        "liblog",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+}
+
+// The original INetd listener is a generated AIDL Binder object. Keep its long-lived callback
+// identity and failure/lifetime on the netd Binder rather than synthesizing a Rust-only event.
+cc_library_static {
+    name: "libnative_connectivity_netd_listener",
+    min_sdk_version: "30",
+    apex_available: ["//apex_available:platform", "com.android.tethering"],
+    srcs: ["NativeNetdListener.cpp"],
+    static_libs: ["netd_aidl_interface-lateststable-ndk"],
+    shared_libs: [
+        "libbinder_ndk",
+        "liblog",
+    ],
+
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+                "libnative_framework_binder_dispatch#1",
+            ],
+        },
+
+        host: {
+            shared_libs: ["libnative_framework_binder_dispatch"],
+        },
+    },
+}
+
+// The Java ConnectivityStatsLog atom 650 is emitted through Android's existing native statsd
+// transport; its two protobuf byte-array arguments are built by the original service owner.
+cc_library_static {
+    name: "libnative_connectivity_keepalive_stats",
+    apex_available: ["//apex_available:platform", "com.android.tethering"],
+    srcs: ["NativeKeepaliveStats.cpp"],
+    header_libs: ["libstatssocket_headers"],
+    shared_libs: ["libstatssocket"],
+    min_sdk_version: "30",
+}
+
+cc_library {
+    name: "libtraffic_controller",
+    defaults: ["netd_defaults"],
+    srcs: [
+        "TrafficController.cpp",
+    ],
+    header_libs: [
+        "bpf_connectivity_headers",
+    ],
+    static_libs: [
+        // TrafficController would use the constants of INetd so that add
+        // netd_aidl_interface-lateststable-ndk.
+        "netd_aidl_interface-lateststable-ndk",
+    ],
+    shared_libs: [
+        // TODO: Find a good way to remove libbase.
+        "libbase",
+        "libcutils",
+        "libnetdutils",
+        "libutils",
+        "liblog",
+    ],
+    export_include_dirs: ["include"],
+    sanitize: {
+        cfi: true,
+    },
+    apex_available: [
+        "com.android.tethering",
+    ],
+    min_sdk_version: "30",
+}
+
+// One Native replacement for BpfNetMaps.ensureInitialized's original pinned-map writes,
+// followed by the same mature TrafficController::start; no Java/JNI library is loaded.
+cc_library_shared {
+    name: "libnative_connectivity_bpf_net_maps",
+    stubs: {
+        symbol_file: "native_connectivity_bpf_net_maps.map.txt",
+        versions: ["1"],
+    },
+    defaults: ["netd_defaults"],
+    srcs: [
+        "NativeBpfNetMaps.cpp",
+        "NativeClatCoordinatorMaps.cpp",
+        "NativeDscpPolicyTracker.cpp",
+    ],
+    local_include_dirs: ["include"],
+    header_libs: ["bpf_connectivity_headers"],
+    static_libs: ["netd_aidl_interface-lateststable-ndk"],
+    shared_libs: [
+        "libtraffic_controller",
+        "libnative_bpf_map",
+        "libbase",
+        "liblog",
+        "libnetdutils",
+        "libutils",
+    ],
+    apex_available: ["com.android.tethering"],
+    min_sdk_version: "30",
+}
+
+cc_test {
+    name: "traffic_controller_unit_test",
+    test_suites: [
+        "general-tests",
+        "mts-tethering",
+    ],
+    test_config_template: ":net_native_test_config_template",
+    require_root: true,
+    local_include_dirs: ["include"],
+    header_libs: [
+        "bpf_connectivity_headers",
+    ],
+    srcs: [
+        "TrafficControllerTest.cpp",
+    ],
+    static_libs: [
+        "libbase",
+        "libgmock",
+        "liblog",
+        "libnetdutils",
+        "libtraffic_controller",
+        "libutils",
+        "libnetd_updatable",
+        "netd_aidl_interface-lateststable-ndk",
+    ],
+    compile_multilib: "both",
+    multilib: {
+        lib32: {
+            suffix: "32",
+        },
+        lib64: {
+            suffix: "64",
+        },
+    },
+}

@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original Framework FeatureFlagUtils policy, shared in the loaded Native product.
+
+rust_library_rlib {
+    name: "libnative_feature_flag_utils_client",
+    crate_name: "native_feature_flag_utils_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    shared_libs: [],
+    visibility: [
+        "//packages/apps/Settings/native:__pkg__",
+        "//frameworks/base:__subpackages__",
+    "//packages/apps/Settings:__subpackages__",],
+
+    target: {
+        host: {
+        },
+    },
+}

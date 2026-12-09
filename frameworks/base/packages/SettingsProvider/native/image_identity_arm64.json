@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "package_name": "com.android.providers.settings",
+  "selected_isa": "arm64",
+  "image_id_hex": "20bf8960069143771ec629741051973876e35830d6e4c1b9d2b568234a5e025a",
+  "install_path": "/system_ext/lib64/settingsprovider/images/libnative_settings_provider_image.so",
+  "package_code_path": "/system/priv-app/SettingsProvider",
+  "apk_install_path": "/system/priv-app/SettingsProvider/SettingsProvider.apk",
+  "launcher_runtime_path": "/system/lib64/libnative_system_server_image.so"
+}

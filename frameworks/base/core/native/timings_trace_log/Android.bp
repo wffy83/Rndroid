@@ -1,0 +1,32 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Pure SDK calls on the original Frame TimingsTraceLog, not another owner/DSO.
+rust_library_rlib {
+    name: "libnative_timings_trace_log_client",
+    crate_name: "native_timings_trace_log_client",
+    srcs: ["src/sdk_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Shared test-only spy on the baseline liblog API; no production dependency.
+rust_library_rlib {
+    name: "libnative_timings_trace_test_log_capture",
+    crate_name: "native_timings_trace_test_log_capture",
+    srcs: ["tests/log_capture.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    shared_libs: ["liblog"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

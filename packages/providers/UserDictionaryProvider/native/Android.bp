@@ -1,0 +1,118 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+python_binary_host {
+    name: "native_user_dictionary_artifact_metadata_generator",
+    main: "tools/generate_artifact_metadata.py",
+    srcs: ["tools/generate_artifact_metadata.py"],
+}
+
+genrule {
+    name: "native_user_dictionary_artifact_metadata_x86_64",
+    srcs: ["image_identity_x86_64.json",
+        "//packages/providers/UserDictionaryProvider:UserDictionaryProvider{.export-package.apk}"],
+    tools: ["aapt2", "native_user_dictionary_artifact_metadata_generator"],
+    out: ["native_user_dictionary_artifact_metadata.rs"],
+    cmd: "$(location native_user_dictionary_artifact_metadata_generator)" +
+        " --identity $(location image_identity_x86_64.json)" +
+        " --apk $(location //packages/providers/UserDictionaryProvider:UserDictionaryProvider{.export-package.apk})" +
+        " --aapt2 $(location aapt2) --out $(out)",
+}
+
+genrule {
+    name: "native_user_dictionary_artifact_metadata_arm64",
+    srcs: [
+        "image_identity_arm64.json",
+        "//packages/providers/UserDictionaryProvider:UserDictionaryProvider{.export-package.apk}",
+    ],
+    tools: [
+        "aapt2",
+        "native_user_dictionary_artifact_metadata_generator",
+    ],
+    out: ["native_user_dictionary_artifact_metadata.rs"],
+    cmd: "$(location native_user_dictionary_artifact_metadata_generator)" +
+        " --identity $(location image_identity_arm64.json)" +
+        " --apk $(location //packages/providers/UserDictionaryProvider:UserDictionaryProvider{.export-package.apk})" +
+        " --aapt2 $(location aapt2) --out $(out)",
+}
+
+// Only the original APP's subclass/schema/permission logic is in this archive.
+// Every shared owner below is represented by a stateless public SDK client.
+rust_ffi_static {
+    name: "libnative_user_dictionary_provider_image_runtime",
+    crate_name: "native_user_dictionary_provider_image_runtime",
+    srcs: ["app/src/lib.rs"],
+    edition: "2021", prefer_rlib: true,
+    rustlibs: [
+        "libnative_application_abi", "libnative_backup_manager_client",
+        "libnative_content_provider_client", "libnative_content_provider_abi",
+        "libnative_content_provider_image_abi", "libnative_content_resolver_abi",
+        "libnative_content_values_abi", "libnative_context_sdk",
+        "libnative_database_cursor_client", "libnative_handler_runtime",
+        "libnative_input_method_manager_client", "libnative_log_output_sdk",
+        "libnative_sqlite_runtime_client", "libnative_throwable_sdk", "libnative_uri_client",
+        "liblibc", "libonce_cell",
+    ],
+    compile_multilib: "64",
+    arch: { arm: { enabled: false },
+        x86: { enabled: false }, riscv64: { enabled: false } },
+    visibility: [":__pkg__"],
+}
+
+cc_library_shared {
+    name: "libnative_user_dictionary_provider_image",
+    version_script: "native_app_image_exports.map.txt",
+    srcs: ["image.cpp"],
+    defaults: [
+        "native-core-locale-cc-link-defaults",
+        "native-core-thread-cc-link-defaults",
+        "native-core-future-task-cc-link-defaults",
+        "native-core-thread-pool-cc-link-defaults",
+    ],
+    whole_static_libs: ["libnative_user_dictionary_provider_image_runtime"],
+    shared_libs: [
+        "libbase",
+        "libbinder",
+        "libbinder_ndk",
+        "libc++",
+        "libcutils",
+        "libicu",
+        "liblog",
+        "libnative_platform_string",
+        "libnative_stack_capture",
+        "libnative_thread_primitives",
+        "libprotoutil",
+        "libutils",
+        "libnative_framework_sdk",
+    ],
+    include_dirs: ["frameworks/base/core/native/activitythread/include"],
+    cpp_std: "c++17",
+    cflags: ["-Werror"],
+    ldflags: [
+        "-Wl,-z,defs",
+        "-Wl,--error-limit=0",
+        "-Wl,-u,native_user_dictionary_provider_instantiate_provider_v2",
+    ],
+    compile_multilib: "64",
+    arch: {
+        x86_64: {
+            ldflags: ["-Wl,--build-id=0xa4343369c5532fe1a3fcb35e1e4e5660680a17664facb2fb88dc8e0315133454"],
+        },
+        arm64: {
+            ldflags: ["-Wl,--build-id=0x1f555340b265f07d08974c03a930c4d516883ddcd71355dad2f799791f159155"],
+        },
+        arm: {
+            enabled: false,
+        },
+        x86: {
+            enabled: false,
+        },
+        riscv64: {
+            enabled: false,
+        },
+    },
+}

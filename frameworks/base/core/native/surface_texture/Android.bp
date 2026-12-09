@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+// Original SurfaceTexture JNI replacement carrier, folded into Frame. Queue,
+// SurfaceTexture/GL and ASurfaceTexture objects remain shared mature owners.
+cc_library_static {
+    name: "libnative_surface_texture_bridge",
+    srcs: ["cpp/SurfaceTexture.cpp"],
+    cpp_std: "c++17",
+    cflags: ["-Wall", "-Werror"],
+    shared_libs: ["libgui", "libnativedisplay", "libui", "libutils", "libcutils", "libnativewindow", "liblog", "libEGL", "libGLESv2"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

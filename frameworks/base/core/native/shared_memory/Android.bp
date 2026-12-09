@@ -1,0 +1,52 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"], }
+
+rust_library_rlib {
+    name: "libnative_shared_memory", crate_name: "native_shared_memory",
+    srcs: ["src/lib.rs"], edition: "2021", prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16",
+        "liblibc",
+        "libnative_handler_runtime",
+        "libnative_handler_runtime_owner",
+        "libnative_direct_buffer_abi",
+        "libnative_parcel_owner",
+        "libnative_binder_death",
+        "libnative_binder_failure_sdk",
+        "libnative_errno_exception_message",
+        "libnative_block_guard_abi",
+        "libnative_thread_abi",
+        "libnative_throwable_sdk",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+    ],
+    whole_static_libs: ["libnative_shared_memory_bridge"],
+    shared_libs: ["libcutils", "libnative_platform_string"],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+            rlib: {
+                dylib_std_dylibs: ["liblibc"],
+            },
+        },
+    },
+    visibility: ["//frameworks/base:__subpackages__", "//libcore:__subpackages__"],
+}
+
+cc_library_static {
+    name: "libnative_shared_memory_bridge",
+    srcs: ["//frameworks/base/core/jni:native_os_shared_memory_cpp_srcs"],
+    shared_libs: ["libcutils"],
+    cflags: ["-DNATIVE_ANDROID_RUNTIME", "-Wall", "-Wextra", "-Werror"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+cc_library_static {
+    name: "libnative_shared_memory_cts_fixture",
+    srcs: ["tests/ndk_interop.cpp"],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+    shared_libs: ["libandroid"],
+}

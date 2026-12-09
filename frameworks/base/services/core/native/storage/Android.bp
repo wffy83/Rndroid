@@ -1,0 +1,170 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// StorageManager's direct process-start bridge to the existing vold Binder authority.  It owns no
+// vold state and merely translates the owner-specific narrow C ABI used by the Rust projection.
+cc_library_static {
+    name: "libnative_storage_vold_process_bridge",
+    srcs: [
+        "src/vold_process_bridge.cpp",
+        ":installd_aidl",
+        ":storaged_aidl",
+    ],
+    export_include_dirs: ["include"],
+    aidl: {
+        export_aidl_headers: true,
+    },
+    header_libs: ["libincfs_headers"],
+    static_libs: ["libvold_binder"],
+    shared_libs: [
+        "libbase",
+        "libbinder",
+        "libbinder_ndk",
+        "libincfs",
+        "libutils",
+    ],
+}
+
+// StorageManager-owned process-storage projection.  The ActivityManager type dependency is the
+// existing process-start consumer contract; Storage retains all mutable storage facts locally.
+rust_library_rlib {
+    name: "libnative_storage_process",
+    defaults: ["keystore2_use_latest_aidl_rust"],
+    crate_name: "native_storage_process",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_binder_constructor_abi",
+
+        "native_package_permission_controller_aidl-rust",
+        "libnative_package_uid_abi",
+        "native_appops_service_aidl-rust",
+
+        "libxml_rust",
+        "android.security.maintenance-rust",
+        "libbinder_rs",
+
+        "libnative_package_manager_internal_client",
+        "libnative_activity_manager_runtime",
+
+        "libnative_user_manager_internal_client",
+
+        "libnative_monitor_client",
+        "libnative_watchdog",
+
+        "libnative_system_service",
+
+        "librustutils",
+        "libnative_package_installer",
+        "libnative_package_service",
+
+        "libnative_user_package_install_user_facts",
+        "libnative_user_storage_reset_facts",
+        "liblog_rust",
+        "libnative_file_path_client",
+    ],
+    static_libs: [
+        "libnative_selinux_stage_context",
+        "libnative_storage_vold_process_bridge",
+    ],
+    shared_libs: [
+        "libbase",
+        "libbinder",
+        "libc++",
+        "libincfs",
+        "libutils",
+        "libnative_thread_primitives",
+    ],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+            rustlibs: ["libnative_throwable_print_abi", "libandroid_binary_xml"],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_binder_death",
+                "libnative_log_output",
+                "libnative_system_properties",
+                "libandroid_binary_xml",
+                "libnative_system_config_file_commit_logger",
+                "libnative_atomic_file",
+                "libnative_binder_process",
+                "libnative_system_resources_client",
+                "libnative_handler_runtime",
+                "libnative_log_wtf",
+                "libnative_remote_callback_list",
+                "libnative_storage_listener_client",
+                "libnative_property_invalidated_cache_client",
+            ],
+        },
+    },
+}
+
+// Storage-owned, PI-specific live install-volume capability. It retains Storage's authority
+// while consuming existing AppOps, Permission, SettingsProvider, Package, User and Installer.
+// Storage-owned implementation of Rollback's atomic credential projection. This adapter keeps
+// the consumer dependency out of the Storage authority crate and retains only the unique
+// production composition's existing Handler/death-linked IVold handle.
+rust_library_rlib {
+    name: "libnative_storage_rollback_credential",
+    crate_name: "native_storage_rollback_credential",
+    srcs: ["src/rollback_credential.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_rollback_manager",
+        "libnative_storage_process",
+    ],
+}
+
+rust_test {
+    name: "native_storage_app_data_device_tests",
+    defaults: ["keystore2_use_latest_aidl_rust"],
+    crate_name: "native_storage_app_data_device_tests",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+    rustlibs: [
+        "libnative_binder_death",
+        "libnative_log_output",
+        "native_package_permission_controller_aidl-rust",
+        "native_appops_service_aidl-rust",
+        "libandroid_binary_xml",
+        "libnative_system_config_file_commit_logger",
+        "libnative_atomic_file",
+        "libxml_rust",
+        "android.security.maintenance-rust",
+        "libbinder_rs",
+        "libnative_activity_manager_runtime",
+        "libnative_watchdog",
+        "libnative_handler_runtime",
+        "libnative_remote_callback_list",
+        "libnative_storage_listener_client",
+        "librustutils",
+        "libnative_package_installer",
+        "libnative_package_service",
+        "libnative_user_package_install_user_facts",
+        "libnative_user_storage_reset_facts",
+        "liblog_rust",
+    ],
+    static_libs: [
+        "libnative_selinux_stage_context",
+        "libnative_storage_vold_process_bridge",
+    ],
+    shared_libs: [
+        "libbase",
+        "libbinder",
+        "libc++",
+        "libincfs",
+        "libutils",
+    ],
+}

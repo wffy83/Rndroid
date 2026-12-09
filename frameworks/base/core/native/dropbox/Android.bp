@@ -1,0 +1,46 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Stateless local Stub.asInterface bridge; generated Binder identity is shared with the owner.
+cc_library_static {
+    name: "libnative_dropbox_manager_client_bridge",
+    srcs: ["src/client_bridge.cpp"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    static_libs: ["libnative_dropbox_manager_interface"],
+    shared_libs: [
+        "libbinder_ndk",
+        "libbinder",
+        "libutils",
+    ],
+}
+
+
+// DropBoxManager's concrete ENTRY_ADDED payload. No service state or generic extras container.
+rust_library_rlib {
+    name: "libnative_dropbox_broadcast_payload",
+    crate_name: "native_dropbox_broadcast_payload",
+    srcs: ["src/broadcast.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_bundle_merger",
+        "libnative_log_output",
+    ],
+    shared_libs: [
+        "libbinder_ndk",
+        "liblog",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}

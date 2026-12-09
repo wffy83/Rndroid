@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// com.android.internal.view.WindowManagerPolicyThread's process-global static
+// fields live in one DSO, including when future clients are in other images.
+
+// Narrow client of that one original static owner. It never starts a thread.

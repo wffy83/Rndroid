@@ -1,0 +1,6 @@
+{
+    global:
+        native_blocked_number_provider_instantiate_provider_v2;
+    local:
+        *;
+};

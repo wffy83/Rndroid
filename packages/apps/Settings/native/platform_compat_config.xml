@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+     SPDX-License-Identifier: Apache-2.0 -->
+<!--
+    Native data declaration corresponding to src/com/android/settings/ChangeIds.java.
+    The existing process-compat-config tool owns validation, merging and device output.
+-->
+<config>
+    <compat-change description="Intents with action {@code android.settings.MANAGE_APP_OVERLAY_PERMISSION} and data URI scheme {@code package} don't go to the app-specific screen for managing the permission anymore. Instead, they redirect to this screen for managing all the apps that have requested such permission." id="135920175" loggingOnly="true" name="CHANGE_RESTRICT_SAW_INTENT">
+        <meta-data definedIn="com.android.settings.ChangeIds" sourcePosition="packages/apps/Settings/src/com/android/settings/ChangeIds.java:32" />
+    </compat-change>
+</config>

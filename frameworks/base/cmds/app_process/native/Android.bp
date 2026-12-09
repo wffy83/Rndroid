@@ -1,0 +1,88 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_cmds_app_process_license"],
+}
+
+// Framework app_process host loaded by the specialized Zygote child without exec.
+// The rlib remains an internal build surface, not a package-specific executable runtime.
+// Every product app still owns its independently loadable,
+// Package-identified V2 component image; this runtime is not an app-facing ABI or a universal
+// component implementation.
+rust_defaults {
+    name: "native_app_process_runtime_defaults",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+
+    ],
+    shared_libs: [],
+
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_log_output",
+                "libnative_binder_process",
+                "libnative_runtimeinit_application_state",
+                "libnative_strictmode_runtime",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_app_process_runtime",
+    crate_name: "native_app_process_runtime",
+    defaults: ["native_app_process_runtime_defaults"],
+}
+
+// Framework process host, distinct from every Package-selected component image. The current
+// product's Native application artifact is x86_64; other ISA hosts follow their real consumers.
+rust_ffi_shared {
+    name: "libnative_app_process_image",
+    crate_name: "native_app_process_image",
+    defaults: ["native_app_process_runtime_defaults"],
+    prefer_rlib: false,
+    compile_multilib: "64",
+    static_libs: [
+
+        "libnative_strictmode_binder_bridge",
+    ],
+    shared_libs: [
+
+        "libbinder",
+        "libc++",
+        "libcutils",
+        "libdl",
+        "liblog",
+        "libprocessgroup",
+        "libunwindstack",
+        "libutils",
+    ],
+
+    target: {
+        android: {
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            shared_libs: [
+                "libnative_handler_runtime_owner_host",
+                "libnative_binder_process_bridge_host",
+            ],
+        },
+    },
+}
+
+cc_library_headers {
+    name: "libnative_app_process_headers",
+    export_include_dirs: ["include"],
+}

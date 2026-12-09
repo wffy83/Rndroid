@@ -1,0 +1,398 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+soong_config_module_type_import {
+    from: "libcore/native/artifact/Android.bp",
+    module_types: ["native_core_owner_cc_defaults"],
+}
+
+native_core_owner_cc_defaults {
+    name: "native-core-property-init-cc-link-defaults",
+    defaults_visibility: ["//frameworks/base/cmds/native_process_launcher:__pkg__"],
+    target: { host: { shared_libs: ["libnative_system_property_init"] } },
+    soong_config_variables: {
+        enabled: {
+            conditions_default: {
+                target: { android: { shared_libs: ["libnative_system_property_init"] } },
+            },
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_system_time_client",
+    crate_name: "native_system_time_client",
+    srcs: ["src/time_client.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    shared_libs: [],
+    // Original AQS ConditionObject.awaitNanos deadline and remaining-time accounting.
+    // Original NetworkPolicyLogger event timestamps use the same System clock owner.
+    // This stateless Android SDK calls that original CoreOj/Host provider.
+    // Visibility belongs to the public System APIs, not individual APP users.
+    visibility: ["//visibility:public"],
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_system_time_host",
+            ],
+        },
+    },
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art", "com.android.art.debug",
+    ],
+    min_sdk_version: "34",
+}
+
+rust_ffi_shared {
+    name: "libnative_system_input",
+    defaults: ["native-core-old-class-provider-defaults"],
+    crate_name: "native_system_input",
+    srcs: ["src/input.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    rustlibs: ["libnative_buffered_input_stream_abi"],
+    shared_libs: [],
+    visibility: [":__pkg__", "//frameworks/base/core/native/framework:__pkg__"],
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_buffered_input_stream_host",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_system_property_object_abi",
+    crate_name: "native_system_property_object_abi",
+    srcs: ["src/properties_abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: ["libnative_properties_abi"],
+    visibility: [
+        "//libcore/ojluni/native:__subpackages__",
+        "//external/icu/android_icu4j/src/main/rust/icu_config:__pkg__",
+        "//packages/modules/Connectivity/framework-t/native/network_stats:__pkg__",
+        "//libcore/dalvik/native/app_specialization_hooks:__pkg__",
+        "//frameworks/base:__subpackages__",
+        "//libcore:__subpackages__",
+    ],
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art", "com.android.art.debug",
+    ],
+    min_sdk_version: "34",
+}
+
+rust_library_rlib {
+    name: "libnative_system_property_object",
+    crate_name: "native_system_property_object",
+    srcs: ["src/properties.rs"],
+    edition: "2021",
+    host_supported: false,
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_properties_abi",
+        "libnative_system_property_object_abi",
+    ],
+    shared_libs: [
+        "libnative_system_property_ops",
+        "libnative_platform_string",
+    ],
+    visibility: [
+        "//libcore:__subpackages__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art", "com.android.art.debug",
+    ],
+    target: {
+        android: {
+            prefer_rlib: false,
+            rustlibs: ["libnative_system_sdk"],
+        },
+    },
+}
+
+// Pure public System APIs; property publication and the captured String stay in core-oj.
+rust_library_rlib {
+    name: "libnative_system_sdk",
+    crate_name: "native_system_sdk",
+    srcs: ["src/sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16","libnative_throwable_print_abi"],
+    target: { android: { shared_libs: ["liblog", "libnative_platform_string"], }, },
+    compile_multilib: "both",
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art", "com.android.art.debug",
+        "com.android.tethering",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+rust_library_rlib {
+    name: "libnative_system_property_init_abi",
+    crate_name: "native_system_property_init_abi",
+    srcs: ["src/property_init_abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    visibility: [
+        "//libcore:__subpackages__",
+        "//frameworks/base:__subpackages__",
+    ],
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art",
+    ],
+    min_sdk_version: "34",
+}
+
+// Original System's specialProperties -> parsePropertyAssignments initialization operation.
+// No property state or startup-directory cache is copied into a caller.
+rust_ffi_shared {
+    name: "libnative_system_property_init",
+    defaults: ["native-core-locale-rust-link-defaults", "native-core-old-class-provider-defaults"],
+    crate_name: "native_system_property_init",
+    srcs: ["src/property_init.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_properties_abi",
+        "libnative_system_property_init_abi",
+        "libnative_android_hardcoded_system_properties",
+        "libnative_system_property_object_abi",
+    ],
+    shared_libs: [
+        "libnative_system_property_ops",
+        "libnative_platform_string",
+        "libnative_libcore_io",
+        "libnative_libcore_icu_metadata",
+        "libnative_thread_primitives",
+    ],
+    // Match the existing initialization ABI's Core/Framework owner boundary.
+    visibility: [
+        "//libcore:__subpackages__",
+        "//frameworks/base:__subpackages__",
+    ],
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_properties_host",
+                "libnative_system_property_object_host",
+            ],
+        },
+    },
+}
+
+// Stateless System.getenv caller; the original Os/Linux owner performs the live lookup.
+rust_library_rlib {
+    target: {
+        android: {
+            prefer_rlib: false,
+        },
+    },
+    name: "libnative_system_environment",
+    crate_name: "native_system_environment",
+    srcs: ["src/environment.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    shared_libs: ["libnative_libcore_io"],
+    visibility: [
+        ":__pkg__",
+        "//external/icu/android_icu4j/src/main/rust:__subpackages__",
+        "//frameworks/base:__subpackages__",
+    ],
+}
+
+cc_library_headers {
+    name: "libnative_system_output_headers",
+    export_include_dirs: ["include"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_system_output_abi",
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.configinfrastructure",
+        "com.android.tethering",
+        "com.android.art", "com.android.art.debug",
+        "com.android.i18n",
+    ],
+    crate_name: "native_system_output_abi",
+    srcs: ["src/output_abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: ["libnative_print_stream_dispatch_abi"],
+    // ICUBinary catches its original IOException through the shared System.err receiver.
+    visibility: [
+        "//visibility:public",
+    ],
+}
+
+rust_library_rlib {
+    target: {
+        android: {
+            prefer_rlib: false,
+        },
+    },
+    name: "libnative_system_output",
+    crate_name: "native_system_output",
+    srcs: ["src/output.rs"],
+    edition: "2021",
+    host_supported: false,
+    prefer_rlib: true,
+    // Field publication and concrete-stream dispatch do not construct streams. In particular,
+    // they must not pull PrintStream -> Thread back into ThreadGroup's System.err reader.
+    rustlibs: [
+        "libnative_system_output_abi",
+    ],
+    visibility: [
+        "//libcore:__subpackages__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+    min_sdk_version: "34",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.art", "com.android.art.debug",
+    ],
+    shared_libs: [],
+}
+
+// Host/reference keep the original startup entry. Native Android compiles this
+// same source inside Framework, alongside the canonical stream constructors.
+rust_ffi_shared {
+    name: "libnative_system_output_init",
+    defaults: ["native-core-old-class-provider-defaults"],
+    crate_name: "native_system_output_init",
+    srcs: ["src/output_init.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_system_output_abi",
+        "libnative_print_stream_abi",
+        "libnative_print_stream_dispatch_abi",
+        "libnative_buffered_output_stream_abi",
+        "libnative_file_output_stream_abi",
+        "libnative_file_descriptor_abi",
+        "libnative_file_input_stream_abi",
+        "libnative_buffered_input_stream_abi",
+    ],
+    shared_libs: [
+        "libnative_system_input",
+        "libnative_print_stream",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_system_output_host",
+                "libnative_buffered_output_stream_host",
+                "libnative_file_output_stream_host",
+                "libnative_file_descriptor_host",
+                "libnative_file_input_stream_host",
+                "libnative_buffered_input_stream_host",
+            ],
+        },
+    },
+}
+
+// The original Host-only provider; no device class DSO is emitted.
+rust_ffi_shared {
+    name: "libnative_system_property_object_host",
+    crate_name: "native_system_property_object",
+    srcs: ["src/properties.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_properties_abi",
+        "libnative_system_property_object_abi",
+    ],
+    shared_libs: [
+        "libnative_properties_host",
+        "libnative_system_property_ops",
+        "libnative_platform_string",
+    ],
+    visibility: [
+        "//visibility:public",
+    ],
+    device_supported: false,
+}
+
+// The original Host-only provider; no device class DSO is emitted.
+rust_ffi_shared {
+    name: "libnative_system_time_host",
+    crate_name: "native_system_time",
+    srcs: ["src/time.rs"],
+    edition: "2021",
+    host_supported: true,
+    compile_multilib: "both",
+    prefer_rlib: true,
+    rustlibs: ["liblibc"],
+    visibility: [
+        "//visibility:public",
+    ],
+    device_supported: false,
+    shared_libs: [],
+}
+
+// The original Host-only provider; no device class DSO is emitted.
+rust_ffi_shared {
+    name: "libnative_system_output_host",
+    crate_name: "native_system_output",
+    srcs: ["src/output.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    // Field publication and concrete-stream dispatch do not construct streams. In particular,
+    // they must not pull PrintStream -> Thread back into ThreadGroup's System.err reader.
+    rustlibs: ["libnative_system_output_abi"],
+    visibility: [
+        "//visibility:public",
+    ],
+    device_supported: false,
+    shared_libs: [],
+}

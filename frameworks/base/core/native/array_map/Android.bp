@@ -1,0 +1,82 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Leaf declarations for this container's Native data loans and key callbacks.
+// Core providers may depend on these types without a Framework runtime edge.
+rust_library_rlib {
+    name: "libnative_array_map_data_abi",
+    crate_name: "native_array_map_data_abi",
+    srcs: ["src/data_abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    compile_multilib: "both",
+    min_sdk_version: "34",
+    apex_available: ["//apex_available:platform", "//apex_available:anyapex"],
+    rustlibs: ["libnative_application_abi"],
+    visibility: ["//visibility:public"],
+}
+
+// Original Framework ArrayMap. No DSO, C boundary or central state is added.
+rust_library_rlib {
+    name: "libnative_array_map",
+    crate_name: "native_array_map",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Original ArrayMap class's public constructor, folded only into Framework.
+rust_library_rlib {
+    name: "libnative_array_map_sdk_owner",
+    crate_name: "native_array_map_sdk_owner",
+    srcs: ["src/typed_owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_array_map_sdk",
+        "libnative_array_map_data_abi",
+        "libnative_java_lang_string_sdk",
+        "libnative_internal_util_primitives",
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libnative_map_collections",
+        "libnative_util_config",
+        "libnative_log_output",
+        "libnative_throwable_print_abi",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Pure public SDK. No ArrayMap algorithm/instance is statically copied to APPs.
+rust_library_rlib {
+    name: "libnative_array_map_sdk",
+    crate_name: "native_array_map_sdk",
+    srcs: ["src/typed_sdk.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_array_map_data_abi",
+        "libnative_java_lang_string_sdk",
+        "libnative_integer_client",
+        "libnative_long_sdk",
+        "libnative_throwable_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

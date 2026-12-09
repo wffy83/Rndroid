@@ -1,0 +1,46 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// CompatibilityInfo's process override is shared, including across Framework consumer DSOs.
+rust_library_rlib {
+    name: "libnative_compatibility_info",
+    crate_name: "native_compatibility_info",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: ["libnative_display_metrics_value"],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_default_compatibility_info_client",
+    crate_name: "native_default_compatibility_info_client",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_handler_runtime",
+        "libnative_configuration",
+        "libnative_display_metrics_value",
+        "libnative_compatibility_info",
+        "libnative_float_client",
+    ],
+    shared_libs: [],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_compatibility_info"],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Same original CompatibilityInfo.Translator used by actual Frame Root callers.
+// Do not make the APP-facing default/value client import window/Insets owners.

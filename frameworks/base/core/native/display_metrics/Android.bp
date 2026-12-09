@@ -1,0 +1,59 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+cc_library_static {
+    name: "libnative_display_metrics_property",
+    host_supported: true,
+    srcs: ["property.cpp"],
+    shared_libs: [
+        "libbase",
+        "libc++",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_display_metrics",
+    host_supported: true,
+    crate_name: "native_display_metrics",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_font_scale_converter",
+        "libnative_application_abi",
+        "libnative_display_metrics_value",
+        "libnative_display_metrics_object_client",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Original DisplayMetrics class values/state, linked only into the Framework artifact.
+rust_library_rlib {
+    name: "libnative_display_metrics_value",
+    host_supported: true,
+    crate_name: "native_display_metrics_value",
+    srcs: ["src/value.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: ["libnative_application_abi", "libnative_float_client"],
+    static_libs: ["libnative_display_metrics_property"],
+    shared_libs: ["libbase", "libc++"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+rust_library_rlib {
+    name: "libnative_display_metrics_object_client",
+    host_supported: true,
+    crate_name: "native_display_metrics_object_client",
+    srcs: ["src/object_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_application_abi"],
+    visibility: ["//visibility:public"],
+}

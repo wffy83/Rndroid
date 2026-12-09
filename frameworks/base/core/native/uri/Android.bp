@@ -1,0 +1,83 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_uri",
+    crate_name: "native_uri",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_file_system_client",
+        "libnative_uri_encode",
+        "libnative_uri_abi",
+        "libnative_bundle_object_abi",
+        "libnative_character_client",
+        "libnative_integer_client",
+        "libnative_log_output",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+        "libbinder_rs",
+        "libnative_binder_death",
+
+        "libnative_string_factory_sdk",
+        "libnative_application_abi",
+    ],
+    shared_libs: ["libandroidicu"],
+
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//packages/modules/ConfigInfrastructure:__subpackages__",
+    ],
+}
+
+// Leaf reference declarations: Resolver/Application ABI may depend on this
+// without importing either Handler or Application/Context in the reverse direction.
+rust_library_rlib {
+    name: "libnative_uri_abi",
+    crate_name: "native_uri_abi",
+    srcs: ["src/abi.rs"],
+    rustlibs: ["libnative_bundle_object_abi", "libnative_binder_constructor_abi"],
+    edition: "2021",
+    prefer_rlib: false,
+    visibility: ["//visibility:public"],
+}
+
+// APP capability calls only; URI parts, Builder and Matcher trees remain in Frame.
+rust_library_rlib {
+    name: "libnative_uri_client",
+    crate_name: "native_uri_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_uri_abi",
+        "libnative_handler_runtime",
+        "libnative_bundle_object_abi",
+        "libnative_bundle_object_client",
+        "libnative_locale_client",
+        "libnative_string_case_client",
+        "libnative_application_abi",
+    ],
+    visibility: ["//visibility:public"],
+}
+
+// Uri.encode is stateless. URI serialization must not import File/ICU decoding dependencies.
+rust_library_rlib {
+    name: "libnative_uri_encode",
+    crate_name: "native_uri_encode",
+    srcs: ["src/encode.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+
+    visibility: [
+        "//frameworks/base:__subpackages__",
+        "//packages/modules/ConfigInfrastructure:__subpackages__",
+    ],
+}

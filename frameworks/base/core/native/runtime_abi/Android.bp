@@ -1,0 +1,63 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_defaults {
+    name: "native_runtime_abi_defaults",
+    edition: "2021",
+    prefer_rlib: true,
+    // Keep the default Android Rust/Clippy lint policy used by the adjacent D01 owners.
+    rustlibs: ["libonce_cell"],
+    target: {
+        android: {
+            rustlibs: ["librustutils"],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_runtime_abi",
+    prefer_rlib: false,
+    crate_name: "native_runtime_abi",
+    defaults: ["native_runtime_abi_defaults"],
+    host_supported: true,
+    target: {
+        android: {
+            srcs: ["src/client.rs"],
+            shared_libs: [],
+        },
+        host: {
+            srcs: ["src/owner.rs"],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// One process Build initialization shared by Framework, system_server and loaded APP images.
+
+rust_ffi_shared {
+    name: "libnative_build_runtime_owner_host",
+    crate_name: "native_build_runtime_owner",
+    defaults: ["native_runtime_abi_defaults"],
+    srcs: ["src/owner.rs"],
+    static_libs: ["libnative_build_property_bridge"],
+    shared_libs: [
+        "libbase",
+        "libc++",
+    ],
+
+    device_supported: false,
+}
+
+cc_library_static {
+    name: "libnative_build_property_bridge",
+    srcs: ["build_property_bridge.cpp"],
+    shared_libs: ["libbase"],
+}
+
+// Consumer-specific local view over the same immutable Build snapshot. Keeping this adapter out
+// of the core crate avoids making the shared Build owner depend on ActivityManager.

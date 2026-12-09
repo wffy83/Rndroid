@@ -1,0 +1,74 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// AttributionSource.sDefaultToken belongs to the process, not each Framework consumer DSO.
+// Same original State's immutable object/Parcelable fields only. No process-wide
+// token, Build snapshot, permission policy or default state is folded into a reader.
+rust_library_rlib {
+    name: "libnative_attribution_source_state",
+    crate_name: "native_attribution_source_state",
+    srcs: ["src/state.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libbinder_rs", "framework-permission-aidl-rust"],
+    visibility: ["//visibility:public"],
+}
+
+rust_library_rlib {
+    name: "libnative_attribution_source",
+    crate_name: "native_attribution_source",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libonce_cell",
+        "libnative_attribution_source_state",
+        "libnative_binder_death",
+        "libnative_build_time_owner",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: ["libbinder_ndk"],
+
+    visibility: ["//visibility:public"],
+}
+
+rust_library_rlib {
+    name: "libnative_attribution_source_client",
+    defaults: ["native-core-shared-libc-rust-representation-defaults"],
+    crate_name: "native_attribution_source_client",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_attribution_source",
+        "libbinder_rs",
+        "framework-permission-aidl-rust",
+        "libnative_context_abi",
+        "libnative_activity_thread_package_manager",
+        "libnative_binder_failure_sdk",
+        "libnative_binder_death",
+        "libnative_handler_runtime",
+        "libnative_package_uid_abi",
+        "libnative_process_uid",
+        "libnative_binder_process",
+        "libnative_throwable_sdk",
+        "libnative_throwable_print_abi",
+        "liblibc",
+    ],
+    shared_libs: [],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_attribution_source"],
+        },
+    },
+
+    visibility: ["//visibility:public"],
+}

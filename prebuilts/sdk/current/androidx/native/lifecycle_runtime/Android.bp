@@ -1,0 +1,53 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["prebuilts_sdk_license"], }
+
+// AndroidX LifecycleRegistry from the matching AOSP lifecycle-runtime sources.jar.
+// APK-local owners use the same engine; the old five-C adapter remains delegated.
+rust_library_rlib {
+    name: "libnative_androidx_lifecycle_abi",
+    crate_name: "native_androidx_lifecycle_abi",
+    srcs: ["src/abi.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+}
+rust_ffi_shared {
+    name: "libnative_androidx_lifecycle_runtime",
+    crate_name: "native_androidx_lifecycle_runtime",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: ["libnative_androidx_lifecycle_abi", "libnative_handler_runtime",
+        "libnative_androidx_lifecycle_engine"],
+}
+// Original Lifecycle AAR's one APK-local Registry implementation.
+rust_library_rlib {
+    name: "libnative_androidx_lifecycle_engine",
+    crate_name: "native_androidx_lifecycle_engine",
+    srcs: ["src/engine.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_androidx_lifecycle_abi",
+        "libnative_androidx_arch_core",
+        "libnative_hash_map_sdk",
+        "libnative_array_list_client",
+        "libnative_view_client",
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_throwable_sdk",
+    ],
+    visibility: ["//visibility:public"],
+}
+rust_library_rlib {
+    name: "libnative_androidx_lifecycle_client",
+    crate_name: "native_androidx_lifecycle_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_androidx_lifecycle_abi", "libnative_handler_runtime"],
+    shared_libs: ["libnative_androidx_lifecycle_runtime"],
+}

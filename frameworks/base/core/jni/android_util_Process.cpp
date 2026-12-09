@@ -1,0 +1,1468 @@
+/* //device/libs/android_runtime/android_util_Process.cpp
+**
+** Copyright 2006, The Android Open Source Project
+**
+** Licensed under the Apache License, Version 2.0 (the "License");
+** you may not use this file except in compliance with the License.
+** You may obtain a copy of the License at
+**
+**     http://www.apache.org/licenses/LICENSE-2.0
+**
+** Unless required by applicable law or agreed to in writing, software
+** distributed under the License is distributed on an "AS IS" BASIS,
+** WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+** See the License for the specific language governing permissions and
+** limitations under the License.
+*/
+// Modified for the Native Android port.
+
+#ifdef NATIVE_ANDROID_RUNTIME
+#define LOG_TAG "Process"
+#define _GNU_SOURCE 1
+#include "android_util_Process_proc.h"
+#include <android_runtime/native_exit.h>
+#include <android-base/stringprintf.h>
+#include <android-base/unique_fd.h>
+#include <log/log.h>
+#include <processgroup/processgroup.h>
+#include <processgroup/sched_policy.h>
+#include <utils/Errors.h>
+#include <utils/String8.h>
+#include <utils/threads.h>
+#include <array>
+#include <cerrno>
+#include <cinttypes>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <dirent.h>
+#include <fcntl.h>
+#include <grp.h>
+#include <memory>
+#include <pwd.h>
+#include <sched.h>
+#include <signal.h>
+#include <sys/pidfd.h>
+#include <sys/resource.h>
+#include <sys/stat.h>
+#include <sys/sysinfo.h>
+#include <time.h>
+#include <unistd.h>
+#include <vector>
+using namespace android;
+using Report = void (*)(void*, const char*, const char*);
+
+// All 36 registered native operations keep their original C++/kernel owner.
+// JNI registration, VM strings/arrays and the unregistered, effect-free
+// setApplicationObject's Java Binder projection retire. GUARD_THREAD_PRIORITY=0
+// is the original build setting; no Java or Native TLS guard is manufactured.
+// Holding table:
+// - UTF-16/string/output spans / synchronous borrow / original data / return.
+// - report/receive context / synchronous borrow / caller result / return.
+// - cpuset FILE + getline buffer / owned / original policy read / fclose + free.
+// - getPids DIR / owned / original numeric scan / closedir, including OOM.
+// - memory vectors + ProcMemInfo / owned / original libmeminfo query / return.
+// - pidfd / transferred owned / process-death wait / caller close, never cached.
+// No Binder identity changes, worker, registration, process cache or VM peer.
+static void reportError(int error, int tid, bool priority, void* context, Report report) {
+    const char* type = "java.lang.RuntimeException";
+    const char* format = "Unknown error";
+    switch (error) {
+        case EACCES:
+            type = "java.lang.SecurityException";
+            format = priority ? "No permission to set the priority of %d"
+                              : "No permission to set the group of %d";
+            break;
+        case EINVAL: type = "java.lang.IllegalArgumentException"; format = "Invalid argument: %d"; break;
+        case ESRCH: type = "java.lang.IllegalArgumentException"; format = "Given thread %d does not exist"; break;
+        case EPERM: type = "java.lang.SecurityException"; format = "No permission to modify given thread %d"; break;
+    }
+    char message[96];
+    snprintf(message, sizeof(message), format, tid);
+    report(context, type, message);
+}
+static bool verifyGroup(int group, void* context, Report report) {
+    if (group >= SP_DEFAULT && group < SP_CNT) return true;
+    reportError(EINVAL, group, false, context, report);
+    return false;
+}
+// ABI-INTEROP: android_os_Process_getUidForName, android_os_Process_getGidForName
+extern "C" int32_t native_process_id_for_name_impl(const uint16_t* name, size_t length, bool gid) {
+    String8 name8(reinterpret_cast<const char16_t*>(name), length);
+    const size_t count = name8.size();
+    if (count == 0) return -1;
+    const char* text = name8.string();
+    for (size_t i = 0; i < count; ++i) {
+        if (text[i] < '0' || text[i] > '9') {
+            if (gid) { const group* value = getgrnam(text); return value ? value->gr_gid : -1; }
+            const passwd* value = getpwnam(text); return value ? value->pw_uid : -1;
+        }
+    }
+    return atoi(text);
+}
+// ABI-INTEROP: android_os_Process_setThreadGroup, android_os_Process_setThreadGroupAndCpuset
+extern "C" void native_process_set_thread_group_impl(int32_t tid, int32_t group, bool cpuset,
+        void* context, Report report) {
+    if (!verifyGroup(group, context, report)) return;
+    const auto policy = static_cast<SchedPolicy>(group);
+    const int result = SetTaskProfiles(tid, {cpuset ? get_cpuset_policy_profile_name(policy)
+                                                 : get_sched_policy_profile_name(policy)}, true) ? 0 : -1;
+    if (result != NO_ERROR) reportError(-result, tid, false, context, report);
+}
+// ABI-INTEROP: android_os_Process_setProcessGroup
+extern "C" void native_process_set_process_group_impl(int32_t pid, int32_t group,
+        void* context, Report report) {
+    if (!verifyGroup(group, context, report)) return;
+    if (group == SP_FOREGROUND) { reportError(EINVAL, pid, false, context, report); return; }
+    if (group < 0) group = SP_FOREGROUND;
+    // kDebugPolicy=false in the original build, so its dead diagnostic scan retires.
+    if (!SetProcessProfilesCached(0, pid, {get_cpuset_policy_profile_name(static_cast<SchedPolicy>(group))}))
+        reportError(errno ? errno : EPERM, pid, false, context, report);
+}
+// ABI-INTEROP: android_os_Process_getProcessGroup
+extern "C" int32_t native_process_get_process_group_impl(int32_t pid, void* context, Report report) {
+    SchedPolicy policy;
+    if (get_sched_policy(pid, &policy) != 0) {
+        reportError(errno, pid, false, context, report);
+        return 0; // The scalar is unobservable on the original throwing path.
+    }
+    return policy;
+}
+// ABI-INTEROP: android_os_Process_setProcessFrozen
+extern "C" void native_process_set_process_frozen_impl(int32_t pid, int32_t uid, bool freeze,
+        void* context, Report report) {
+    const bool success = freeze ? SetProcessProfiles(uid, pid, {"Frozen"})
+                                : SetProcessProfiles(uid, pid, {"Unfrozen"});
+    if (!success) reportError(EINVAL, pid, false, context, report);
+}
+// ABI-INTEROP: android_os_Process_createProcessGroup
+extern "C" int32_t native_process_create_process_group_impl(int32_t uid, int32_t pid) {
+    return createProcessGroup(uid, pid);
+}
+// ABI-INTEROP: android_os_Process_freezeCgroupUID
+extern "C" bool native_process_freeze_cgroup_uid_impl(int32_t uid, bool freeze) {
+    return freeze ? SetUserProfiles(uid, {"Frozen"}) : SetUserProfiles(uid, {"Unfrozen"});
+}
+/** Sample CPUset list format:
+ *  0-3,4,6-8
+ */
+static void parse_cpuset_cpus(char *cpus, cpu_set_t *cpu_set) {
+    unsigned int start, end, matched, i;
+    char *cpu_range = strtok(cpus, ",");
+    while (cpu_range != NULL) {
+        start = end = 0;
+        matched = sscanf(cpu_range, "%u-%u", &start, &end);
+        cpu_range = strtok(NULL, ",");
+        if (start >= CPU_SETSIZE) {
+            ALOGE("parse_cpuset_cpus: ignoring CPU number larger than %d.", CPU_SETSIZE);
+            continue;
+        } else if (end >= CPU_SETSIZE) {
+            ALOGE("parse_cpuset_cpus: ignoring CPU numbers larger than %d.", CPU_SETSIZE);
+            end = CPU_SETSIZE - 1;
+        }
+        if (matched == 1) {
+            CPU_SET(start, cpu_set);
+        } else if (matched == 2) {
+            for (i = start; i <= end; i++) {
+                CPU_SET(i, cpu_set);
+            }
+        } else {
+            ALOGE("Failed to match cpus");
+        }
+    }
+    return;
+}
+
+/**
+ * Stores the CPUs assigned to the cpuset corresponding to the
+ * SchedPolicy in the passed in cpu_set.
+ */
+static void get_cpuset_cores_for_policy(SchedPolicy policy, cpu_set_t *cpu_set)
+{
+    FILE *file;
+    std::string filename;
+
+    CPU_ZERO(cpu_set);
+
+    switch (policy) {
+        case SP_BACKGROUND:
+            if (!CgroupGetAttributePath("LowCapacityCPUs", &filename)) {
+                return;
+            }
+            break;
+        case SP_FOREGROUND:
+        case SP_AUDIO_APP:
+        case SP_AUDIO_SYS:
+        case SP_RT_APP:
+            if (!CgroupGetAttributePath("HighCapacityCPUs", &filename)) {
+                return;
+            }
+            break;
+        case SP_TOP_APP:
+            if (!CgroupGetAttributePath("MaxCapacityCPUs", &filename)) {
+                return;
+            }
+            break;
+        default:
+            return;
+    }
+
+    file = fopen(filename.c_str(), "re");
+    if (file != NULL) {
+        // Parse cpus string
+        char *line = NULL;
+        size_t len = 0;
+        ssize_t num_read = getline(&line, &len, file);
+        fclose (file);
+        if (num_read > 0) {
+            parse_cpuset_cpus(line, cpu_set);
+        } else {
+            ALOGE("Failed to read %s", filename.c_str());
+        }
+        free(line);
+    }
+    return;
+}
+
+
+/**
+ * Determine CPU cores exclusively assigned to the
+ * cpuset corresponding to the SchedPolicy and store
+ * them in the passed in cpu_set_t
+ */
+void get_exclusive_cpuset_cores(SchedPolicy policy, cpu_set_t *cpu_set) {
+    if (cpusets_enabled()) {
+        int i;
+        cpu_set_t tmp_set;
+        get_cpuset_cores_for_policy(policy, cpu_set);
+        for (i = 0; i < SP_CNT; i++) {
+            if ((SchedPolicy) i == policy) continue;
+            get_cpuset_cores_for_policy((SchedPolicy)i, &tmp_set);
+            // First get cores exclusive to one set or the other
+            CPU_XOR(&tmp_set, cpu_set, &tmp_set);
+            // Then get the ones only in cpu_set
+            CPU_AND(cpu_set, cpu_set, &tmp_set);
+        }
+    } else {
+        CPU_ZERO(cpu_set);
+    }
+    return;
+}
+
+// ABI-INTEROP: android_os_Process_getExclusiveCores
+extern "C" void native_process_get_exclusive_cores_impl(void* context, Report report,
+        void (*receive)(void*, const int32_t*, size_t)) {
+    SchedPolicy policy;
+    const int pid = getpid();
+    if (get_sched_policy(pid, &policy) != 0) { reportError(errno, pid, false, context, report); return; }
+    cpu_set_t cpu_set;
+    get_exclusive_cpuset_cores(policy, &cpu_set);
+    std::array<int32_t, CPU_SETSIZE> cpus;
+    size_t count = 0;
+    for (int i = 0; i < CPU_SETSIZE; ++i) if (CPU_ISSET(i, &cpu_set)) cpus[count++] = i;
+    receive(context, cpus.data(), count);
+}
+// ABI-INTEROP: android_os_Process_getThreadScheduler
+extern "C" int32_t native_process_get_thread_scheduler_impl(int32_t tid, void* context, Report report) {
+    errno = 0;
+    const int policy = sched_getscheduler(tid);
+    if (errno != 0) reportError(errno, tid, true, context, report);
+    return policy;
+}
+// ABI-INTEROP: android_os_Process_setThreadScheduler
+extern "C" void native_process_set_thread_scheduler_impl(int32_t tid, int32_t policy,
+        int32_t priority, void* context, Report report) {
+    sched_param parameter;
+    parameter.sched_priority = priority;
+    if (sched_setscheduler(tid, policy, &parameter) != 0) reportError(errno, tid, true, context, report);
+}
+// ABI-INTEROP: android_os_Process_setThreadPriority
+extern "C" void native_process_set_thread_priority_impl(int32_t tid, int32_t priority,
+        void* context, Report report) {
+    const int result = androidSetThreadPriority(tid, priority);
+    if (result != 0) reportError(errno, tid, result == INVALID_OPERATION, context, report);
+}
+// ABI-INTEROP: android_os_Process_setCallingThreadPriority
+extern "C" void native_process_set_current_thread_priority_impl(int32_t priority,
+        void* context, Report report) {
+    native_process_set_thread_priority_impl(gettid(), priority, context, report);
+}
+// ABI-INTEROP: android_os_Process_getThreadPriority
+extern "C" void native_process_get_thread_priority_impl(int32_t tid, int32_t* output,
+        void* context, Report report) {
+    errno = 0;
+    *output = getpriority(PRIO_PROCESS, tid);
+    if (errno != 0) reportError(errno, tid, true, context, report);
+}
+// ABI-INTEROP: android_os_Process_setCanSelfBackground
+extern "C" void native_process_set_can_self_background_impl(bool /*background_ok*/) {
+    // Original GUARD_THREAD_PRIORITY=0: this registered method has no effects.
+}
+// ABI-INTEROP: android_os_Process_setCallingThreadPriority
+extern "C" int32_t native_process_my_tid_impl() { return gettid(); }
+// ABI-INTEROP: android_os_Process_setSwappiness
+extern "C" bool native_process_set_swappiness_impl(int32_t pid, bool increased) {
+    char text[64];
+    strcpy(text, increased ? "/sys/fs/cgroup/memory/sw/tasks" : "/sys/fs/cgroup/memory/tasks");
+    struct stat st;
+    if (stat(text, &st) || !S_ISREG(st.st_mode)) return false;
+    const int fd = open(text, O_WRONLY | O_CLOEXEC);
+    if (fd >= 0) { sprintf(text, "%" PRId32, pid); write(fd, text, strlen(text)); close(fd); }
+    return true;
+}
+// ABI-INTEROP: android_os_Process_setArgV0
+extern "C" int32_t native_process_set_arg_v0_impl(const uint16_t* name, size_t length) {
+    const String8 encoded(reinterpret_cast<const char16_t*>(name), length);
+    return encoded.isEmpty() ? 0 : native_android_runtime_set_arg_v0(encoded.string());
+}
+// ABI-INTEROP: android_os_Process_setUid
+extern "C" int32_t native_process_set_uid_impl(int32_t uid) { return setuid(uid) == 0 ? 0 : errno; }
+// ABI-INTEROP: android_os_Process_setGid
+extern "C" int32_t native_process_set_gid_impl(int32_t gid) { return setgid(gid) == 0 ? 0 : errno; }
+// ABI-INTEROP: android_os_Process_getTotalMemory
+extern "C" int64_t native_process_get_total_memory_impl() {
+    struct sysinfo info;
+    if (sysinfo(&info) == -1) { ALOGE("sysinfo failed: %s", strerror(errno)); return -1; }
+    return static_cast<int64_t>(info.totalram) * info.mem_unit;
+}
+// ABI-INTEROP: android_os_Process_getElapsedCpuTime
+extern "C" int64_t native_process_get_elapsed_cpu_time_impl() {
+    timespec time;
+    if (clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &time) != 0) return 0;
+    return (static_cast<int64_t>(time.tv_sec) * 1000000000 + time.tv_nsec) / 1000000;
+}
+// ABI-INTEROP: android_os_Process_getRss
+extern "C" void native_process_get_rss_impl(int32_t pid, int64_t* rss) {
+    rss[0] = rss[1] = rss[2] = rss[3] = 0;
+    const std::string path = base::StringPrintf("/proc/%d/status", pid);
+    std::unique_ptr<FILE, decltype(&fclose)> file(fopen(path.c_str(), "re"), fclose);
+    char line[256];
+    while (file && fgets(line, sizeof(line), file.get())) {
+        int64_t value;
+        if (sscanf(line, "VmRSS: %" SCNd64 " kB", &value) == 1) rss[0] = value;
+        else if (sscanf(line, "RssFile: %" SCNd64 " kB", &value) == 1) rss[1] = value;
+        else if (sscanf(line, "RssAnon: %" SCNd64 " kB", &value) == 1) rss[2] = value;
+        else if (sscanf(line, "VmSwap: %" SCNd64 " kB", &value) == 1) rss[3] = value;
+    }
+}
+// ABI-INTEROP: android_os_Process_killProcessGroup
+extern "C" int32_t native_process_kill_process_group_impl(int32_t uid, int32_t pid) {
+    return killProcessGroup(uid, pid, SIGKILL);
+}
+// ABI-INTEROP: android_os_Process_sendSignalToProcessGroup
+extern "C" int32_t native_process_signal_process_group_impl(int32_t uid, int32_t pid, int32_t signal) {
+    return sendSignalToProcessGroup(uid, pid, signal);
+}
+// ABI-INTEROP: android_os_Process_removeAllProcessGroups
+extern "C" void native_process_remove_all_process_groups_impl() { removeAllProcessGroups(); }
+// ABI-INTEROP: android_os_Process_nativePidFdOpen
+extern "C" int32_t native_process_pidfd_open_impl(int32_t pid, int32_t flags, int32_t* error) {
+    const int fd = pidfd_open(pid, flags);
+    *error = fd < 0 ? errno : 0;
+    return fd;
+}
+#else  // Original Java runtime baseline, excluded from the Native product.
+
+#define LOG_TAG "Process"
+
+// To make sure cpu_set_t is included from sched.h
+#define _GNU_SOURCE 1
+#include <utils/Log.h>
+#include <binder/IPCThreadState.h>
+#include <binder/IServiceManager.h>
+#include <utils/String8.h>
+#include <utils/Vector.h>
+#include <meminfo/procmeminfo.h>
+#include <meminfo/sysmeminfo.h>
+#include <processgroup/processgroup.h>
+#include <processgroup/sched_policy.h>
+#include <android-base/unique_fd.h>
+
+#include <algorithm>
+#include <array>
+#include <limits>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "core_jni_helpers.h"
+#include "process_signal/process_signal.h"
+#include "android_util_Process_proc.h"
+
+#include "android_util_Binder.h"
+#include <nativehelper/JNIHelp.h>
+#include "android_os_Debug.h"
+
+#include <dirent.h>
+#include <fcntl.h>
+#include <grp.h>
+#include <inttypes.h>
+#include <pwd.h>
+#include <signal.h>
+#include <string.h>
+#include <sys/epoll.h>
+#include <sys/errno.h>
+#include <sys/pidfd.h>
+#include <sys/resource.h>
+#include <sys/stat.h>
+#include <sys/syscall.h>
+#include <sys/sysinfo.h>
+#include <sys/types.h>
+#include <time.h>
+#include <unistd.h>
+
+#define GUARD_THREAD_PRIORITY 0
+
+using namespace android;
+
+static constexpr bool kDebugPolicy = false;
+static constexpr bool kDebugProc = false;
+
+#if GUARD_THREAD_PRIORITY
+Mutex gKeyCreateMutex;
+static pthread_key_t gBgKey = -1;
+#endif
+
+// For both of these, err should be in the errno range (positive), not a status_t (negative)
+static void signalExceptionForError(JNIEnv* env, int err, int tid) {
+    switch (err) {
+        case EINVAL:
+            jniThrowExceptionFmt(env, "java/lang/IllegalArgumentException",
+                                 "Invalid argument: %d", tid);
+            break;
+        case ESRCH:
+            jniThrowExceptionFmt(env, "java/lang/IllegalArgumentException",
+                                 "Given thread %d does not exist", tid);
+            break;
+        case EPERM:
+            jniThrowExceptionFmt(env, "java/lang/SecurityException",
+                                 "No permission to modify given thread %d", tid);
+            break;
+        default:
+            jniThrowException(env, "java/lang/RuntimeException", "Unknown error");
+            break;
+    }
+}
+
+static void signalExceptionForPriorityError(JNIEnv* env, int err, int tid) {
+    switch (err) {
+        case EACCES:
+            jniThrowExceptionFmt(env, "java/lang/SecurityException",
+                                 "No permission to set the priority of %d", tid);
+            break;
+        default:
+            signalExceptionForError(env, err, tid);
+            break;
+    }
+
+}
+
+static void signalExceptionForGroupError(JNIEnv* env, int err, int tid) {
+    switch (err) {
+        case EACCES:
+            jniThrowExceptionFmt(env, "java/lang/SecurityException",
+                                 "No permission to set the group of %d", tid);
+            break;
+        default:
+            signalExceptionForError(env, err, tid);
+            break;
+    }
+}
+
+jint android_os_Process_getUidForName(JNIEnv* env, jobject clazz, jstring name)
+{
+    if (name == NULL) {
+        jniThrowNullPointerException(env, NULL);
+        return -1;
+    }
+
+    const jchar* str16 = env->GetStringCritical(name, 0);
+    String8 name8;
+    if (str16) {
+        name8 = String8(reinterpret_cast<const char16_t*>(str16),
+                        env->GetStringLength(name));
+        env->ReleaseStringCritical(name, str16);
+    }
+
+    const size_t N = name8.size();
+    if (N > 0) {
+        const char* str = name8.string();
+        for (size_t i=0; i<N; i++) {
+            if (str[i] < '0' || str[i] > '9') {
+                struct passwd* pwd = getpwnam(str);
+                if (pwd == NULL) {
+                    return -1;
+                }
+                return pwd->pw_uid;
+            }
+        }
+        return atoi(str);
+    }
+    return -1;
+}
+
+jint android_os_Process_getGidForName(JNIEnv* env, jobject clazz, jstring name)
+{
+    if (name == NULL) {
+        jniThrowNullPointerException(env, NULL);
+        return -1;
+    }
+
+    const jchar* str16 = env->GetStringCritical(name, 0);
+    String8 name8;
+    if (str16) {
+        name8 = String8(reinterpret_cast<const char16_t*>(str16),
+                        env->GetStringLength(name));
+        env->ReleaseStringCritical(name, str16);
+    }
+
+    const size_t N = name8.size();
+    if (N > 0) {
+        const char* str = name8.string();
+        for (size_t i=0; i<N; i++) {
+            if (str[i] < '0' || str[i] > '9') {
+                struct group* grp = getgrnam(str);
+                if (grp == NULL) {
+                    return -1;
+                }
+                return grp->gr_gid;
+            }
+        }
+        return atoi(str);
+    }
+    return -1;
+}
+
+static bool verifyGroup(JNIEnv* env, int grp)
+{
+    if (grp < SP_DEFAULT || grp  >= SP_CNT) {
+        signalExceptionForError(env, EINVAL, grp);
+        return false;
+    }
+    return true;
+}
+
+void android_os_Process_setThreadGroup(JNIEnv* env, jobject clazz, int tid, jint grp)
+{
+    ALOGV("%s tid=%d grp=%" PRId32, __func__, tid, grp);
+    if (!verifyGroup(env, grp)) {
+        return;
+    }
+
+    int res = SetTaskProfiles(tid, {get_sched_policy_profile_name((SchedPolicy)grp)}, true) ? 0 : -1;
+
+    if (res != NO_ERROR) {
+        signalExceptionForGroupError(env, -res, tid);
+    }
+}
+
+void android_os_Process_setThreadGroupAndCpuset(JNIEnv* env, jobject clazz, int tid, jint grp)
+{
+    ALOGV("%s tid=%d grp=%" PRId32, __func__, tid, grp);
+    if (!verifyGroup(env, grp)) {
+        return;
+    }
+
+    int res = SetTaskProfiles(tid, {get_cpuset_policy_profile_name((SchedPolicy)grp)}, true) ? 0 : -1;
+
+    if (res != NO_ERROR) {
+        signalExceptionForGroupError(env, -res, tid);
+    }
+}
+
+void android_os_Process_setProcessGroup(JNIEnv* env, jobject clazz, int pid, jint grp)
+{
+    ALOGV("%s pid=%d grp=%" PRId32, __func__, pid, grp);
+    char proc_path[255];
+
+    if (!verifyGroup(env, grp)) {
+        return;
+    }
+
+    if (grp == SP_FOREGROUND) {
+        signalExceptionForGroupError(env, EINVAL, pid);
+        return;
+    }
+
+    if (grp < 0) {
+        grp = SP_FOREGROUND;
+    }
+
+    if (kDebugPolicy) {
+        char cmdline[32];
+        int fd;
+
+        strcpy(cmdline, "unknown");
+
+        sprintf(proc_path, "/proc/%d/cmdline", pid);
+        fd = open(proc_path, O_RDONLY | O_CLOEXEC);
+        if (fd >= 0) {
+            ssize_t rc = read(fd, cmdline, sizeof(cmdline) - 1);
+            if (rc < 0) {
+                ALOGE("read /proc/%d/cmdline (%s)", pid, strerror(errno));
+            } else {
+                cmdline[rc] = 0;
+            }
+            close(fd);
+        }
+
+        if (grp == SP_BACKGROUND) {
+            ALOGD("setProcessGroup: vvv pid %d (%s)", pid, cmdline);
+        } else {
+            ALOGD("setProcessGroup: ^^^ pid %d (%s)", pid, cmdline);
+        }
+    }
+
+    if (!SetProcessProfilesCached(0, pid, {get_cpuset_policy_profile_name((SchedPolicy)grp)}))
+        signalExceptionForGroupError(env, errno ? errno : EPERM, pid);
+}
+
+void android_os_Process_setProcessFrozen(
+        JNIEnv *env, jobject clazz, jint pid, jint uid, jboolean freeze)
+{
+    bool success = true;
+
+    if (freeze) {
+        success = SetProcessProfiles(uid, pid, {"Frozen"});
+    } else {
+        success = SetProcessProfiles(uid, pid, {"Unfrozen"});
+    }
+
+    if (!success) {
+        signalExceptionForGroupError(env, EINVAL, pid);
+    }
+}
+
+jint android_os_Process_getProcessGroup(JNIEnv* env, jobject clazz, jint pid)
+{
+    SchedPolicy sp;
+    if (get_sched_policy(pid, &sp) != 0) {
+        signalExceptionForGroupError(env, errno, pid);
+    }
+    return (int) sp;
+}
+
+jint android_os_Process_createProcessGroup(JNIEnv* env, jobject clazz, jint uid, jint pid) {
+    return createProcessGroup(uid, pid);
+}
+
+/** Sample CPUset list format:
+ *  0-3,4,6-8
+ */
+static void parse_cpuset_cpus(char *cpus, cpu_set_t *cpu_set) {
+    unsigned int start, end, matched, i;
+    char *cpu_range = strtok(cpus, ",");
+    while (cpu_range != NULL) {
+        start = end = 0;
+        matched = sscanf(cpu_range, "%u-%u", &start, &end);
+        cpu_range = strtok(NULL, ",");
+        if (start >= CPU_SETSIZE) {
+            ALOGE("parse_cpuset_cpus: ignoring CPU number larger than %d.", CPU_SETSIZE);
+            continue;
+        } else if (end >= CPU_SETSIZE) {
+            ALOGE("parse_cpuset_cpus: ignoring CPU numbers larger than %d.", CPU_SETSIZE);
+            end = CPU_SETSIZE - 1;
+        }
+        if (matched == 1) {
+            CPU_SET(start, cpu_set);
+        } else if (matched == 2) {
+            for (i = start; i <= end; i++) {
+                CPU_SET(i, cpu_set);
+            }
+        } else {
+            ALOGE("Failed to match cpus");
+        }
+    }
+    return;
+}
+
+/**
+ * Stores the CPUs assigned to the cpuset corresponding to the
+ * SchedPolicy in the passed in cpu_set.
+ */
+static void get_cpuset_cores_for_policy(SchedPolicy policy, cpu_set_t *cpu_set)
+{
+    FILE *file;
+    std::string filename;
+
+    CPU_ZERO(cpu_set);
+
+    switch (policy) {
+        case SP_BACKGROUND:
+            if (!CgroupGetAttributePath("LowCapacityCPUs", &filename)) {
+                return;
+            }
+            break;
+        case SP_FOREGROUND:
+        case SP_AUDIO_APP:
+        case SP_AUDIO_SYS:
+        case SP_RT_APP:
+            if (!CgroupGetAttributePath("HighCapacityCPUs", &filename)) {
+                return;
+            }
+            break;
+        case SP_TOP_APP:
+            if (!CgroupGetAttributePath("MaxCapacityCPUs", &filename)) {
+                return;
+            }
+            break;
+        default:
+            return;
+    }
+
+    file = fopen(filename.c_str(), "re");
+    if (file != NULL) {
+        // Parse cpus string
+        char *line = NULL;
+        size_t len = 0;
+        ssize_t num_read = getline(&line, &len, file);
+        fclose (file);
+        if (num_read > 0) {
+            parse_cpuset_cpus(line, cpu_set);
+        } else {
+            ALOGE("Failed to read %s", filename.c_str());
+        }
+        free(line);
+    }
+    return;
+}
+
+
+/**
+ * Determine CPU cores exclusively assigned to the
+ * cpuset corresponding to the SchedPolicy and store
+ * them in the passed in cpu_set_t
+ */
+void get_exclusive_cpuset_cores(SchedPolicy policy, cpu_set_t *cpu_set) {
+    if (cpusets_enabled()) {
+        int i;
+        cpu_set_t tmp_set;
+        get_cpuset_cores_for_policy(policy, cpu_set);
+        for (i = 0; i < SP_CNT; i++) {
+            if ((SchedPolicy) i == policy) continue;
+            get_cpuset_cores_for_policy((SchedPolicy)i, &tmp_set);
+            // First get cores exclusive to one set or the other
+            CPU_XOR(&tmp_set, cpu_set, &tmp_set);
+            // Then get the ones only in cpu_set
+            CPU_AND(cpu_set, cpu_set, &tmp_set);
+        }
+    } else {
+        CPU_ZERO(cpu_set);
+    }
+    return;
+}
+
+jintArray android_os_Process_getExclusiveCores(JNIEnv* env, jobject clazz) {
+    SchedPolicy sp;
+    cpu_set_t cpu_set;
+    jintArray cpus;
+    int pid = getpid();
+    if (get_sched_policy(pid, &sp) != 0) {
+        signalExceptionForGroupError(env, errno, pid);
+        return NULL;
+    }
+    get_exclusive_cpuset_cores(sp, &cpu_set);
+    int num_cpus = CPU_COUNT(&cpu_set);
+    cpus = env->NewIntArray(num_cpus);
+    if (cpus == NULL) {
+        jniThrowException(env, "java/lang/OutOfMemoryError", NULL);
+        return NULL;
+    }
+
+    jint* cpu_elements = env->GetIntArrayElements(cpus, 0);
+    int count = 0;
+    for (int i = 0; i < CPU_SETSIZE && count < num_cpus; i++) {
+        if (CPU_ISSET(i, &cpu_set)) {
+            cpu_elements[count++] = i;
+        }
+    }
+
+    env->ReleaseIntArrayElements(cpus, cpu_elements, 0);
+    return cpus;
+}
+
+static void android_os_Process_setCanSelfBackground(JNIEnv* env, jobject clazz, jboolean bgOk) {
+    // Establishes the calling thread as illegal to put into the background.
+    // Typically used only for the system process's main looper.
+#if GUARD_THREAD_PRIORITY
+    ALOGV("Process.setCanSelfBackground(%d) : tid=%d", bgOk, gettid());
+    {
+        Mutex::Autolock _l(gKeyCreateMutex);
+        if (gBgKey == -1) {
+            pthread_key_create(&gBgKey, NULL);
+        }
+    }
+
+    // inverted:  not-okay, we set a sentinel value
+    pthread_setspecific(gBgKey, (void*)(bgOk ? 0 : 0xbaad));
+#endif
+}
+
+jint android_os_Process_getThreadScheduler(JNIEnv* env, jclass clazz,
+                                              jint tid)
+{
+    int policy = 0;
+// linux has sched_getscheduler(), others don't.
+#if defined(__linux__)
+    errno = 0;
+    policy = sched_getscheduler(tid);
+    if (errno != 0) {
+        signalExceptionForPriorityError(env, errno, tid);
+    }
+#else
+    signalExceptionForPriorityError(env, ENOSYS, tid);
+#endif
+    return policy;
+}
+
+void android_os_Process_setThreadScheduler(JNIEnv* env, jclass clazz,
+                                              jint tid, jint policy, jint pri)
+{
+// linux has sched_setscheduler(), others don't.
+#if defined(__linux__)
+    struct sched_param param;
+    param.sched_priority = pri;
+    int rc = sched_setscheduler(tid, policy, &param);
+    if (rc) {
+        signalExceptionForPriorityError(env, errno, tid);
+    }
+#else
+    signalExceptionForPriorityError(env, ENOSYS, tid);
+#endif
+}
+
+void android_os_Process_setThreadPriority(JNIEnv* env, jobject clazz,
+                                              jint pid, jint pri)
+{
+#if GUARD_THREAD_PRIORITY
+    // if we're putting the current thread into the background, check the TLS
+    // to make sure this thread isn't guarded.  If it is, raise an exception.
+    if (pri >= ANDROID_PRIORITY_BACKGROUND) {
+        if (pid == gettid()) {
+            void* bgOk = pthread_getspecific(gBgKey);
+            if (bgOk == ((void*)0xbaad)) {
+                ALOGE("Thread marked fg-only put self in background!");
+                jniThrowException(env, "java/lang/SecurityException", "May not put this thread into background");
+                return;
+            }
+        }
+    }
+#endif
+
+    int rc = androidSetThreadPriority(pid, pri);
+    if (rc != 0) {
+        if (rc == INVALID_OPERATION) {
+            signalExceptionForPriorityError(env, errno, pid);
+        } else {
+            signalExceptionForGroupError(env, errno, pid);
+        }
+    }
+
+    //ALOGI("Setting priority of %" PRId32 ": %" PRId32 ", getpriority returns %d\n",
+    //     pid, pri, getpriority(PRIO_PROCESS, pid));
+}
+
+void android_os_Process_setCallingThreadPriority(JNIEnv* env, jobject clazz,
+                                                        jint pri)
+{
+    android_os_Process_setThreadPriority(env, clazz, gettid(), pri);
+}
+
+jint android_os_Process_getThreadPriority(JNIEnv* env, jobject clazz,
+                                              jint pid)
+{
+    errno = 0;
+    jint pri = getpriority(PRIO_PROCESS, pid);
+    if (errno != 0) {
+        signalExceptionForPriorityError(env, errno, pid);
+    }
+    //ALOGI("Returning priority of %" PRId32 ": %" PRId32 "\n", pid, pri);
+    return pri;
+}
+
+jboolean android_os_Process_setSwappiness(JNIEnv *env, jobject clazz,
+                                          jint pid, jboolean is_increased)
+{
+    char text[64];
+
+    if (is_increased) {
+        strcpy(text, "/sys/fs/cgroup/memory/sw/tasks");
+    } else {
+        strcpy(text, "/sys/fs/cgroup/memory/tasks");
+    }
+
+    struct stat st;
+    if (stat(text, &st) || !S_ISREG(st.st_mode)) {
+        return false;
+    }
+
+    int fd = open(text, O_WRONLY | O_CLOEXEC);
+    if (fd >= 0) {
+        sprintf(text, "%" PRId32, pid);
+        write(fd, text, strlen(text));
+        close(fd);
+    }
+
+    return true;
+}
+
+void android_os_Process_setArgV0(JNIEnv* env, jobject clazz, jstring name)
+{
+    if (name == NULL) {
+        jniThrowNullPointerException(env, NULL);
+        return;
+    }
+
+    const jchar* str = env->GetStringCritical(name, 0);
+    String8 name8;
+    if (str) {
+        name8 = String8(reinterpret_cast<const char16_t*>(str),
+                        env->GetStringLength(name));
+        env->ReleaseStringCritical(name, str);
+    }
+
+    if (!name8.isEmpty()) {
+        AndroidRuntime::getRuntime()->setArgv0(name8.string(), true /* setProcName */);
+    }
+}
+
+jint android_os_Process_setUid(JNIEnv* env, jobject clazz, jint uid)
+{
+    return setuid(uid) == 0 ? 0 : errno;
+}
+
+jint android_os_Process_setGid(JNIEnv* env, jobject clazz, jint uid)
+{
+    return setgid(uid) == 0 ? 0 : errno;
+}
+
+static int pid_compare(const void* v1, const void* v2)
+{
+    //ALOGI("Compare %" PRId32 " vs %" PRId32 "\n", *((const jint*)v1), *((const jint*)v2));
+    return *((const jint*)v1) - *((const jint*)v2);
+}
+
+static jlong android_os_Process_getFreeMemory(JNIEnv* env, jobject clazz)
+{
+    std::array<std::string_view, 2> memFreeTags = {
+        ::android::meminfo::SysMemInfo::kMemFree,
+        ::android::meminfo::SysMemInfo::kMemCached,
+    };
+    std::vector<uint64_t> mem(memFreeTags.size());
+    ::android::meminfo::SysMemInfo smi;
+
+    if (!smi.ReadMemInfo(memFreeTags.size(),
+                         memFreeTags.data(),
+                         mem.data())) {
+        jniThrowRuntimeException(env, "SysMemInfo read failed to get Free Memory");
+        return -1L;
+    }
+
+    jlong sum = 0;
+    std::for_each(mem.begin(), mem.end(), [&](uint64_t val) { sum += val; });
+    return sum * 1024;
+}
+
+static jlong android_os_Process_getTotalMemory(JNIEnv* env, jobject clazz)
+{
+    struct sysinfo si;
+    if (sysinfo(&si) == -1) {
+        ALOGE("sysinfo failed: %s", strerror(errno));
+        return -1;
+    }
+
+    return static_cast<jlong>(si.totalram) * si.mem_unit;
+}
+
+/*
+ * The outFields array is initialized to -1 to allow the caller to identify
+ * when the status file (and therefore the process) they specified is invalid.
+ * This array should not be overwritten or cleared before we know that the
+ * status file can be read.
+ */
+void android_os_Process_readProcLines(JNIEnv* env, jobject clazz, jstring fileStr,
+                                      jobjectArray reqFields, jlongArray outFields)
+{
+    //ALOGI("getMemInfo: %p %p", reqFields, outFields);
+
+    if (fileStr == NULL || reqFields == NULL || outFields == NULL) {
+        jniThrowNullPointerException(env, NULL);
+        return;
+    }
+
+    const char* file8 = env->GetStringUTFChars(fileStr, NULL);
+    if (file8 == NULL) {
+        return;
+    }
+    String8 file(file8);
+    env->ReleaseStringUTFChars(fileStr, file8);
+
+    jsize count = env->GetArrayLength(reqFields);
+    if (count > env->GetArrayLength(outFields)) {
+        jniThrowException(env, "java/lang/IllegalArgumentException", "Array lengths differ");
+        return;
+    }
+
+    Vector<String8> fields;
+    int i;
+
+    for (i=0; i<count; i++) {
+        jobject obj = env->GetObjectArrayElement(reqFields, i);
+        if (obj != NULL) {
+            const char* str8 = env->GetStringUTFChars((jstring)obj, NULL);
+            //ALOGI("String at %d: %p = %s", i, obj, str8);
+            if (str8 == NULL) {
+                jniThrowNullPointerException(env, "Element in reqFields");
+                return;
+            }
+            fields.add(String8(str8));
+            env->ReleaseStringUTFChars((jstring)obj, str8);
+        } else {
+            jniThrowNullPointerException(env, "Element in reqFields");
+            return;
+        }
+    }
+
+    jlong* sizesArray = env->GetLongArrayElements(outFields, 0);
+    if (sizesArray == NULL) {
+        return;
+    }
+
+    const ProcessProcStrings fieldsView { &fields, fields.size(),
+        [](const void* context, size_t index) {
+            return static_cast<const Vector<String8>*>(context)->itemAt(index).string();
+        } };
+    processReadProcLines(file.string(), fieldsView, sizesArray);
+
+    //ALOGI("Done!");
+    env->ReleaseLongArrayElements(outFields, sizesArray, 0);
+}
+
+jintArray android_os_Process_getPids(JNIEnv* env, jobject clazz,
+                                     jstring file, jintArray lastArray)
+{
+    if (file == NULL) {
+        jniThrowNullPointerException(env, NULL);
+        return NULL;
+    }
+
+    const char* file8 = env->GetStringUTFChars(file, NULL);
+    if (file8 == NULL) {
+        jniThrowException(env, "java/lang/OutOfMemoryError", NULL);
+        return NULL;
+    }
+
+    DIR* dirp = opendir(file8);
+
+    env->ReleaseStringUTFChars(file, file8);
+
+    if(dirp == NULL) {
+        return NULL;
+    }
+
+    jsize curCount = 0;
+    jint* curData = NULL;
+    if (lastArray != NULL) {
+        curCount = env->GetArrayLength(lastArray);
+        curData = env->GetIntArrayElements(lastArray, 0);
+    }
+
+    jint curPos = 0;
+
+    struct dirent* entry;
+    while ((entry=readdir(dirp)) != NULL) {
+        const char* p = entry->d_name;
+        while (*p) {
+            if (*p < '0' || *p > '9') break;
+            p++;
+        }
+        if (*p != 0) continue;
+
+        char* end;
+        int pid = strtol(entry->d_name, &end, 10);
+        //ALOGI("File %s pid=%d\n", entry->d_name, pid);
+        if (curPos >= curCount) {
+            jsize newCount = (curCount == 0) ? 10 : (curCount*2);
+            jintArray newArray = env->NewIntArray(newCount);
+            if (newArray == NULL) {
+                closedir(dirp);
+                jniThrowException(env, "java/lang/OutOfMemoryError", NULL);
+                return NULL;
+            }
+            jint* newData = env->GetIntArrayElements(newArray, 0);
+            if (curData != NULL) {
+                memcpy(newData, curData, sizeof(jint)*curCount);
+                env->ReleaseIntArrayElements(lastArray, curData, 0);
+            }
+            lastArray = newArray;
+            curCount = newCount;
+            curData = newData;
+        }
+
+        curData[curPos] = pid;
+        curPos++;
+    }
+
+    closedir(dirp);
+
+    if (curData != NULL && curPos > 0) {
+        qsort(curData, curPos, sizeof(jint), pid_compare);
+    }
+
+    while (curPos < curCount) {
+        curData[curPos] = -1;
+        curPos++;
+    }
+
+    if (curData != NULL) {
+        env->ReleaseIntArrayElements(lastArray, curData, 0);
+    }
+
+    return lastArray;
+}
+
+
+
+jboolean android_os_Process_parseProcLineArray(JNIEnv* env, jobject clazz,
+        char* buffer, jint startIndex, jint endIndex, jintArray format,
+        jobjectArray outStrings, jlongArray outLongs, jfloatArray outFloats)
+{
+
+    const jsize NF = env->GetArrayLength(format);
+    const jsize NS = outStrings ? env->GetArrayLength(outStrings) : 0;
+    const jsize NL = outLongs ? env->GetArrayLength(outLongs) : 0;
+    const jsize NR = outFloats ? env->GetArrayLength(outFloats) : 0;
+
+    jint* formatData = env->GetIntArrayElements(format, 0);
+    jlong* longsData = outLongs ?
+        env->GetLongArrayElements(outLongs, 0) : NULL;
+    jfloat* floatsData = outFloats ?
+        env->GetFloatArrayElements(outFloats, 0) : NULL;
+    if (formatData == NULL || (NL > 0 && longsData == NULL)
+            || (NR > 0 && floatsData == NULL)) {
+        if (formatData != NULL) {
+            env->ReleaseIntArrayElements(format, formatData, 0);
+        }
+        if (longsData != NULL) {
+            env->ReleaseLongArrayElements(outLongs, longsData, 0);
+        }
+        if (floatsData != NULL) {
+            env->ReleaseFloatArrayElements(outFloats, floatsData, 0);
+        }
+        jniThrowException(env, "java/lang/OutOfMemoryError", NULL);
+        return JNI_FALSE;
+    }
+
+    struct OutputContext {
+        JNIEnv* env;
+        jobjectArray strings;
+        jlong* longs;
+        jfloat* floats;
+    } outputs{env, outStrings, longsData, floatsData};
+    const bool res = processParseProcLine(buffer, startIndex, endIndex, formatData, NF,
+            {&outputs, NS, NL, NR,
+             [](void* context, int32_t index, const char* value) {
+                 auto* out = static_cast<OutputContext*>(context);
+                 jstring str = out->env->NewStringUTF(value);
+                 out->env->SetObjectArrayElement(out->strings, index, str);
+             },
+             [](void* context, int32_t index, int64_t value) {
+                 static_cast<OutputContext*>(context)->longs[index] = value;
+             },
+             [](void* context, int32_t index, float value) {
+                 static_cast<OutputContext*>(context)->floats[index] = value;
+             }});
+
+    env->ReleaseIntArrayElements(format, formatData, 0);
+    if (longsData != NULL) {
+        env->ReleaseLongArrayElements(outLongs, longsData, 0);
+    }
+    if (floatsData != NULL) {
+        env->ReleaseFloatArrayElements(outFloats, floatsData, 0);
+    }
+
+    return res;
+}
+
+jboolean android_os_Process_parseProcLine(JNIEnv* env, jobject clazz,
+        jbyteArray buffer, jint startIndex, jint endIndex, jintArray format,
+        jobjectArray outStrings, jlongArray outLongs, jfloatArray outFloats)
+{
+        jbyte* bufferArray = env->GetByteArrayElements(buffer, NULL);
+
+        jboolean result = android_os_Process_parseProcLineArray(env, clazz,
+                (char*) bufferArray, startIndex, endIndex, format, outStrings,
+                outLongs, outFloats);
+
+        env->ReleaseByteArrayElements(buffer, bufferArray, 0);
+
+        return result;
+}
+
+jboolean android_os_Process_readProcFile(JNIEnv* env, jobject clazz,
+        jstring file, jintArray format, jobjectArray outStrings,
+        jlongArray outLongs, jfloatArray outFloats)
+{
+    if (file == NULL || format == NULL) {
+        jniThrowNullPointerException(env, NULL);
+        return JNI_FALSE;
+    }
+
+    const char* file8 = env->GetStringUTFChars(file, NULL);
+    if (file8 == NULL) {
+        jniThrowException(env, "java/lang/OutOfMemoryError", NULL);
+        return JNI_FALSE;
+    }
+
+    ::android::base::unique_fd fd(open(file8, O_RDONLY | O_CLOEXEC));
+    if (!fd.ok()) {
+        if (kDebugProc) {
+            ALOGW("Unable to open process file: %s\n", file8);
+        }
+        env->ReleaseStringUTFChars(file, file8);
+        return JNI_FALSE;
+    }
+    env->ReleaseStringUTFChars(file, file8);
+
+    struct ParseContext {
+        JNIEnv* env;
+        jobject clazz;
+        jintArray format;
+        jobjectArray strings;
+        jlongArray longs;
+        jfloatArray floats;
+    } parser{env, clazz, format, outStrings, outLongs, outFloats};
+    const int result = processReadProcFileFd(fd.get(), &parser,
+            [](void* context, char* buffer, int32_t length) {
+                auto* parser = static_cast<ParseContext*>(context);
+                return android_os_Process_parseProcLineArray(parser->env, parser->clazz,
+                        buffer, 0, length, parser->format, parser->strings,
+                        parser->longs, parser->floats) == JNI_TRUE;
+            });
+    if (result < 0) {
+        jniThrowException(env, "java/lang/OutOfMemoryError", NULL);
+        return JNI_FALSE;
+    }
+    return result != 0;
+}
+
+void android_os_Process_setApplicationObject(JNIEnv* env, jobject clazz,
+                                             jobject binderObject)
+{
+    if (binderObject == NULL) {
+        jniThrowNullPointerException(env, NULL);
+        return;
+    }
+
+    sp<IBinder> binder = ibinderForJavaObject(env, binderObject);
+}
+
+void android_os_Process_sendSignal(JNIEnv* env, jobject clazz, jint pid, jint sig)
+{
+    android_process_send_signal(pid, sig);
+}
+
+void android_os_Process_sendSignalQuiet(JNIEnv* env, jobject clazz, jint pid, jint sig)
+{
+    if (pid > 0) {
+        kill(pid, sig);
+    }
+}
+
+static jlong android_os_Process_getElapsedCpuTime(JNIEnv* env, jobject clazz)
+{
+    struct timespec ts;
+
+    int res = clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &ts);
+
+    if (res != 0) {
+        return (jlong) 0;
+    }
+
+    nsecs_t when = seconds_to_nanoseconds(ts.tv_sec) + ts.tv_nsec;
+    return (jlong) nanoseconds_to_milliseconds(when);
+}
+
+static jlong android_os_Process_getPss(JNIEnv* env, jobject clazz, jint pid)
+{
+    ::android::meminfo::ProcMemInfo proc_mem(pid);
+    uint64_t pss;
+    if (!proc_mem.SmapsOrRollupPss(&pss)) {
+        return (jlong) -1;
+    }
+
+    // Return the Pss value in bytes, not kilobytes
+    return pss * 1024;
+}
+
+static jlongArray android_os_Process_getRss(JNIEnv* env, jobject clazz, jint pid)
+{
+    // total, file, anon, swap
+    jlong rss[4] = {0, 0, 0, 0};
+    std::string status_path =
+            android::base::StringPrintf("/proc/%d/status", pid);
+    UniqueFile file = MakeUniqueFile(status_path.c_str(), "re");
+
+    char line[256];
+    while (file != nullptr && fgets(line, sizeof(line), file.get())) {
+        jlong v;
+        if ( sscanf(line, "VmRSS: %" SCNd64 " kB", &v) == 1) {
+            rss[0] = v;
+        } else if ( sscanf(line, "RssFile: %" SCNd64 " kB", &v) == 1) {
+            rss[1] = v;
+        } else if ( sscanf(line, "RssAnon: %" SCNd64 " kB", &v) == 1) {
+            rss[2] = v;
+        } else if ( sscanf(line, "VmSwap: %" SCNd64 " kB", &v) == 1) {
+            rss[3] = v;
+        }
+    }
+
+    jlongArray rssArray = env->NewLongArray(4);
+    if (rssArray == NULL) {
+        jniThrowException(env, "java/lang/OutOfMemoryError", NULL);
+        return NULL;
+    }
+
+    env->SetLongArrayRegion(rssArray, 0, 4, rss);
+
+    return rssArray;
+}
+
+jintArray android_os_Process_getPidsForCommands(JNIEnv* env, jobject clazz,
+        jobjectArray commandNames)
+{
+    if (commandNames == NULL) {
+        jniThrowNullPointerException(env, NULL);
+        return NULL;
+    }
+
+    Vector<String8> commands;
+
+    jsize count = env->GetArrayLength(commandNames);
+
+    for (int i=0; i<count; i++) {
+        jobject obj = env->GetObjectArrayElement(commandNames, i);
+        if (obj != NULL) {
+            const char* str8 = env->GetStringUTFChars((jstring)obj, NULL);
+            if (str8 == NULL) {
+                jniThrowNullPointerException(env, "Element in commandNames");
+                return NULL;
+            }
+            commands.add(String8(str8));
+            env->ReleaseStringUTFChars((jstring)obj, str8);
+        } else {
+            jniThrowNullPointerException(env, "Element in commandNames");
+            return NULL;
+        }
+    }
+
+    Vector<jint> pids;
+
+    const ProcessProcStrings commandsView { &commands, commands.size(),
+        [](const void* context, size_t index) {
+            return static_cast<const Vector<String8>*>(context)->itemAt(index).string();
+        } };
+    if (!processGetPidsForCommands(commandsView, pids)) return NULL;
+
+    jintArray pidArray = env->NewIntArray(pids.size());
+    if (pidArray == NULL) {
+        jniThrowException(env, "java/lang/OutOfMemoryError", NULL);
+        return NULL;
+    }
+
+    if (pids.size() > 0) {
+        env->SetIntArrayRegion(pidArray, 0, pids.size(), pids.array());
+    }
+
+    return pidArray;
+}
+
+jint android_os_Process_killProcessGroup(JNIEnv* env, jobject clazz, jint uid, jint pid)
+{
+    return killProcessGroup(uid, pid, SIGKILL);
+}
+
+jint android_os_Process_sendSignalToProcessGroup(JNIEnv* env, jobject clazz, jint uid, jint pid,
+                                                 jint signal) {
+    return sendSignalToProcessGroup(uid, pid, signal);
+}
+
+void android_os_Process_removeAllProcessGroups(JNIEnv* env, jobject clazz)
+{
+    return removeAllProcessGroups();
+}
+
+static jint android_os_Process_nativePidFdOpen(JNIEnv* env, jobject, jint pid, jint flags) {
+    int fd = pidfd_open(pid, flags);
+    if (fd < 0) {
+        jniThrowErrnoException(env, "nativePidFdOpen", errno);
+        return -1;
+    }
+    return fd;
+}
+
+void android_os_Process_freezeCgroupUID(JNIEnv* env, jobject clazz, jint uid, jboolean freeze) {
+    bool success = true;
+
+    if (freeze) {
+        success = SetUserProfiles(uid, {"Frozen"});
+    } else {
+        success = SetUserProfiles(uid, {"Unfrozen"});
+    }
+
+    if (!success) {
+        jniThrowRuntimeException(env, "Could not apply user profile");
+    }
+}
+
+static const JNINativeMethod methods[] = {
+        {"getUidForName", "(Ljava/lang/String;)I", (void*)android_os_Process_getUidForName},
+        {"getGidForName", "(Ljava/lang/String;)I", (void*)android_os_Process_getGidForName},
+        {"setThreadPriority", "(II)V", (void*)android_os_Process_setThreadPriority},
+        {"setThreadScheduler", "(III)V", (void*)android_os_Process_setThreadScheduler},
+        {"setCanSelfBackground", "(Z)V", (void*)android_os_Process_setCanSelfBackground},
+        {"setThreadPriority", "(I)V", (void*)android_os_Process_setCallingThreadPriority},
+        {"getThreadPriority", "(I)I", (void*)android_os_Process_getThreadPriority},
+        {"getThreadScheduler", "(I)I", (void*)android_os_Process_getThreadScheduler},
+        {"setThreadGroup", "(II)V", (void*)android_os_Process_setThreadGroup},
+        {"setThreadGroupAndCpuset", "(II)V", (void*)android_os_Process_setThreadGroupAndCpuset},
+        {"setProcessGroup", "(II)V", (void*)android_os_Process_setProcessGroup},
+        {"getProcessGroup", "(I)I", (void*)android_os_Process_getProcessGroup},
+        {"createProcessGroup", "(II)I", (void*)android_os_Process_createProcessGroup},
+        {"getExclusiveCores", "()[I", (void*)android_os_Process_getExclusiveCores},
+        {"setSwappiness", "(IZ)Z", (void*)android_os_Process_setSwappiness},
+        {"setArgV0Native", "(Ljava/lang/String;)V", (void*)android_os_Process_setArgV0},
+        {"setUid", "(I)I", (void*)android_os_Process_setUid},
+        {"setGid", "(I)I", (void*)android_os_Process_setGid},
+        {"sendSignal", "(II)V", (void*)android_os_Process_sendSignal},
+        {"sendSignalQuiet", "(II)V", (void*)android_os_Process_sendSignalQuiet},
+        {"setProcessFrozen", "(IIZ)V", (void*)android_os_Process_setProcessFrozen},
+        {"getFreeMemory", "()J", (void*)android_os_Process_getFreeMemory},
+        {"getTotalMemory", "()J", (void*)android_os_Process_getTotalMemory},
+        {"readProcLines", "(Ljava/lang/String;[Ljava/lang/String;[J)V",
+         (void*)android_os_Process_readProcLines},
+        {"getPids", "(Ljava/lang/String;[I)[I", (void*)android_os_Process_getPids},
+        {"readProcFile", "(Ljava/lang/String;[I[Ljava/lang/String;[J[F)Z",
+         (void*)android_os_Process_readProcFile},
+        {"parseProcLine", "([BII[I[Ljava/lang/String;[J[F)Z",
+         (void*)android_os_Process_parseProcLine},
+        {"getElapsedCpuTime", "()J", (void*)android_os_Process_getElapsedCpuTime},
+        {"getPss", "(I)J", (void*)android_os_Process_getPss},
+        {"getRss", "(I)[J", (void*)android_os_Process_getRss},
+        {"getPidsForCommands", "([Ljava/lang/String;)[I",
+         (void*)android_os_Process_getPidsForCommands},
+        //{"setApplicationObject", "(Landroid/os/IBinder;)V",
+        //(void*)android_os_Process_setApplicationObject},
+        {"killProcessGroup", "(II)I", (void*)android_os_Process_killProcessGroup},
+        {"sendSignalToProcessGroup", "(III)I", (void*)android_os_Process_sendSignalToProcessGroup},
+        {"removeAllProcessGroups", "()V", (void*)android_os_Process_removeAllProcessGroups},
+        {"nativePidFdOpen", "(II)I", (void*)android_os_Process_nativePidFdOpen},
+        {"freezeCgroupUid", "(IZ)V", (void*)android_os_Process_freezeCgroupUID},
+};
+
+int register_android_os_Process(JNIEnv* env)
+{
+    return RegisterMethodsOrDie(env, "android/os/Process", methods, NELEM(methods));
+}
+
+#endif  // NATIVE_ANDROID_RUNTIME

@@ -1,0 +1,8 @@
+{
+    global:
+        native_systemui_instantiate_application_v2;
+        native_systemui_instantiate_service_v2;
+        native_systemui_instantiate_provider_v2;
+    local:
+        *;
+};

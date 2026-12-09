@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["frameworks_base_license"] }
+// KeyEvent's thin APP capability. Constructor, state and conversion remain in Framework.
+rust_library_rlib {
+    name: "libnative_key_event_client",
+    crate_name: "native_key_event_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    min_sdk_version: "34",
+    rustlibs: ["libnative_application_abi", "libnative_handler_runtime"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+cc_library_static {
+    name: "libnative_key_event_cpp",
+    srcs: ["src/native.cpp"], cpp_std: "c++20",
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+    shared_libs: ["libinput", "liblog", "libc++"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

@@ -1,0 +1,113 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_defaults {
+    name: "native_async_task_executor_defaults",
+    srcs: ["src/pool.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_binder_process",
+        "libnative_monitor_client",
+        "libnative_thread_pool_executor_client",
+        "libnative_thread_client",
+        "libnative_log_output",
+        "libnative_process_priority",
+        "libnative_future_task_abi",
+        "libnative_future_task_client",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_handler_runtime",
+        "libnative_application_abi",
+    ],
+    shared_libs: [
+        "libnative_stack_capture",
+    ],
+
+    target: {
+        android: {
+            rustlibs: ["libnative_throwable_sdk"],
+            shared_libs: [
+                "libbinder",
+                "libc++",
+                "libprocessgroup",
+                "libutils",
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            rustlibs: ["libnative_throwable_sdk"],
+            shared_libs: [
+                "libnative_throwable_text_host",
+                "libc++",
+                "libutils",
+                "libnative_handler_runtime_owner_host",
+                "libnative_binder_process_bridge_host",
+                "libnative_core_oj_legacy_link_host",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_async_task_executor",
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_async_task_executor_owner_host",
+                "libnative_throwable_text_host",
+            ],
+        },
+    },
+    crate_name: "native_async_task_executor",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    host_supported: true,
+    rustlibs: [
+        "libnative_handler_runtime",
+        "libnative_application_abi",
+        "libnative_future_task_abi",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+    ],
+    shared_libs: [
+        "libnative_stack_capture",
+    ],
+
+    visibility: ["//visibility:public"],
+}
+
+// Only this shared object owns the process pool, serial queue and worker numbering.
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_async_task_executor_owner",
+    defaults: ["native_async_task_executor_defaults"],
+    host_supported: true,
+    device_supported: false,
+
+    prefer_rlib: false,
+
+    visibility: ["//frameworks/base:__subpackages__"],
+
+    crate_name: "native_async_task_executor_owner",
+}
+
+rust_ffi_shared {
+    name: "libnative_async_task_executor_owner_host",
+    crate_name: "native_async_task_executor",
+    defaults: ["native_async_task_executor_defaults"],
+    host_supported: true,
+
+    device_supported: false,
+}

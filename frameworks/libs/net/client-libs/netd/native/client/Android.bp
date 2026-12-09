@@ -1,0 +1,72 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// The generated AIDL interface remains one shared V13 DSO. The bridge only selects its local
+// interface; the Rust client uses Framework BinderProxy for remote calls.
+cc_library_static {
+    name: "libnative_netd_client_bridge",
+    srcs: ["bridge.cpp"],
+    defaults: ["netd_aidl_interface_lateststable_cpp_shared"],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libutils",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_netd_client",
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_framework_binder_dispatch",
+                "libnative_core_oj_legacy_link_host",
+            ],
+        },
+    },
+    crate_name: "native_netd_client",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_binder_death",
+        "libnative_handler_runtime",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_binder_failure_sdk",
+        "libnative_throwable_sdk",
+        "libnative_framework_exception_sdk",
+    ],
+    static_libs: [
+        "libnative_netd_client_bridge",
+        "libnative_base_netd_unsolicited_listener",
+    ],
+    shared_libs: [
+        "netd_aidl_interface-V13-cpp",
+        "libbinder",
+        "libbinder_ndk",
+        "liblog",
+        "libutils",
+        "libc++",
+    ],
+    visibility: [
+        "//packages/modules/Connectivity/service-t/native/networkstats:__pkg__",
+        "//packages/modules/Connectivity/service/native:__pkg__",
+    ],
+}

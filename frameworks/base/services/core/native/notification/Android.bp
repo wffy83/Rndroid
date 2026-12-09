@@ -1,0 +1,86 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Original NotificationDelegate contract only. NMS supplies its object and StatusBar
+// retains it; neither service's mutable state/authority is copied into the other.
+
+genrule {
+    name: "native_notification_service_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["notification_service_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "config_notificationReviewPermissions config_notificationSignalExtractors " +
+        "config_autoGroupAtCount config_supportsBubble " +
+        "config_inCallNotificationSound config_inCallNotificationVolume " +
+        "config_useAttentionLight config_intrusiveNotificationLed " +
+        "config_notificationServiceArchiveSize config_enableServerNotificationEffectsForAutomotive " +
+        "config_priorityOnlyDndExemptPackages config_notificationWarnRemoteViewSizeBytes " +
+        "config_notificationStripRemoteViewSizeBytes config_notificationMsgPkgsAllowedAsConvos " +
+        "notification_history_title_placeholder",
+}
+
+genrule {
+    name: "native_notification_listener_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["notification_listener_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "config_defaultListenerAccessPackages notification_listener_binding_label",
+}
+
+genrule {
+    name: "native_notification_assistant_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["notification_assistant_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "config_defaultAssistantAccessComponent notification_ranker_binding_label",
+}
+
+genrule {
+    name: "native_notification_preferences_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["notification_preferences_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) default_notification_channel_label",
+}
+
+// Original VibratorHelper construction inputs from the one framework Resources owner.
+genrule {
+    name: "native_notification_record_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["notification_record_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "config_defaultNotificationVibePattern config_notificationFallbackVibePattern " +
+        "config_defaultNotificationVibeWaveform config_notificationFallbackVibeWaveform " +
+        "config_defaultNotificationColor config_defaultNotificationLedOn config_defaultNotificationLedOff",
+}
+
+
+genrule {
+    name: "native_condition_provider_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["condition_provider_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) config_defaultDndAccessPackages config_system_condition_providers condition_provider_service_binding_label",
+}
+
+
+genrule {
+    name: "native_zen_mode_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["zen_mode_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "default_zen_mode_config zen_mode_default_events_name zen_mode_default_every_night_name " +
+        "global_action_settings zen_upgrade_notification_title zen_upgrade_notification_content " +
+        "zen_upgrade_notification_visd_title zen_upgrade_notification_visd_content " +
+        "ic_zen_24dp ic_dnd_block_notifications ic_settings_24dp " +
+        "notification_right_icon_size notification_right_icon_size_low_ram",
+}

@@ -1,0 +1,57 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+genrule {
+    name: "native_window_extensions_resource_ids",
+    tool_files: [":native_resources_id_generator"],
+    srcs: [":framework-res{.aapt.srcjar}"],
+    out: ["window_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) config_display_features config_device_state_postures",
+}
+
+// Original OEM jar remains a separate system_ext artifact, never static in Frame/APP.
+rust_ffi_shared {
+    name: "libnative_window_extensions",
+    crate_name: "native_window_extensions",
+    srcs: [
+        "src/lib.rs",
+        ":native_window_extensions_resource_ids",
+    ],
+    edition: "2021",
+    prefer_rlib: false,
+    system_ext_specific: true,
+    compile_multilib: "both",
+    // The original OEM root consumes the same mature Binder dylib as Framework;
+    // an explicit Binder rlib here would reintroduce the rejected second format.
+    dylibs: ["libnative_framework", "libbinder_rs"],
+    // Keep this OEM-owned class-local OnceCell state in its original artifact.
+    rlibs: [
+        "libonce_cell",
+    ],
+    rustlibs: [
+        "libnative_utf16",
+        "libnative_application_abi",
+        "libnative_integer_client",
+        "libnative_settings_app_sdk",
+        "libnative_throwable_text_abi",
+    ],
+    shared_libs: [
+        "libnative_framework_sdk",
+    ],
+    visibility: ["//visibility:public"],
+}
+
+// Type declarations alone. No OEM state or implementation enters a consumer image.
+rust_library_rlib {
+    name: "libnative_window_extensions_abi",
+    crate_name: "native_window_extensions_abi",
+    srcs: ["src/abi.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_application_abi"],
+    visibility: ["//visibility:public"],
+}

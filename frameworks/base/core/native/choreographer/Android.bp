@@ -1,0 +1,71 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_choreographer",
+    defaults: ["native-core-shared-libc-rust-representation-defaults"],
+    crate_name: "native_choreographer",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_frame_info",
+        "libnative_hardware_renderer",
+        "libnative_display_event_receiver",
+        "libnative_display_manager_global",
+        "libnative_binder_failure_sdk",
+        "libnative_throwable_sdk",
+        "libnative_system_properties",
+        "libnative_log_output",
+        "libnative_animation_utils_client",
+        "libonce_cell",
+        "liblibc",
+    ],
+    shared_libs: [
+        "libhwui",
+    ],
+
+    target: {
+        host: {
+            shared_libs: [
+                "libnative_display_manager_global",
+                "libnative_animation_utils",
+            ],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_choreographer_client",
+    crate_name: "native_choreographer_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+    ],
+    shared_libs: [],
+
+    target: {
+        android: {
+            shared_libs: ["libnative_framework_sdk"],
+        },
+        host: {
+            shared_libs: ["libnative_choreographer"],
+        },
+    },
+
+    visibility: ["//visibility:public"],
+}

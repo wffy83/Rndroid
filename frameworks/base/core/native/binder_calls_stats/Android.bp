@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_binder_calls_stats_framework",
+    crate_name: "native_binder_calls_stats",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    cfgs: ["native_binder_calls_stats_standalone"],
+    rustlibs: [
+        "libnative_cached_device_state",
+        "libnative_handler_runtime",
+        "libnative_log_output",
+        "libnative_throwable_sdk",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

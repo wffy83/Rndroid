@@ -1,0 +1,7 @@
+# Existing Native C definitions only; original source/ABI/owner is unchanged.
+NATIVE_EXISTING {
+  global:
+    native_string_decode_utf8;
+  local:
+    *;
+};

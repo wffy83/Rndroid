@@ -1,0 +1,38 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// One service-owner definition of Vibration identity/stats, shared by its controller/worker
+// and stats logger. Never linked into an application image or duplicated via source includes.
+
+
+genrule {
+    name: "native_vibration_settings_resource_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["vibration_settings_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) " +
+        "config_virtualKeyVibePattern config_doubleClickVibePattern config_longPressVibePattern " +
+        "config_clockTickVibePattern config_defaultVibrationAmplitude config_previousVibrationsDumpLimit",
+}
+
+// Original constructor subobjects. Full service/thread/publication and phase 500 are pending;
+// this library does not publish a substitute vibrator service or claim readiness.
+cc_library_static {
+    name: "libnative_vibrator_stats_bridge",
+    srcs: ["src/stats_bridge.cpp"],
+    generated_headers: ["statslog.h"],
+    shared_libs: ["libstatslog"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+    visibility: [":__pkg__", "//frameworks/base/services/core/native/system_server:__pkg__"],
+}
+
+
+// NativeWrapper only: startup reads/reset and sync operations of the original manager HAL. This does not publish
+// VibratorManagerService or assert that its settings, worker and phase-500 paths are complete.

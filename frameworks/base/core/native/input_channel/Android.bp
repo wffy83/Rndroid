@@ -1,0 +1,56 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// The Framework InputChannel wrapper owns the one client endpoint returned by the mature
+// InputDispatcher. Its C++ shared_ptr is also retained by InputEventReceiver, as in JNI.
+cc_library {
+    name: "libnative_framework_input_channel_owner",
+    srcs: ["src/channel.cpp"],
+    export_include_dirs: ["include"],
+    cpp_std: "c++20",
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    shared_libs: [
+        "libbase",
+        "libbinder",
+        "libbinder_ndk",
+        "libc++",
+        "libinput",
+        "liblog",
+        "libutils",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+
+    target: {
+        android: {
+            shared: {
+                enabled: false,
+            },
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_framework_input_channel",
+    crate_name: "native_framework_input_channel",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16","libbinder_rs", "libnative_handler_runtime", "libnative_throwable_sdk"],
+    shared_libs: ["libnative_platform_string"],
+    visibility: ["//frameworks/base:__subpackages__"],
+
+    target: {
+        host: {
+            shared_libs: ["libnative_framework_input_channel_owner"],
+        },
+    },
+}

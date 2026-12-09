@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_stat_logger",
+    crate_name: "native_stat_logger",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_handler_runtime",
+        "libnative_sparse_array",
+        "libnative_sparse_int_array",
+        "libnative_throwable_sdk",
+        "libnative_throwable_print_abi",
+        "libnative_system_clock_client",
+        "libnative_log_wtf",
+        "libnative_indenting_print_writer",
+        "libnative_proto_output",
+        "libnative_proto_output_java",
+        "libparking_lot",
+    ],
+    target: { android: { dylibs: ["libnative_framework"], rlib: { } } },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}

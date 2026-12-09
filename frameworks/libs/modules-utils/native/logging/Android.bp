@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// Original InstanceIdSequence; random generation remains in the platform BoringSSL DSO.
+rust_library_rlib {
+    name: "libnative_instance_id_sequence",
+    crate_name: "native_instance_id_sequence",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_application_abi"],
+    shared_libs: ["libcrypto"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Pure constructor lease for the original Frame-folded modules-utils class.
+rust_library_rlib {
+    name: "libnative_instance_id_sequence_sdk",
+    crate_name: "native_instance_id_sequence_sdk",
+    srcs: ["src/sdk.rs"], edition: "2021", prefer_rlib: false,
+    rustlibs: ["libnative_application_abi", "libnative_handler_runtime"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

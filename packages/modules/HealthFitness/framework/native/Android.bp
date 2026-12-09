@@ -1,0 +1,35 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["packages_modules_HealthFitness_license"],
+    default_visibility: ["//visibility:public"],
+}
+
+// The standalone AppOps build graph retains this owner variant. The Native product links
+// the same source directly into Framework.
+rust_ffi_shared {
+    name: "libnative_health_connect_framework",
+    crate_name: "native_health_connect_framework",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+        "libonce_cell",
+        "libnative_context_abi",
+        "libnative_log_output_sdk",
+        "native_permission_controller_backend_aidl-rust",
+        "native_package_permission_controller_aidl-rust",
+    ],
+    shared_libs: ["libbinder_ndk"],
+
+    target: {
+        android: {
+            shared_libs: ["libnative_framework_platform_link_stub"],
+        },
+        host: {
+            shared_libs: ["libnative_activity_thread_package_manager"],
+        },
+    },
+}

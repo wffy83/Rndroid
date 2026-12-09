@@ -1,0 +1,141 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// PowerManager's immutable Framework values, separate from the stateless SDK/protocol client.
+rust_library_rlib {
+    name: "libnative_power_manager_values",
+    crate_name: "native_power_manager_values",
+    srcs: ["src/values.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libnative_handler_runtime", "libnative_parcel_owner", "libnative_throwable_sdk",
+        "libnative_array_map", "libnative_float_sdk"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_power_manager_interface",
+    crate_name: "native_power_manager_interface",
+    srcs: ["src/interface.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_binder_death",
+        "libnative_parcel_owner",
+        "libnative_power_manager_values",
+        "libnative_framework_binder_dispatch_client",
+    ],
+    static_libs: ["libnative_power_manager_work_source_parcel"],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libutils",
+        "libc++",
+        "libpowermanager",
+    ],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+cc_library_static {
+    name: "libnative_power_manager_work_source_parcel",
+    srcs: ["src/work_source_parcel.cpp"],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libutils",
+        "libpowermanager",
+    ],
+    cpp_std: "c++17",
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+}
+
+// Binder token/manager carrier only. Rust owns Framework WakeLock and the typed interface;
+// device power state remains in the published `power` service.
+cc_library_static {
+    name: "libnative_power_manager_wake_lock_client",
+    srcs: ["src/wake_lock_client.cpp"],
+    export_include_dirs: ["include"],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libutils",
+    ],
+    cpp_std: "c++17",
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+    visibility: [
+        ":__pkg__",
+        "//frameworks/base/core/native/framework:__pkg__",
+    ],
+}
+
+rust_library_rlib {
+    name: "libnative_power_manager_client",
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libnative_core_oj_legacy_link_host",
+            ],
+        },
+    },
+    crate_name: "native_power_manager_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+        "libnative_framework_service_manager_client",
+        "libnative_property_invalidated_cache_client",
+        "libnative_power_manager_interface",
+        "libnative_binder_death",
+        "libnative_thermal_service_interface",
+        "libnative_binder_process",
+        "libnative_monitor_client",
+        "libnative_handler_runtime",
+        "libnative_trace_client",
+        "libnative_log_wtf",
+        "libnative_throwable_sdk",
+        "libnative_system_sdk",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+    ],
+    static_libs: ["libnative_power_manager_wake_lock_client"],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libc++",
+        "libutils",
+        "libpowermanager",
+        "libnative_stack_capture",
+        "libcutils",
+    ],
+    visibility: [
+        "//packages/modules/Connectivity/service-t/native/networkstats:__pkg__",
+        "//packages/modules/Connectivity/service/native:__pkg__",
+        "//packages/modules/StatsD/service/native",
+        "//frameworks/base:__subpackages__",
+        "//packages/modules/Connectivity:__subpackages__",
+    ],
+}

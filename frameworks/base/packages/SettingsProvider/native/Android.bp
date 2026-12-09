@@ -1,0 +1,587 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+python_binary_host {
+    name: "native_settings_provider_image_descriptor_generator",
+    main: "tools/generate_image_descriptor.py",
+    srcs: ["tools/generate_image_descriptor.py"],
+}
+
+python_binary_host {
+    name: "native_settings_provider_artifact_metadata_generator",
+    main: "tools/generate_artifact_metadata.py",
+    srcs: [
+        "tools/generate_artifact_metadata.py",
+        "tools/generate_image_descriptor.py",
+    ],
+}
+
+genrule {
+    name: "native_settings_provider_image_descriptor_x86_64",
+    srcs: ["image_identity_x86_64.json"],
+    tools: ["native_settings_provider_image_descriptor_generator"],
+    out: ["native_settings_provider_image_descriptor_x86_64.cpp"],
+    cmd: "$(location native_settings_provider_image_descriptor_generator) --identity $(in) --out $(out)",
+}
+
+genrule {
+    name: "native_settings_provider_image_descriptor_arm64",
+    srcs: ["image_identity_arm64.json"],
+    tools: ["native_settings_provider_image_descriptor_generator"],
+    out: ["native_settings_provider_image_descriptor_arm64.cpp"],
+    cmd: "$(location native_settings_provider_image_descriptor_generator) --identity $(in) --out $(out)",
+}
+
+genrule {
+    name: "native_settings_provider_artifact_metadata_x86_64",
+    srcs: [
+        "image_identity_x86_64.json",
+        "//frameworks/base/packages/SettingsProvider:SettingsProvider{.export-package.apk}",
+    ],
+    tools: [
+        "aapt2",
+        "native_settings_provider_artifact_metadata_generator",
+    ],
+    out: ["native_settings_provider_artifact_metadata.rs"],
+    cmd: "$(location native_settings_provider_artifact_metadata_generator)" +
+        " --identity $(location image_identity_x86_64.json)" +
+        " --apk $(location //frameworks/base/packages/SettingsProvider:SettingsProvider{.export-package.apk})" +
+        " --aapt2 $(location aapt2) --out $(out)",
+}
+
+genrule {
+    name: "native_settings_provider_artifact_metadata_arm64",
+    srcs: [
+        "image_identity_arm64.json",
+        "//frameworks/base/packages/SettingsProvider:SettingsProvider{.export-package.apk}",
+    ],
+    tools: [
+        "aapt2",
+        "native_settings_provider_artifact_metadata_generator",
+    ],
+    out: ["native_settings_provider_artifact_metadata.rs"],
+    cmd: "$(location native_settings_provider_artifact_metadata_generator)" +
+        " --identity $(location image_identity_arm64.json)" +
+        " --apk $(location //frameworks/base/packages/SettingsProvider:SettingsProvider{.export-package.apk})" +
+        " --aapt2 $(location aapt2) --out $(out)",
+}
+
+cc_library_headers {
+    name: "libnative_settings_provider_image_headers",
+    export_include_dirs: ["include"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_library_rlib {
+    name: "libnative_settings_provider_crypto",
+    crate_name: "native_settings_provider_crypto",
+    srcs: ["src/crypto_effects.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libopenssl"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+aidl_interface {
+    name: "native_settings_provider_read_aidl",
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: [
+        "aidl/com/android/providers/settings/nativesettings/*.aidl",
+    ],
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+rust_defaults {
+    name: "native_settings_provider_defaults",
+    crate_name: "native_settings_provider",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_memory_int_array_client",
+        "liblog_rust",
+        "libnative_async_task_executor",
+        "libnative_binder_process",
+        "libnative_handler_runtime",
+        "libxml_rust",
+    ],
+    static_libs: [
+
+        "libnative_settings_provider_dump_bridge",
+    ],
+    shared_libs: [
+
+        "libbinder",
+        "libc++",
+        "liblog",
+        "libutils",
+    ],
+    target: {
+        android: {
+            srcs: [":native_settings_database_resource_ids", ":native_settings_database_framework_ids"],
+            rustlibs: [
+                "librustutils",
+                "librusqlite",
+                "libnative_sqlite_runtime_client",
+                "libnative_audio_system_client",
+                "libnative_float_client",
+                "libnative_build_time",
+                "libnative_system_properties",
+                "libnative_intent_sdk",
+                "libnative_component_name_sdk",
+                "libnative_xml_utils_resource_cursor",
+                "libnative_system_resources_client",
+                "libnative_telephony_properties",
+                "libnative_ril_constants_client",
+                "libnative_xml_binary_sdk",
+                "libnative_integer_client",
+                "libnative_monitor_client",
+                "libnative_remote_callback_client",
+                "libnative_bundle_object_client",
+                "libnative_atomic_file_sdk",
+                "libnative_file_path_client",
+                "libnative_file_input_stream_sdk",
+                "libnative_file_output_stream_sdk",
+                "libnative_file_utils_sdk",
+                "libnative_throwable_sdk",
+            ],
+
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            rustlibs: ["libnative_atomic_file", "libandroid_binary_xml", "libnative_decimal_parse", "libbase64_rust"],
+            shared_libs: ["libnative_binder_process_bridge_host"],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_settings_provider",
+    native_android_size_opt: true,
+    defaults: ["native_settings_provider_defaults"],
+    host_supported: true,
+    visibility: ["//visibility:private"],
+}
+
+// Process-local projection of SettingsProvider's one published Global authority into
+// PackageInstaller's frozen install-volume input. This adapter retains no copied setting value or
+// generation and remains separate from the host-supported Settings owner module.
+rust_library_rlib {
+    name: "libnative_settings_provider_packageinstaller_adapter",
+    crate_name: "native_settings_provider_packageinstaller_adapter",
+    srcs: ["src/packageinstaller_adapter.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_package_installer",
+        "libnative_settings_provider",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Process-local projection of SettingsProvider's one published system-user Global authority into
+// Storage's low/full reserve input. It exposes only the three API-34 keys and retains no value,
+// generation, endpoint, identity, or lifecycle cache.
+rust_library_rlib {
+    name: "libnative_settings_provider_storage_low_full_reserve_adapter",
+    crate_name: "native_settings_provider_storage_low_full_reserve_adapter",
+    srcs: ["src/storage_low_full_reserve_adapter.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: ["libnative_settings_provider"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+rust_ffi_static {
+    name: "libnative_settings_provider_image_ffi",
+    native_android_size_opt: true,
+    crate_name: "native_settings_provider_image",
+    srcs: ["src/image.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_context_sdk",
+        "libnative_job_service_sdk",
+        "libnative_job_scheduler_sdk",
+        "libnative_job_info_client",
+        "libnative_persistable_bundle_client",
+        "libnative_service_context_client",
+        "libnative_file_path_client",
+        "libnative_atomic_file_sdk",
+        "libnative_file_utils_sdk",
+        "libnative_compatibility_client",
+        "libnative_log_output_sdk",
+        "libonce_cell",
+        "liblibc",
+        "libbinder_rs",
+        "libnative_content_types",
+        "libnative_binder_death",
+        "libnative_content_provider_client",
+        "libnative_content_provider_image_abi",
+        "libnative_content_provider_abi",
+        "libnative_content_values_abi",
+        "libnative_content_resolver_abi",
+        "libnative_database_cursor_client",
+        "libnative_event_log_client",
+        "libnative_uri_client",
+        "libnative_content_values_client",
+        "libnative_throwable_sdk",
+        "libnative_binder_process",
+        "libnative_handler_runtime",
+        "libnative_settings_provider",
+        "libnative_settings_provider_service",
+        "libnative_system_resources_client",
+        "librustutils",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libc++",
+        "libsqlite",
+        "libutils",
+    ],
+}
+
+cc_library_shared {
+    defaults: ["native-core-thread-cc-link-defaults"],
+    name: "libnative_settings_provider_image",
+    version_script: "native_app_image_exports.map.txt",
+    stem: "libnative_settings_provider_image",
+    whole_static_libs: ["libnative_settings_provider_image_ffi"],
+    static_libs: [
+        "libnative_strictmode_binder_bridge",
+        "libnative_system_properties_parse",
+        "libnative_settings_provider_binder_extension_bridge",
+        "libnative_settings_provider_dump_bridge",
+        "libnative_settings_provider_legacy_device_config_bridge",
+        "libnative_settings_provider_legacy_settings_bridge",
+    ],
+    include_dirs: ["frameworks/base/core/native/activitythread/include"],
+    header_libs: ["libnative_settings_provider_image_headers"],
+    shared_libs: [
+        "libnative_stack_capture",
+        "libunwindstack",
+        "libbase",
+
+        "libnative_thread_primitives",
+        "libnative_platform_string",
+        "libbinder",
+        "libbinder_ndk",
+        "libc++",
+        "libcutils",
+        "libdl",
+        "libicu",
+        "liblog",
+        "libprocessgroup",
+        "libsqlite",
+        "libutils",
+    ],
+    cflags: ["-Werror"],
+    cpp_std: "c++17",
+    ldflags: [
+        "-Wl,-z,defs",
+        "-Wl,--error-limit=0",
+        "-Wl,-u,native_settings_provider_instantiate_application_v2",
+        "-Wl,-u,native_settings_provider_instantiate_service_v2",
+        "-Wl,-u,native_settings_provider_instantiate_receiver_v2",
+        "-Wl,-u,native_settings_provider_instantiate_provider_v1",
+        "-Wl,-u,native_settings_provider_instantiate_backup_agent_v1",
+        "-Wl,-u,native_settings_provider_system_process_image_get_v3",
+    ],
+    compile_multilib: "64",
+    arch: {
+        x86_64: {
+            ldflags: ["-Wl,--build-id=0x7db43eb894c2618f2a0d39e75c14bf6807ac2e92195f306dbde412c5c7779a31"],
+            generated_sources: ["native_settings_provider_image_descriptor_x86_64"],
+        },
+        arm64: {
+            ldflags: ["-Wl,--build-id=0x20bf8960069143771ec629741051973876e35830d6e4c1b9d2b568234a5e025a"],
+            generated_sources: ["native_settings_provider_image_descriptor_arm64"],
+        },
+        arm: {
+            enabled: false,
+        },
+        x86: {
+            enabled: false,
+        },
+        riscv64: {
+            enabled: false,
+        },
+    },
+    system_ext_specific: true,
+    relative_install_path: "settingsprovider/images",
+    installable: true,
+    visibility: ["//frameworks/base:__subpackages__"],
+
+    target: {
+        android: {
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+
+        host: {
+            shared_libs: [
+                "libnative_handler_runtime_owner_host",
+                "libnative_binder_death_bridge",
+                "libnative_memory_int_array",
+                "libnative_uuid",
+                "libnative_activity_thread_broadcast_context",
+                "libnative_background_thread_owner_host",
+                "libnative_line_break_buffered_writer_host",
+                "libnative_strictmode_span_owner_host",
+                "libnative_value_animator",
+                "libnative_process_priority_host",
+                "libnative_sqlite_runtime_host",
+                "libnative_audio_system_host",
+                "libnative_build_time_owner",
+                "libnative_ril_constants",
+                "libnative_system_resources_host",
+                "libnative_binder_work_source_host",
+                "libnative_binder_process_bridge_host",
+                "libnative_core_oj_legacy_link_host",
+                "libnative_core_libart_legacy_link_host",
+            ],
+        },
+    },
+}
+
+rust_test_host {
+    name: "native_settings_provider_host_tests",
+    defaults: ["native_settings_provider_defaults"],
+    test_suites: ["general-tests"],
+}
+
+cc_library_static {
+    name: "libnative_settings_provider_dump_bridge",
+    host_supported: true,
+    srcs: ["src/settings_dump_bridge.cpp"],
+}
+
+cc_library_static {
+    name: "libnative_settings_provider_binder_extension_bridge",
+    srcs: ["src/binder_extension_bridge.cpp"],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libutils",
+    ],
+}
+
+cc_library_static {
+    name: "libnative_settings_provider_legacy_device_config_bridge",
+    srcs: ["src/legacy_device_config_bridge.cpp"],
+    header_libs: ["libcutils_headers"],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libutils",
+    ],
+}
+
+cc_library_static {
+    name: "libnative_settings_provider_legacy_settings_bridge",
+    srcs: ["src/legacy_settings_bridge.cpp"],
+    shared_libs: [
+        "libbinder",
+        "libbinder_ndk",
+        "libutils",
+    ],
+}
+
+genrule {
+    name: "native_settings_database_resource_ids",
+    srcs: ["//frameworks/base/packages/SettingsProvider:SettingsProvider{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["settings_database_resource_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out)" +
+        " --r-source com/android/providers/settings/R.java" +
+        " def_dim_screen def_screen_off_timeout def_screen_brightness" +
+        " def_screen_brightness_automatic_mode def_accelerometer_rotation def_user_rotation" +
+        " def_haptic_feedback def_notification_pulse def_dtmf_tones_enabled" +
+        " def_sound_effects_enabled def_lockscreen_sounds_enabled def_pointer_speed" +
+        " def_window_animation_scale def_window_transition_scale" +
+        " def_backup_enabled def_backup_transport def_mount_play_notification_snd" +
+        " def_mount_ums_autostart def_mount_ums_prompt def_mount_ums_notify_enabled" +
+        " def_long_press_timeout_millis def_touch_exploration_enabled def_accessibility_speak_password" +
+        " def_lockscreen_disabled def_accessibility_display_magnification_enabled" +
+        " def_accessibility_display_magnification_scale def_user_setup_complete" +
+        " def_immersive_mode_confirmations def_install_non_market_apps def_wake_gesture_enabled" +
+        " def_lock_screen_show_notifications def_lock_screen_allow_private_notifications" +
+        " def_sleep_timeout bookmarks" +
+        " def_airplane_mode_on def_theater_mode_on def_airplane_mode_radios" +
+        " def_satellite_mode_radios def_satellite_mode_enabled airplane_mode_toggleable_radios" +
+        " assisted_gps_enabled def_auto_time def_auto_time_zone" +
+        " def_wifi_sleep_policy def_wifi_on def_networks_available_notification_on" +
+        " def_bluetooth_on def_cell_on def_device_provisioned" +
+        " def_netstats_enabled def_usb_mass_storage_enabled def_max_dhcp_retries" +
+        " def_wifi_display_on def_lock_sound def_unlock_sound" +
+        " def_trusted_sound def_power_sounds_enabled def_low_battery_sound" +
+        " def_dock_sounds_enabled def_dock_sounds_enabled_when_accessibility def_desk_dock_sound" +
+        " def_desk_undock_sound def_car_dock_sound def_car_undock_sound" +
+        " def_dock_audio_media_enabled def_low_battery_sound_timeout def_wifi_scan_always_available" +
+        " def_heads_up_enabled def_stay_on_while_plugged_in def_download_manager_max_bytes_over_mobile" +
+        " def_download_manager_recommended_max_bytes_over_mobile def_device_name_simple" +
+        " def_accessibility_button_mode def_accessibility_magnification_capabilities" +
+        " def_add_users_from_lockscreen def_apply_ramping_ringer def_aware_enabled" +
+        " def_aware_lock_enabled def_backup_agent_timeout_parameters" +
+        " def_backup_local_transport_parameters def_backup_manager_constants" +
+        " def_bluetooth_disabled_profiles def_charging_sounds_enabled def_charging_started_sound" +
+        " def_charging_vibration_enabled def_double_tap_to_wake" +
+        " def_enable_non_resizable_multi_window def_end_button_behavior def_location_mode" +
+        " def_lock_screen_show_only_unseen_notifications def_lock_screen_show_qr_code_scanner" +
+        " def_max_sound_trigger_detection_service_ops_per_day def_mobile_data_always_on" +
+        " def_multi_press_timeout_millis def_nfc_payment_component def_one_handed_mode_activated" +
+        " def_one_handed_mode_enabled def_paired_device_location_mode def_restrict_background_data" +
+        " def_show_ime_with_hard_keyboard def_silence_gesture def_skip_gesture" +
+        " def_sound_trigger_detection_service_op_timeout def_statusBarVibrateIconEnabled" +
+        " def_swipe_bottom_to_notification_enabled def_sync_parent_sounds def_vibrate_when_ringing" +
+        " def_wearable_ambientEnabled def_wearable_androidWearVersion" +
+        " def_wearable_hotwordDetectionEnabled def_wearable_leSystemCapabilities" +
+        " def_wearable_mobileSignalDetectorAllowed def_wearable_muteWhenOffBodyEnabled" +
+        " def_wearable_offChargerWifiUsageLimitMinutes def_wearable_sideButtonPresent" +
+        " def_wearable_smartIlluminateEnabled def_wearable_systemCapabilities" +
+        " def_wearable_tiltToBrightEnabled def_wearable_tiltToWakeEnabled" +
+        " def_wearable_touchToWakeEnabled def_wifi_wakeup_enabled" +
+        " def_wireless_charging_started_sound def_zen_duration",
+}
+
+genrule {
+    name: "native_settings_database_framework_ids",
+    srcs: [":framework-res{.aapt.srcjar}"],
+    tool_files: [":native_resources_id_generator"],
+    out: ["settings_database_framework_ids.rs"],
+    cmd: "python3 $(location :native_resources_id_generator) $(in) $(out) config_voice_capable" +
+        " config_dreamsEnabledByDefault config_dreamsActivatedOnDockByDefault" +
+        " config_dreamsActivatedOnSleepByDefault config_dreamsDefaultComponent" +
+        " config_lidControlsSleep config_lidControlsScreenLock" +
+        " config_backGestureInset config_defaultAutofillService config_enableBurnInProtection" +
+        " config_enabledCredentialProviderService config_magnification_area" +
+        " config_navBarInteractionMode config_notificationBadging" +
+        " config_primaryCredentialProviderService config_wearMediaControlsPackage" +
+        " config_wearMediaSessionsPackage config_wearSysUiMainActivity config_wearSysUiPackage",
+}
+
+rust_library_rlib {
+    name: "libnative_settings_provider_service",
+    native_android_size_opt: true,
+    crate_name: "native_settings_provider_service",
+    srcs: [
+        "src/binder_service.rs",
+    ],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_binder_death",
+        "liblog_rust",
+        "libnative_async_task_executor",
+        "libnative_file_path_client",
+        "libnative_binder_process",
+        "libnative_content_types",
+        "libnative_handler_runtime",
+        "libnative_settings_provider",
+        "librustutils",
+        "native_settings_provider_read_aidl-rust",
+    ],
+    static_libs: [
+
+        "libnative_settings_provider_binder_extension_bridge",
+        "libnative_settings_provider_dump_bridge",
+        "libnative_settings_provider_legacy_device_config_bridge",
+        "libnative_settings_provider_legacy_settings_bridge",
+    ],
+    shared_libs: [
+
+        "libbinder",
+        "libbinder_ndk",
+        "libc++",
+        "libsqlite",
+        "libutils",
+    ],
+    visibility: ["//visibility:private"],
+
+    target: {
+        android: {
+            rustlibs: [
+                "libnative_remote_callback_client",
+                "libnative_bundle_object_client",
+                "libnative_throwable_sdk",
+                "libnative_atomic_file_sdk",
+        "libnative_file_output_stream_sdk",
+            ],
+            shared_libs: ["libnative_framework_sdk"],
+        },
+
+        host: {
+            rustlibs: ["libnative_atomic_file"],
+            shared_libs: ["libnative_binder_process_bridge_host"],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_settings_client",
+    crate_name: "native_settings_client",
+    srcs: ["src/client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_device_config_values",
+        "libbinder_rs",
+        "libnative_async_task_executor",
+        "libnative_handler_runtime",
+        "native_settings_provider_read_aidl-rust",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libc++",
+        "libutils",
+    ],
+    visibility: [
+        "//packages/modules/ConfigInfrastructure/framework/native:__pkg__",
+        "//packages/modules/Permission/PermissionController/native/host:__pkg__",
+        "//packages/modules/StatsD/service/native",
+        "//frameworks/base:__subpackages__",
+    ],
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+    },
+}
+
+// SettingsProvider-owned, Storage-specific DeviceConfig projection. It exposes only the three
+// API-34 cache-reserve inputs; Storage does not receive the generic client or Settings authority.
+rust_library_rlib {
+    name: "libnative_settings_provider_storage_cache_reserve_device_config",
+    crate_name: "native_settings_provider_storage_cache_reserve_device_config",
+    srcs: ["src/storage_cache_reserve_device_config.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libbinder_rs",
+        "libnative_settings_client",
+    ],
+    visibility: ["//frameworks/base:__subpackages__"],
+}

@@ -1,0 +1,167 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// Stateless C-layout operations supplied by the process Root's original StrictMode owner.
+rust_library_rlib {
+    name: "libnative_strictmode_vm_abi",
+    crate_name: "native_strictmode_vm_abi",
+    srcs: ["src/vm_abi.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+aidl_interface {
+    name: "native_strictmode_callback_aidl",
+    unstable: true,
+    local_include_dir: "aidl",
+    srcs: ["aidl/android/app/nativestrictmode/*.aidl"],
+    imports: ["native_application_thread_aidl"],
+    backend: {
+        java: {
+            enabled: false,
+        },
+        cpp: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
+cc_library_static {
+    name: "libnative_strictmode_binder_bridge",
+    srcs: ["src/strictmode_binder_bridge.cpp"],
+    target: {
+        android: {
+            shared_libs: [
+                "libbinder",
+                "libunwindstack",
+                "libutils",
+            ],
+        },
+    },
+}
+
+rust_ffi_shared {
+    name: "libnative_strictmode_span_owner_host",
+    crate_name: "native_strictmode_span_owner",
+    srcs: ["src/span_owner.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: ["libnative_build_time"],
+
+    device_supported: false,
+}
+
+rust_defaults {
+    dylibs: [],
+    name: "native_strictmode_runtime_defaults",
+    crate_name: "native_strictmode_runtime",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_framework_service_manager_client",
+        "libnative_application_abi",
+        "libnative_compatibility_client",
+        "libnative_strictmode_vm_abi",
+        "libnative_build_time",
+        "libnative_system_properties",
+        "libnative_activity_thread_broadcast_context_client",
+        "libbinder_rs",
+        "libnative_binder_death",
+        "libnative_log_output",
+        "libnative_log_wtf",
+        "libnative_hex_dump",
+        "liblibc",
+        "libnative_activity_manager_framework_client",
+        "libnative_application_thread_client",
+        "libnative_intent",
+        "libnative_process_signal_client",
+        "libnative_system_output_abi",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+        "libnative_throwable_sdk",
+        "libnative_thread_abi",
+        "libnative_storage_listener_client",
+        "libnative_network_management_client",
+        "native_application_thread_aidl-rust",
+        "native_activity_manager_component_aidl-rust",
+        "native_strictmode_callback_aidl-rust",
+        "libonce_cell",
+        "libnative_block_guard_abi",
+        "libnative_application_abi",
+        "libnative_monitor_client",
+        "libnative_handler_runtime",
+    ],
+    static_libs: ["libnative_strictmode_binder_bridge"],
+    shared_libs: [
+        "liblog",
+        "libnative_stack_capture",
+        "libbinder",
+        "libc++",
+        "libunwindstack",
+        "libutils",
+    ],
+
+    target: {
+        host: {
+            rlibs: ["libnative_core_libart", "libnative_background_thread"],
+            shared_libs: [
+                "libnative_strictmode_span_owner_host",
+                "libnative_value_animator",
+                "libnative_runtimeinit_crash_state_host",
+                "libnative_framework_service_manager",
+                "libnative_core_oj_legacy_link_host",
+                "libnative_core_libart_legacy_link_host",
+            ],
+        },
+        android: {
+            dylibs: ["libnative_framework"],
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    name: "libnative_strict_mode_client", crate_name: "native_strict_mode_client",
+    srcs: ["src/sdk.rs"], edition: "2021", prefer_rlib: false,
+    rustlibs: ["libnative_application_abi", "libnative_handler_runtime"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_strictmode_runtime",
+    target: {
+        android: {
+            dylibs: ["libnative_framework"],
+        },
+        host: {
+            rustlibs: ["libnative_vm_runtime_compat_client", "libnative_runtime_shutdown"],
+        },
+    },
+    prefer_rlib: false,
+    defaults: ["native_strictmode_runtime_defaults", "native-core-shared-libc-rust-representation-defaults"],
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// ActivityThread's ContentProvider startup seam is deliberately outside the StrictMode core.
+// Product composition injects this adapter into ActivityThread. StrictMode depends one-way on the
+// existing Handler runtime for AOSP's front-of-queue timing callback; Handler never depends on
+// StrictMode.

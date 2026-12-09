@@ -1,0 +1,153 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_resources_manager",
+    host_supported: true,
+    crate_name: "native_resources_manager",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_utf16",
+        "libparking_lot",
+        "libnative_handler_runtime",
+        "libnative_thread_client",
+        "libnative_throwable_text_abi",
+        "libnative_throwable_print_abi",
+    ],
+    shared_libs: [
+        "libnative_stack_capture",
+    ],
+    target: {
+        android: {
+            rustlibs: [
+                "libnative_display_client",
+                "libnative_display_adjustments",
+                "libnative_display_manager_global",
+                "libnative_throwable_sdk",
+                "libnative_configuration",
+                "libnative_application_abi",
+                "libnative_display_metrics_value",
+                "libnative_display_info",
+                "libnative_default_compatibility_info_client",
+                "libnative_system_resources",
+                "libnative_system_resources_client",
+                "libnative_framework_resources",
+                "libnative_apk_assets",
+                "libbinder_rs",
+            ],
+            shared_libs: [
+                "liblog",
+                "libbinder_ndk",
+                "libcutils",
+                "libnative_framework_sdk",
+            ],
+        },
+
+        host: {
+            shared_libs: [
+                "libnative_resources_manager_apk_bridge",
+                "libnative_throwable_text_host",
+            ],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+
+// Stateless original ResourcesManager API; one allocating Framework singleton is unchanged.
+rust_library_rlib {
+    name: "libnative_resources_manager_sdk",
+    crate_name: "native_resources_manager_sdk",
+    srcs: ["src/sdk_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: ["libbinder_rs", "libnative_application_abi", "libnative_configuration_client", "libnative_handler_runtime"],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}
+
+rust_ffi_shared {
+    name: "libnative_resources_manager_host",
+    host_supported: true,
+    crate_name: "native_resources_manager",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libparking_lot",
+        "libnative_handler_runtime",
+        "libnative_thread_client",
+        "libnative_throwable_text_abi",
+        "libnative_throwable_print_abi",
+    ],
+    shared_libs: [
+        "libnative_resources_manager_apk_bridge",
+        "libnative_stack_capture",
+        "libnative_throwable_text_host",
+    ],
+    target: {
+        android: {
+            rustlibs: [
+                "libnative_display_client",
+                "libnative_configuration",
+                "libnative_display_metrics_value",
+                "libnative_display_info",
+                "libbinder_rs",
+            ],
+            shared_libs: [
+                "libnative_display_manager_global",
+                "liblog",
+                "libbinder_ndk",
+                "libcutils",
+            ],
+        },
+    },
+
+    device_supported: false,
+}
+
+cc_library {
+    name: "libnative_resources_manager_apk_bridge",
+    host_supported: true,
+    srcs: ["apk_assets_bridge.cpp"],
+    export_include_dirs: ["include"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    target: {
+        android: {
+            shared_libs: [
+                "libandroidfw",
+                "libbase",
+                "liblog",
+                "libutils",
+                "libz",
+            ],
+            shared: {
+                enabled: false,
+            },
+        },
+        host: {
+            static_libs: [
+                "libandroidfw",
+                "libbase",
+                "libcutils",
+                "liblog",
+                "libutils",
+                "libziparchive",
+            ],
+            shared_libs: ["libz"],
+        },
+    },
+
+    visibility: ["//frameworks/base:__subpackages__"],
+}

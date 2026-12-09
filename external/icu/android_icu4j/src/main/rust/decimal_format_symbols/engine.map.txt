@@ -1,0 +1,6 @@
+NATIVE_ICU_DECIMAL_SYMBOLS_ENGINE {
+  global:
+    native_icu_decimal_symbols_engine_data; # apex
+  local:
+    *;
+};

@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package { default_applicable_licenses: ["prebuilts_sdk_license"], }
+rust_library_rlib {
+    name: "libnative_androidx_room",
+    crate_name: "native_androidx_room",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: ["libnative_context_sdk", "libnative_throwable_sdk", "libnative_handler_runtime",
+        "libnative_androidx_arch_task_executor", "libnative_androidx_sqlite_framework"],
+    visibility: ["//visibility:public"],
+}

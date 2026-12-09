@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["libcore_license"],
+}
+
+// Host uses the same CompletableFuture source with the existing Host Thread and time owners.
+rust_library_rlib {
+    // Original CoreOj's selected Native Android owners share its dynamic std
+    // and existing Throwable printing carrier; Host/reference retain their choice.
+    defaults: ["native-core-shared-owner-std-defaults"],
+    name: "libnative_completable_future",
+    crate_name: "native_completable_future",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    device_supported: false,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_thread_client",
+        "libnative_system_time_client",
+    ],
+    visibility: ["//libcore:__subpackages__"],
+}

@@ -1,0 +1,75 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// The original PackageWatchdog policy instance. All queue, monitor, file, Xml and
+// DeviceConfig mutable shared state remains in the existing owners' dynamic products.
+rust_defaults {
+    name: "native_package_watchdog_defaults",
+    crate_name: "native_package_watchdog",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_utf16",
+        "libbinder_rs",
+
+        "libnative_connectivity_module_connector_client",
+
+        "libnative_thread_client",
+        "libnative_throwable_print_abi",
+        "libnative_throwable_text_abi",
+
+        "libnative_device_config_read",
+        "libnative_device_config_system_server",
+
+        "libnative_long_client",
+        "libnative_monitor_client",
+
+    ],
+
+    target: {
+        android: {
+            rustlibs: [
+                "libnative_file_path_client",
+            ],
+            dylibs: ["libnative_framework"],
+        },
+
+        host: {
+            rustlibs: [
+                "libnative_binder_death",
+                "libnative_bundle",
+                "libnative_explicit_health_check_client",
+                "libnative_intent",
+                "libnative_remote_callback_client",
+                "libandroid_binary_xml",
+                "libnative_atomic_file",
+                "libnative_handler_runtime",
+                "libnative_log_output",
+                "libnative_log_wtf",
+                "libnative_xml",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_utf16"],
+    name: "libnative_package_watchdog",
+    prefer_rlib: false,
+    defaults: ["native_package_watchdog_defaults"],
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Reuse the existing policy/model regression module; no new probe or test framework.
+rust_test {
+    name: "native_package_watchdog_device_tests",
+    defaults: ["native_package_watchdog_defaults"],
+    rustlibs: ["libxml_rust"],
+    auto_gen_config: true,
+    test_suites: ["device-tests"],
+}

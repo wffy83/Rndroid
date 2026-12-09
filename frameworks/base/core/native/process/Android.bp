@@ -1,0 +1,170 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+rust_library_rlib {
+    name: "libnative_process_uid",
+    defaults: ["native-core-shared-libc-rust-representation-defaults"],
+    crate_name: "native_process_uid",
+    srcs: ["src/uid.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_user_handle",
+        "liblibc",
+    ],
+
+    visibility: ["//visibility:public"],
+}
+
+rust_library_rlib {
+    name: "libnative_process_priority",
+    crate_name: "native_process_priority",
+    srcs: ["src/priority_owner.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: [
+        "libnative_throwable_text_abi",
+        "libnative_throwable_print_abi",
+        "libnative_process_priority_error",
+    ],
+    shared_libs: [
+        "libnative_stack_capture",
+        "libutils",
+    ],
+    visibility: [
+        "//packages/apps/Settings/native:__pkg__",
+        ":__pkg__",
+        "//frameworks/base:__subpackages__",
+    ],
+    target: {
+        android: {
+            static_libs: ["libnative_process_cpp_bridge"],
+            rustlibs: ["libnative_handler_runtime", "libnative_throwable_sdk"],
+            shared_libs: [
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            static_libs: ["libnative_process_priority_bridge"],
+            shared_libs: [
+                "libnative_throwable_text_host",
+            ],
+        },
+    },
+}
+
+rust_ffi_shared {
+    name: "libnative_process_priority_host",
+    crate_name: "native_process_priority",
+    srcs: ["src/priority_owner.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_throwable_text_abi",
+        "libnative_throwable_print_abi",
+        "libnative_process_priority_error",
+    ],
+    static_libs: ["libnative_process_priority_bridge"],
+    shared_libs: [
+        "libnative_throwable_text_host",
+        "libnative_stack_capture",
+        "libutils",
+    ],
+    visibility: [
+        "//packages/apps/Settings/native:__pkg__",
+        ":__pkg__",
+        "//frameworks/base/packages/SettingsProvider/native:__pkg__",
+    ],
+
+    device_supported: false,
+}
+
+// Thin error values, shared by platform Result and APP SDK; no producer or process state.
+rust_library_rlib {
+    name: "libnative_process_priority_error",
+    crate_name: "native_process_priority_error",
+    srcs: ["src/priority_error.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: ["libnative_thread_abi", "libnative_throwable_print_abi"],
+    target: {
+        android: {
+            shared_libs: ["libnative_framework_sdk"],
+        },
+        host: { shared_libs: ["libnative_throwable_text_host"] },
+    },
+    visibility: ["//frameworks/base:__subpackages__"],
+}
+
+// Actual APP public API client. Platform owners depend directly on libnative_process_priority.
+rust_library_rlib {
+    name: "libnative_process_priority_client",
+    crate_name: "native_process_priority_client",
+    srcs: ["src/priority.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    rustlibs: ["libnative_process_priority_error"],
+    target: {
+        android: {
+            rustlibs: ["libnative_handler_runtime"],
+            shared_libs: ["libnative_framework_sdk"],
+        },
+        host: { shared_libs: ["libnative_process_priority_host"] },
+    },
+    visibility: ["//visibility:public"],
+}
+
+// Stateless android.os.Process caller; the original C++ sendSignal owner is shared.
+rust_library_rlib {
+    name: "libnative_process_signal_client",
+    crate_name: "native_process_signal_client",
+    srcs: ["src/signal.rs"],
+    edition: "2021",
+    host_supported: true,
+    prefer_rlib: false,
+    shared_libs: ["libnative_process_signal"],
+    visibility: ["//visibility:public"],
+}
+
+cc_library_headers {
+    name: "libnative_process_name_headers",
+    export_include_dirs: ["include"],
+}
+
+// Process.sArgV0 is shared by the launcher and every Framework/application image.
+
+rust_ffi_shared {
+    name: "libnative_process_name_host",
+    crate_name: "native_process_name",
+    srcs: ["src/owner.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    compile_multilib: "both",
+    shared_libs: ["libandroid_runtime_exit"],
+
+    device_supported: false,
+}
+
+rust_library_rlib {
+    name: "libnative_process_user_handle_sdk",
+    crate_name: "native_process_user_handle_sdk",
+    srcs: ["src/user_handle_client.rs"],
+    edition: "2021",
+    prefer_rlib: false,
+    compile_multilib: "both",
+    rustlibs: [
+        "libnative_application_abi",
+        "libnative_handler_runtime",
+        "libnative_user_handle_sdk",
+    ],
+    shared_libs: ["libnative_framework_sdk"],
+    visibility: ["//visibility:public"],
+}

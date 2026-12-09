@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "package_name": "com.android.permissioncontroller",
+  "selected_isa": "x86_64",
+  "image_id_hex": "29c7a0d5f3b6841e9a2f57c0d86e41b7c3f49ad12e6b8057f0a914dcb2637e58",
+  "install_path": "/system_ext/lib64/permissioncontroller/images/libnative_permission_controller_image.so"
+}

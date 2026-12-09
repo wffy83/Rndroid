@@ -1,0 +1,15 @@
+# Existing Native C definitions only; original source/ABI/owner is unchanged.
+NATIVE_EXISTING {
+  global:
+    native_file_error;
+    native_unix_file_system_attributes;
+    native_unix_file_system_canonicalize;
+    native_unix_file_system_create_exclusive;
+    native_unix_file_system_last_modified;
+    native_unix_file_system_list;
+    native_unix_file_system_mkdir;
+    native_unix_file_system_total_space;
+    native_unix_file_system_usable_space;
+  local:
+    *;
+};

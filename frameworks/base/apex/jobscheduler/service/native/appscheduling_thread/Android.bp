@@ -1,0 +1,50 @@
+// SPDX-FileCopyrightText: 2026 wffy@hotmail.com (Native Android contributions)
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+// AppSchedulingModuleThread is one process-shared D01 HandlerThread.  Its consumers are
+// composed later by the Jobscheduler/Alarm/DeviceIdle owners; this module only owns the
+// Handler-backed singleton and its existing Looper bridge linkage.
+rust_defaults {
+    name: "native_appscheduling_thread_defaults",
+    crate_name: "native_appscheduling_thread",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    prefer_rlib: true,
+    rustlibs: [
+        "libnative_handler_runtime",
+        "libnative_monitor_client",
+    ],
+    shared_libs: [],
+
+    target: {
+        android: {
+            shared_libs: [
+                "libbinder",
+                "libc++",
+                "libprocessgroup",
+                "libutils",
+                "libnative_framework_sdk",
+            ],
+        },
+        host: {
+            shared_libs: [
+                "libc++",
+                "libutils",
+                "libnative_handler_runtime_owner_host",
+            ],
+        },
+    },
+}
+
+rust_library_rlib {
+    rustlibs: ["libnative_handler_runtime_platform","libnative_throwable_sdk"],
+    name: "libnative_appscheduling_thread",
+    prefer_rlib: false,
+    defaults: ["native_appscheduling_thread_defaults"],
+    host_supported: true,
+    visibility: ["//frameworks/base:__subpackages__"],
+}
